@@ -580,15 +580,38 @@ async function runTests() {
     assert(false, "Gemini vision mime rejection", err.message);
   }
 
-  // 5.13 OpenRouter Chat validation
+  // 5.13 OpenRouter Chat validation & no-fake-fallback guard
   try {
     const resMissingMessages = await fetchApi("/api/openrouter/chat", {
       method: "POST",
       body: { model: "anthropic/claude-3-haiku" },
     });
     assert(resMissingMessages.status === 400, "OpenRouter chat rejects missing messages array with 400", `status: ${resMissingMessages.status}`);
+
+    const resChatNoKey = await fetchApi("/api/openrouter/chat", {
+      method: "POST",
+      headers: authHeaders,
+      body: {
+        model: "google/gemini-2.5-flash",
+        messages: [
+          { role: "system", content: "You have access to package.json and index.html." },
+          { role: "user", content: "Explain package.json" }
+        ]
+      }
+    });
+    const rawChatBody = JSON.stringify(resChatNoKey.data || "");
+    assert(
+      !rawChatBody.includes("Educational Lesson & Study Guide") && !rawChatBody.includes("executeTaskStrategy"),
+      "OpenRouter chat never returns fake Educational Lesson or executeTaskStrategy canned fallback",
+      `status: ${resChatNoKey.status}`
+    );
+    assert(
+      resChatNoKey.status === 200 || resChatNoKey.status === 502 || resChatNoKey.status === 503,
+      "OpenRouter chat returns real completion or explicit 502/503 error",
+      `status: ${resChatNoKey.status}`
+    );
   } catch (err: any) {
-    assert(false, "OpenRouter missing messages validation", err.message);
+    assert(false, "OpenRouter chat validation", err.message);
   }
 
   // -------------------------------------------------------------

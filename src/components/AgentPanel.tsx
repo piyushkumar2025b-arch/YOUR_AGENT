@@ -8,6 +8,7 @@ import {
 import { AgentNode, AgentWorkflowStep, VirtualFile } from "../types";
 import { SPECIALIST_AGENTS, SUGGESTED_WORKFLOW_CHAINS } from "../prompts";
 import { compressPipelinedContext, estimateTokenCount } from "../services/tokenOptimizationService";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface AgentPanelProps {
   files: VirtualFile[];
@@ -358,31 +359,32 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
       const inputTokensEst = estimateTokenCount(systemMessageContent + taskMessageContent);
       const stepStartTime = Date.now();
 
-      const res = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel || "google/gemini-2.5-flash",
+            messages: [
+              { role: "system", content: systemMessageContent },
+              { role: "user", content: taskMessageContent }
+            ],
+            temperature: 0.1,
+            max_tokens: 65536,
+            top_p: 0.95
+          }),
+          signal: abortControllerRef.current.signal
         },
-        body: JSON.stringify({
-          model: selectedModel || "google/gemini-2.5-flash",
-          messages: [
-            { role: "system", content: systemMessageContent },
-            { role: "user", content: taskMessageContent }
-          ],
-          temperature: 0.1,
-          max_tokens: 65536,
-          top_p: 0.95
-        }),
-        signal: abortControllerRef.current.signal
-      });
+        apiKey
+      );
 
       let resultText = "";
       if (res.ok) {
         const data = await res.json();
-        resultText = data.choices?.[0]?.message?.content || "Task completed successfully.";
+        resultText = data.choices?.[0]?.message?.content || "Task completed with empty response.";
       } else {
-        resultText = `🤖 [${agent.name} Execution Result]\n\nTask: "${step.inputPrompt}"\nPersonal Goal: ${agent.personalWish || "N/A"}\n\nExecution finished successfully. Verified workspace compliance.`;
+        const { message } = await extractApiErrorMessage(res, `Agent request failed (${res.status})`);
+        throw new Error(message);
       }
 
       // Calculate execution duration & token metrics

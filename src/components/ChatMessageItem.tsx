@@ -11,6 +11,32 @@ interface ChatMessageItemProps {
   onOpenPreview: () => void;
 }
 
+function renderInlineFormatting(text: string, isDark: boolean): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className={`px-1 py-0.5 rounded font-mono text-[11px] ${
+            isDark ? "bg-zinc-800/90 text-indigo-300" : "bg-slate-200/80 text-indigo-700"
+          }`}
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
   ({ msg, theme, isDark, onOpenPreview }) => {
     const [copied, setCopied] = useState(false);
@@ -49,7 +75,9 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
             msg.role === "user"
               ? "rounded-tl-none bg-indigo-600 text-white"
               : msg.id.includes("error")
-              ? "rounded-tr-none border border-rose-500/20 bg-rose-500/10 text-rose-300"
+              ? isDark
+                ? "rounded-tr-none border border-rose-500/30 bg-rose-500/10 text-rose-200"
+                : "rounded-tr-none border border-rose-300 bg-rose-50 text-rose-800"
               : isDark
               ? "rounded-tr-none border border-zinc-800 bg-[#18181b] text-zinc-200"
               : "rounded-tr-none border border-slate-200 bg-white text-slate-700"
@@ -73,7 +101,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                       key={pi}
                       className="text-xs font-bold text-indigo-400 uppercase tracking-wide mt-2"
                     >
-                      {para.replace("### ", "")}
+                      {renderInlineFormatting(para.replace("### ", ""), isDark)}
                     </h4>
                   );
                 }
@@ -83,11 +111,11 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                       key={pi}
                       className="text-sm font-bold text-indigo-400 mt-3"
                     >
-                      {para.replace("## ", "")}
+                      {renderInlineFormatting(para.replace("## ", ""), isDark)}
                     </h3>
                   );
                 }
-                return <p key={pi}>{para}</p>;
+                return <p key={pi}>{renderInlineFormatting(para, isDark)}</p>;
               })}
           </div>
 

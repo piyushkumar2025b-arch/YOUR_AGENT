@@ -19,6 +19,7 @@ import {
   Zap,
   Filter
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface DeepResearchAIAgentProps {
   apiKey?: string;
@@ -71,25 +72,25 @@ Provide a detailed, structured, executive research paper in Markdown format with
 5. **Key Citations & References**`;
 
       abortControllerRef.current = new AbortController();
-      const res = await fetch("/api/openrouter/chat", {
-        signal: abortControllerRef.current.signal,
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          signal: abortControllerRef.current.signal,
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              {
+                role: "system",
+                content: "You are the Antigravity Deep Research Agent. You synthesize multi-source intelligence, technical documentation, and web data into pristine, comprehensive research briefs."
+              },
+              { role: "user", content: prompt }
+            ],
+            temperature: 0.6
+          })
         },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: [
-            {
-              role: "system",
-              content: "You are the Antigravity Deep Research Agent. You synthesize multi-source intelligence, technical documentation, and web data into pristine, comprehensive research briefs."
-            },
-            { role: "user", content: prompt }
-          ],
-          temperature: 0.6
-        })
-      });
+        apiKey
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -102,7 +103,8 @@ Provide a detailed, structured, executive research paper in Markdown format with
         ]);
         if (onAddLog) onAddLog("success", `Completed Deep Research Agent report for "${researchTopic}"`);
       } else {
-        throw new Error("API call returned error status");
+        const { message } = await extractApiErrorMessage(res, `API call returned error status (${res.status})`);
+        throw new Error(message);
       }
     } catch (err) {
       // Fallback structured research report if offline

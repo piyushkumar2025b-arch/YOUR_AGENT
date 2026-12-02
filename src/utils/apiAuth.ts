@@ -194,3 +194,16 @@ export function installGlobalFetchInterceptor(): void {
   ensureSessionToken().catch(() => {});
 }
 
+export async function extractApiErrorMessage(
+  response: Response,
+  fallbackMessage?: string
+): Promise<{ message: string; code?: string }> {
+  const errData = await response.json().catch(() => null);
+  const code = errData?.error?.code || errData?.code;
+  const rawMessage =
+    (typeof errData?.error === "string" ? errData.error : errData?.error?.message) ||
+    errData?.message ||
+    fallbackMessage ||
+    `Backend API error (${response.status})`;
+  return { message: String(rawMessage), code };
+}

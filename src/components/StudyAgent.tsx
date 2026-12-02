@@ -42,6 +42,7 @@ import { Document, Packer, Paragraph, TextRun, HeadingLevel } from "docx";
 import * as pdfjsLib from "pdfjs-dist";
 import mammoth from "mammoth";
 import { parseUploadedFile } from "../utils/documentParser";
+import { fetchWithAuth } from "../utils/apiAuth";
 
 // Configure pdfjs worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
@@ -509,20 +510,20 @@ ${documentContext}`;
 
       let rawResponse = "";
       try {
-        const res = await fetch("/api/openrouter/chat", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+        const res = await fetchWithAuth(
+          "/api/openrouter/chat",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              model: selectedModel,
+              messages: chatPayload,
+              temperature: 0.3,
+              max_tokens: 65536,
+              top_p: 0.95
+            })
           },
-          body: JSON.stringify({
-            model: selectedModel,
-            messages: chatPayload,
-            temperature: 0.3,
-            max_tokens: 65536,
-            top_p: 0.95
-          })
-        });
+          apiKey
+        );
 
         if (res.ok) {
           const data = await res.json();

@@ -112,7 +112,7 @@ import { exportSingleFile, exportFolderZip, exportWorkspaceZip, exportWordDocume
 import { popularModels, deduplicateModels, getFileBadgeAndIcon } from "./utils/fileHelpers";
 import { highlightCode } from "./utils/syntaxHighlighter";
 import { TOP_REAL_CHARTS } from "./data/musicTracks";
-import { ensureSessionToken, getAuthHeaders, setAuthToken, getAuthToken } from "./utils/apiAuth";
+import { ensureSessionToken, getAuthHeaders, setAuthToken, getAuthToken, extractApiErrorMessage } from "./utils/apiAuth";
 import { getOrFetchModels } from "./utils/modelsCache";
 import { safeLazy } from "./utils/lazyRetry";
 import { SystemSecurityShieldModal } from "./components/SystemSecurityShieldModal";
@@ -1742,7 +1742,8 @@ export default function App() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to contact the draft generator API.");
+        const { message } = await extractApiErrorMessage(response, "Failed to contact the draft generator API.");
+        throw new Error(message);
       }
 
       const resData = await response.json();
@@ -2191,12 +2192,16 @@ Return ONLY raw JSON matching this structure:
   ]
 }`;
 
+      const ytSessionToken = await ensureSessionToken().catch(() => "");
+      const ytAuthHeaders = getAuthHeaders(apiKey);
+      if (ytSessionToken && !ytAuthHeaders["X-Session-Id"]) {
+        ytAuthHeaders["X-Session-Id"] = ytSessionToken;
+      }
+
       const response = await fetch("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
+        headers: ytAuthHeaders,
+        credentials: "include",
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -2208,7 +2213,8 @@ Return ONLY raw JSON matching this structure:
       });
 
       if (!response.ok) {
-        throw new Error("Analysis request failed.");
+        const { message } = await extractApiErrorMessage(response, "Analysis request failed.");
+        throw new Error(message);
       }
 
       const resData = await response.json();
@@ -2399,12 +2405,16 @@ To prepare or modify a file directly inside the user's workspace, output it usin
 
 If the user wants an SVG graphic, write inline SVG inside a <file path="images/graphic.svg">...</file> tag.`;
 
+      const docSessionToken = await ensureSessionToken().catch(() => "");
+      const docAuthHeaders = getAuthHeaders(apiKey);
+      if (docSessionToken && !docAuthHeaders["X-Session-Id"]) {
+        docAuthHeaders["X-Session-Id"] = docSessionToken;
+      }
+
       const response = await fetch("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
+        headers: docAuthHeaders,
+        credentials: "include",
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -2417,7 +2427,8 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
       });
 
       if (!response.ok) {
-        throw new Error("Chat failed.");
+        const { message } = await extractApiErrorMessage(response, "Chat failed.");
+        throw new Error(message);
       }
 
       const resData = await response.json();
@@ -2610,12 +2621,15 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
     setApiConnectionStatus("testing");
     setApiErrorMessage("");
     try {
+      const sessionToken = await ensureSessionToken().catch(() => "");
+      const headers = getAuthHeaders(apiKey);
+      if (sessionToken && !headers["X-Session-Id"]) {
+        headers["X-Session-Id"] = sessionToken;
+      }
       const response = await fetch("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`
-        },
+        headers,
+        credentials: "include",
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [{ role: "user", content: "ping" }],
@@ -2625,9 +2639,9 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
       if (response.ok) {
         setApiConnectionStatus("success");
       } else {
-        const errData = await response.json().catch(() => ({}));
+        const { message } = await extractApiErrorMessage(response, `HTTP ${response.status} Error`);
         setApiConnectionStatus("error");
-        setApiErrorMessage(errData?.error?.message || `HTTP ${response.status} Error`);
+        setApiErrorMessage(message);
       }
     } catch (err: any) {
       setApiConnectionStatus("error");
@@ -2754,8 +2768,13 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData?.error?.message || `Backend API error (${response.status})`);
+        const { message, code } = await extractApiErrorMessage(response, `Backend API error (${response.status})`);
+        if (code === "AI_PROVIDER_KEY_REQUIRED") {
+          setShowKey(true);
+        }
+        const err: any = new Error(message);
+        err.code = code;
+        throw err;
       }
 
       const contentType = response.headers.get("content-type") || "";
@@ -2941,6 +2960,8 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
       const isNetworkErr = err.message === "Failed to fetch" || err.name === "TypeError";
       const userMessage = isNetworkErr
         ? "🔌 **Server Connection Interrupted (Failed to Fetch):**\n\nThe server endpoint (`/api/openrouter/chat`) could not be reached. The backend process may be compiling or restarting. Please retry your prompt in a few seconds, or paste an OpenRouter API key in the left sidebar."
+        : err?.code === "AI_PROVIDER_KEY_REQUIRED"
+        ? "🔑 **AI API Key Required:**\n\nNo `GEMINI_API_KEY` or `OPENROUTER_API_KEY` is configured on this server yet. I opened the **Custom API Key** panel at the top of this sidebar — paste your OpenRouter key (`sk-or-v1-...`) to start chatting, or set `GEMINI_API_KEY` / `OPENROUTER_API_KEY` on the server."
         : `❌ **Failed to execute agent instruction:**\n\n${err.message || "An unexpected error occurred. Please check your model or API key."}`;
 
       setMessages(prev => [

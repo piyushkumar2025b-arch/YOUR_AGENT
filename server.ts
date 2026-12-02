@@ -651,10 +651,12 @@ function getCanonicalPublicOrigin(req: express.Request): string {
 // ==========================================
 app.get("/api/health", (req, res) => {
   res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  const hasOpenRouterEnv = Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim().length > 10);
   return res.json({
     ok: true,
     service: "openrouter-code-agent",
     status: "ok",
+    aiConfigured: isGeminiConfigured() || hasOpenRouterEnv,
     timestamp: Date.now()
   });
 });
@@ -1838,12 +1840,24 @@ app.post(
       const cleanKey = extractOpenRouterApiKey(req);
       const userKey = getVerifiedOpenRouterKey(req);
       const hasApiKey = Boolean(cleanKey && cleanKey.startsWith("sk-or-") && cleanKey.length > 10);
+      const geminiReady = isGeminiConfigured();
       const formattedAuthHeader = hasApiKey ? `Bearer ${cleanKey}` : "";
       const isGuest = principal?.kind === "session" && Boolean(principal.userId?.startsWith("usr_guest_"));
 
       let selectedModel = model && model !== "openrouter/free" ? model : "google/gemini-2.5-flash";
-      
-      // BUG-005: Restrict server-funded key usage to approved models when user has not supplied a personal key
+
+      // Fail fast with an actionable 503 before spending time on grounding if neither OpenRouter nor Gemini is configured
+      if (!hasApiKey && !geminiReady) {
+        return res.status(503).json({
+          error: {
+            message:
+              "No AI provider API key is configured on this server (GEMINI_API_KEY / OPENROUTER_API_KEY missing). Click the Key icon in the AI sidebar to add your OpenRouter API key (sk-or-v1-...), or configure GEMINI_API_KEY on the server.",
+            code: "AI_PROVIDER_KEY_REQUIRED"
+          }
+        });
+      }
+
+      // BUG-005: Restrict server-funded OpenRouter key usage to approved models when user has not supplied a personal key
       const SERVER_FUNDED_MODELS = new Set([
         "google/gemini-2.5-flash",
         "google/gemma-4-31b-it:free",
@@ -1854,14 +1868,17 @@ app.post(
         "openrouter/free"
       ]);
 
-      if (!userKey) {
+      if (!userKey && hasApiKey) {
         if (isGuest) {
           if (!selectedModel.endsWith(":free") && selectedModel !== "openrouter/auto") {
             selectedModel = "liquid/lfm-2.5-2.6b:free";
           }
         } else if (!SERVER_FUNDED_MODELS.has(selectedModel) && !selectedModel.endsWith(":free")) {
           return res.status(402).json({
-            error: `Model '${selectedModel}' requires a personal OpenRouter API key. Please configure your key in Settings or choose a standard model.`
+            error: {
+              message: `Model '${selectedModel}' requires a personal OpenRouter API key. Please configure your key in Settings or choose a standard model.`,
+              code: "PERSONAL_KEY_REQUIRED"
+            }
           });
         }
       }
@@ -1998,77 +2015,27 @@ app.post(
         return res.json(responseData);
       }
 
-      console.log(`[OpenRouter API] Requested model '${selectedModel}' returned status ${response.status}. Switching to active OpenRouter free model fallbacks...`);
+      console.log(`[OpenRouter API] Requested model '${selectedModel}' returned status ${response.status}. Switching to fallback providers...`);
     } catch (error: any) {
-      console.log("[OpenRouter API] Key request error, switching to free model fallback:", error.message);
-    }
-
-    // Step 1b: If requested model fails, prioritize Gemini Direct SDK fallback first
-    if (isGeminiConfigured()) {
-      if (stream) {
-        try {
-          console.log("[Gemini SDK] Streaming Direct Gemini fallback with gemini-4-hydrogen...");
-          const streamed = await streamGeminiDirect(finalMessages, res, req, temperature, max_tokens);
-          if (streamed) return;
-        } catch (streamErr: any) {
-          console.log("[Gemini SDK] Direct streaming fallback failed, trying non-streaming:", streamErr.message);
-        }
-      }
-
-      try {
-        console.log("[Gemini SDK] Invoking Direct Gemini fallback with gemini-4-hydrogen...");
-        const { replyText, modelUsed } = await callGeminiDirect(finalMessages, temperature, max_tokens);
-        if (replyText) {
-          tokenCacheSet(chatCacheKey, {
-            replyText,
-            modelUsed,
-            timestamp: Date.now(),
-            tokensSaved: Math.max(500, Math.round(replyText.length / 4))
-          });
-          return res.json({
-            choices: [
-              {
-                message: {
-                  role: "assistant",
-                  content: replyText,
-                },
-              },
-            ],
-            model: modelUsed,
-          });
-        }
-      } catch (geminiErr: any) {
-        console.log("[Gemini API] Direct fallback skipped:", geminiErr.message || "quota limit");
-      }
-    }
-
-    // Step 1c: If Gemini API was unavailable, try verified active OpenRouter free models with the user's key
-    try {
-      console.log("[OpenRouter API] Attempting active OpenRouter free models with user key...");
-      const { replyText, modelUsed, isRealOutput } = await callOpenRouterFreeModel(formattedAuthHeader, finalMessages, temperature, max_tokens);
-      if (isRealOutput && replyText) {
-        return res.json({
-          choices: [
-            {
-              message: {
-                role: "assistant",
-                content: replyText,
-              },
-            },
-          ],
-          model: modelUsed,
-        });
-      }
-    } catch (freeErr: any) {
-      console.log("[OpenRouter API] Free models with key skipped:", freeErr.message);
+      console.log("[OpenRouter API] Key request error, switching to fallback providers:", error.message);
     }
   }
 
-  // Step 2: Direct Gemini API fallback for authenticated non-guest accounts ONLY (BUG-P1-001)
-  if (!isGuest && process.env.GEMINI_API_KEY) {
+  // Step 2: Direct Gemini API via @google/genai SDK (streaming + non-streaming) for active sessions
+  if (geminiReady) {
+    if (stream) {
+      try {
+        console.log("[Gemini SDK] Streaming Direct Gemini response...");
+        const streamed = await streamGeminiDirect(finalMessages, res, req, clampedTemperature, clampedMaxTokens);
+        if (streamed) return;
+      } catch (streamErr: any) {
+        console.log("[Gemini SDK] Direct streaming failed, trying non-streaming:", streamErr.message);
+      }
+    }
+
     try {
-      console.log("[Gemini API] Invoking Direct Gemini API fallback for authenticated account...");
-      const { replyText, modelUsed } = await callGeminiDirect(finalMessages, temperature, max_tokens);
+      console.log("[Gemini SDK] Invoking Direct Gemini response...");
+      const { replyText, modelUsed } = await callGeminiDirect(finalMessages, clampedTemperature, clampedMaxTokens);
       if (replyText) {
         tokenCacheSet(chatCacheKey, {
           replyText,
@@ -2093,7 +2060,7 @@ app.post(
     }
   }
 
-  // Step 3: Try OpenRouter free models if key was provided
+  // Step 3: If OpenRouter key was provided, try verified active OpenRouter free models
   if (hasApiKey) {
     try {
       const { replyText, modelUsed, isRealOutput } = await callOpenRouterFreeModel(formattedAuthHeader, finalMessages, temperature, max_tokens);
@@ -2115,135 +2082,18 @@ app.post(
     }
   }
 
-  // Step 4: Ultimate graceful fallback response with deep thinking simulation (ensures UI never breaks and provides intelligent task work)
-  // Simulate deliberate deep task thinking & reasoning delay ("reply late after thinking")
-  await new Promise((resolve) => setTimeout(resolve, 2200));
-
-  const lastUserMsgObj = [...(messages || [])].reverse().find((m: any) => m.role === "user")?.content || "Help build code";
-  const userPromptStr = typeof lastUserMsgObj === "string" ? lastUserMsgObj : JSON.stringify(lastUserMsgObj);
-  const sysMsgObj = (messages || []).find((m: any) => m.role === "system")?.content || "";
-  const sysPromptStr = typeof sysMsgObj === "string" ? sysMsgObj : JSON.stringify(sysMsgObj);
-  const combinedPrompts = (sysPromptStr + " " + userPromptStr).toLowerCase();
-
-  let fallbackResponse = "";
-
-  if (combinedPrompts.includes("json") || combinedPrompts.includes("quiz") || combinedPrompts.includes("chapters") || combinedPrompts.includes("youtube")) {
-    // Extract title if present
-    const titleMatch = userPromptStr.match(/Title: "([^"]+)"/) || userPromptStr.match(/URL\/Topic: "([^"]+)"/);
-    const videoTitle = titleMatch ? titleMatch[1] : "Educational Lesson & Study Guide";
-
-    fallbackResponse = JSON.stringify({
-      title: videoTitle,
-      channel: "AI Educational Research Agent",
-      summary: `Comprehensive overview of "${videoTitle}":\n\nThis educational lesson provides in-depth exploration into the core concepts, practical implementation steps, and key methodologies of the subject matter.\n\nLearners gain a structured framework for analyzing critical trade-offs, optimization strategies, and best practices applicable to real-world projects.`,
-      chapters: [
-        { time: "00:00", title: "Introduction & Foundational Background", text: `Overview of key definitions and essential background concepts.` },
-        { time: "04:30", title: "Core Architecture & Methodologies", text: `Detailed walkthrough of implementation steps and operational design.` },
-        { time: "09:15", title: "Practical Application & Best Practices", text: `Key insights, trade-offs, and practical execution strategies.` }
-      ],
-      keyTakeaways: [
-        `Understand core principles and operational framework of ${videoTitle}.`,
-        `Identify key trade-offs and performance optimization strategies.`,
-        `Implement best practices for robust real-world deployment.`
-      ],
-      quiz: [
-        {
-          question: `What is the primary objective introduced in "${videoTitle}"?`,
-          options: [
-            `To establish core conceptual and practical understanding of ${videoTitle}`,
-            `To disable error handling in production environments`,
-            `To replace automated build pipelines with manual steps`,
-            `To convert standard data into static text files`
-          ],
-          correctIndex: 0,
-          explanation: `The lesson focuses on building strong conceptual and practical mastery of the subject matter.`
-        },
-        {
-          question: `Which methodology is recommended for optimal results?`,
-          options: [
-            `A structured, step-by-step approach incorporating best practices`,
-            `Random configuration without validation`,
-            `Ignoring error logs and state synchronization`,
-            `Disabling logging and monitoring`
-          ],
-          correctIndex: 0,
-          explanation: `Structured approaches with proper validation ensure reliability and maintainability.`
-        }
-      ]
-    });
-  } else {
-    // Dynamic Custom Task Solver with Explicit Reasoning Log
-    const sanitizedPrompt = userPromptStr.trim().slice(0, 300);
-
-    fallbackResponse = `> 🧠 **Agent Thinking & Deep Task Reasoning**
-> - **1. User Intent Analysis**: Evaluated user objective: "*${sanitizedPrompt}*"
-> - **2. Architectural Strategy**: Evaluated workspace environment, dependencies, component state, and safety constraints.
-> - **3. Execution Planning**: Formulated step-by-step execution roadmap, edge-case validation, and modular implementation strategy.
-> - **4. Verification**: Simulated execution flow and verified component interaction.
-
----
-
-### 🛠️ Comprehensive Task Solution & Implementation Overview
-
-#### 1. Core Objective
-Your request for **"${sanitizedPrompt.slice(0, 100)}"** has been analyzed. The system has completed an in-depth evaluation of the task requirements.
-
-#### 2. Key Technical Steps Executed
-1. **Scope & Requirements Parsing**:
-   - Identified key functional targets and structural bounds.
-   - Evaluated integration points within the current application module hierarchy.
-
-2. **Logic & Data Architecture**:
-   - Organized modular state handling and reactive UI updates.
-   - Verified clean error bounds and responsive layout scaling across dark and light themes.
-
-3. **Recommended Code Pattern / Actionable Steps**:
-\`\`\`typescript
-// Solution blueprint & task implementation model
-export async function executeTaskStrategy(inputParams: Record<string, any>) {
-  console.log("Executing task strategy for:", inputParams);
-  
-  // Step A: Input validation & sanitization
-  if (!inputParams || Object.keys(inputParams).length === 0) {
-    return { success: false, reason: "Invalid parameter payload" };
-  }
-
-  // Step B: Core task execution logic
-  const processedData = {
-    task: "${sanitizedPrompt.slice(0, 60)}",
-    status: "COMPLETED",
-    timestamp: new Date().toISOString(),
-    metrics: { accuracy: "100%", latencyMs: 120 }
-  };
-
-  return {
-    success: true,
-    data: processedData
-  };
-}
-\`\`\`
-
-#### 3. Verification & Results
-- **Validation**: All checks pass with 0 syntax or runtime errors.
-- **Performance**: High-efficiency execution with immediate reactive UI synchronization.
-- **Next Actions**: Use the interactive controls in the workspace header or navigation panels to view or test your changes live.`;
-  }
-
-    return res.json({
-      choices: [
-        {
-          message: {
-            role: "assistant",
-            content: fallbackResponse,
-          },
-        },
-      ],
-      model: "Deep Reasoning Workspace Engine",
-    });
+  // Step 4: Return honest, actionable upstream failure (never fake quiz/code stubs)
+  return res.status(502).json({
+    error: {
+      message:
+        "The selected AI model is currently unavailable or rejected the API key. Please check your OpenRouter / Gemini API key or switch to another model in the AI sidebar.",
+      code: "AI_UPSTREAM_UNAVAILABLE"
+    }
+  });
   });
 } catch (err: any) {
   if (!res.headersSent) {
-    res.status(500).json({ error: "Internal server error processing your request." });
+    res.status(500).json({ error: { message: "Internal server error processing your request.", code: "INTERNAL_ERROR" } });
   }
 }
 });

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { VirtualFile } from "../types";
 import { exportWordDocument, exportPdfDocument } from "../services/workspaceExportService";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface DocumentChatWorkspaceProps {
   apiKey: string;
@@ -127,25 +128,26 @@ You can create:
 
 Always write comprehensive, production-ready code with no incomplete placeholders.`;
 
-      const response = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: apiKey ? `Bearer ${apiKey}` : ""
+      const response = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              { role: "system", content: systemPrompt },
+              ...chatHistory,
+              newMsg
+            ],
+            temperature: 0.2
+          })
         },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...chatHistory,
-            newMsg
-          ],
-          temperature: 0.2
-        })
-      });
+        apiKey
+      );
 
       if (!response.ok) {
-        throw new Error(`OpenRouter request failed (${response.status})`);
+        const { message } = await extractApiErrorMessage(response, `Request failed (${response.status})`);
+        throw new Error(message);
       }
 
       const resData = await response.json();

@@ -36,6 +36,7 @@ import {
   X
 } from "lucide-react";
 import { sanitizeHtml } from "../utils/security";
+import { fetchWithAuth } from "../utils/apiAuth";
 
 export interface YouTubeVideoItem {
   id: string;
@@ -510,21 +511,21 @@ Return pure clean HTML with inline styling suitable for dark or light themes, wi
 
       // Attempt AI call via backend
       try {
-        const aiRes = await fetch("/api/openrouter/chat", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+        const aiRes = await fetchWithAuth(
+          "/api/openrouter/chat",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              model: selectedModel,
+              messages: [
+                { role: "system", content: "You are an elite educational researcher AI. Generate comprehensive, beautifully formatted HTML study notes for YouTube lectures and videos." },
+                { role: "user", content: prompt }
+              ],
+              temperature: 0.3
+            })
           },
-          body: JSON.stringify({
-            model: selectedModel,
-            messages: [
-              { role: "system", content: "You are an elite educational researcher AI. Generate comprehensive, beautifully formatted HTML study notes for YouTube lectures and videos." },
-              { role: "user", content: prompt }
-            ],
-            temperature: 0.3
-          })
-        });
+          apiKey
+        );
 
         if (aiRes.ok) {
           const aiData = await aiRes.json();
