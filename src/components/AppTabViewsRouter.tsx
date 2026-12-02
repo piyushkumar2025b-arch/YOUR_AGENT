@@ -81,6 +81,7 @@ const JsonSchemaValidatorStudioAgent = safeLazy(() => import("./JsonSchemaValida
 const LoadStressBenchmarkStudioAgent = safeLazy(() => import("./LoadStressBenchmarkStudioAgent"), "LoadStressBenchmarkStudioAgent");
 const SeoMetaOpenGraphStudioAgent = safeLazy(() => import("./SeoMetaOpenGraphStudioAgent"), "SeoMetaOpenGraphStudioAgent");
 const EmbeddingStudioAgent = safeLazy(() => import("./EmbeddingStudioAgent"), "EmbeddingStudioAgent");
+const AgentSkillsInspector = safeLazy(() => import("./AgentSkillsInspector"), "AgentSkillsInspector");
 
 interface AppTabViewsRouterProps {
   activeTab: string;
@@ -191,6 +192,9 @@ interface AppTabViewsRouterProps {
   onOpenTimeMachine?: () => void;
   onOpenSecretsVault?: () => void;
   onOpenSnippets?: () => void;
+  onApplyOperator?: (operatorSnippet: string, actionLabel: string) => void;
+  isMobileFilesOpen?: boolean;
+  setIsMobileFilesOpen?: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
@@ -301,7 +305,10 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
   handleSelectTrack,
   onOpenTimeMachine,
   onOpenSecretsVault,
-  onOpenSnippets
+  onOpenSnippets,
+  onApplyOperator,
+  isMobileFilesOpen = false,
+  setIsMobileFilesOpen
 }) => {
   const activeFile = files.find(f => f.path === selectedFilePath);
   const activeBadge = activeFile ? getFileBadgeAndIcon(activeFile.path) : null;
@@ -343,6 +350,8 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
             emptyFolders={emptyFolders}
             renderTree={renderTree}
             buildFileTree={buildFileTree}
+            isMobileOpen={isMobileFilesOpen}
+            onCloseMobile={() => setIsMobileFilesOpen?.(false)}
           />
           <MainEditorWorkspace
             theme={theme}
@@ -439,6 +448,24 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
           onAddLog={addAgentAction}
           onAgentChatMessage={handleAgentChatMessage}
         />
+      )}
+
+      {/* VIEW 2.52: AGENT SKILLS & TOOLING INSPECTOR */}
+      {activeTab === "skills" && (
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto">
+          <AgentSkillsInspector
+            files={files}
+            theme={safeTheme}
+            onAddLog={addAgentAction}
+            onApplyOperator={(snippet, actionLabel) => {
+              if (onApplyOperator) {
+                onApplyOperator(snippet, actionLabel);
+              } else {
+                addAgentAction("edit", actionLabel);
+              }
+            }}
+          />
+        </div>
       )}
 
       {/* VIEW 2.55: STUDY AGENT */}
@@ -571,53 +598,59 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
 
       {/* VIEW 3: AGENT AUDIT LOG TIMELINE */}
       {activeTab === "actions" && (
-        <div className={`h-full w-full flex-1 overflow-y-auto p-6 space-y-4 max-w-4xl mx-auto ${
-          theme === "dark" ? "bg-[#121214] text-zinc-100" : "bg-slate-50/50 text-slate-800"
+        <div className={`h-full w-full flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 max-w-4xl mx-auto ${
+          safeTheme === "dark" ? "bg-[#121214] text-zinc-100" : "bg-slate-50/50 text-slate-800"
         }`}>
-          <div className={`pb-2 border-b ${theme === "dark" ? "border-zinc-800" : "border-slate-200"}`}>
+          <div className={`pb-2 border-b ${safeTheme === "dark" ? "border-zinc-800" : "border-slate-200"}`}>
             <h3 className="text-sm font-bold uppercase tracking-wider flex items-center gap-1.5">
               <Terminal className="w-4 h-4 text-indigo-500" />
               Agent Audit Log Timeline
             </h3>
-            <p className={`text-xs mt-1 leading-relaxed ${theme === "dark" ? "text-zinc-400" : "text-slate-500"}`}>
-              Track every action taken by the OpenRouter AI Developer Agent or yourself inside the secure sandboxed virtual workspace.
+            <p className={`text-xs mt-1 leading-relaxed ${safeTheme === "dark" ? "text-zinc-400" : "text-slate-500"}`}>
+              Track every action taken inside your workspace timeline.
             </p>
           </div>
 
-          <div className="relative border-l border-slate-200 pl-4 ml-2.5 py-2 space-y-6">
+          <div className={`relative border-l pl-4 ml-2.5 py-2 space-y-4 ${safeTheme === "dark" ? "border-zinc-800" : "border-slate-200"}`}>
             {agentActions.map((action) => (
               <div key={action.id} className="relative">
-                <span className={`absolute -left-[23px] top-1.5 w-2.5 h-2.5 rounded-full border bg-white ${
-                  action.type === "create" ? "border-emerald-500 bg-emerald-50" :
-                  action.type === "edit" ? "border-indigo-500 bg-indigo-50" :
-                  action.type === "delete" ? "border-rose-500 bg-rose-50" :
-                  action.type === "error" ? "border-red-500 bg-red-50 animate-pulse" :
-                  "border-slate-400 bg-slate-50"
+                <span className={`absolute -left-[23px] top-2 w-2.5 h-2.5 rounded-full border ${
+                  action.type === "create" ? "border-emerald-500 bg-emerald-500/20" :
+                  action.type === "edit" ? "border-indigo-500 bg-indigo-500/20" :
+                  action.type === "delete" ? "border-rose-500 bg-rose-500/20" :
+                  action.type === "error" ? "border-red-500 bg-red-500/20" :
+                  "border-zinc-400 bg-zinc-500/20"
                 }`} />
 
-                <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1.5 shadow-xs">
-                  <div className="flex items-center justify-between">
+                <div className={`border rounded-xl p-3.5 space-y-1.5 shadow-xs ${
+                  safeTheme === "dark" ? "bg-zinc-900/80 border-zinc-800 text-zinc-200" : "bg-white border-slate-200 text-slate-800"
+                }`}>
+                  <div className="flex items-center justify-between gap-2">
                     <span className={`text-[10px] font-bold uppercase tracking-wider ${
-                      action.type === "create" ? "text-emerald-600" :
-                      action.type === "edit" ? "text-indigo-600" :
-                      action.type === "delete" ? "text-rose-600" :
-                      action.type === "error" ? "text-red-600 font-bold" :
-                      "text-slate-500"
+                      action.type === "create" ? "text-emerald-500" :
+                      action.type === "edit" ? "text-indigo-400" :
+                      action.type === "delete" ? "text-rose-500" :
+                      action.type === "error" ? "text-red-500 font-bold" :
+                      safeTheme === "dark" ? "text-zinc-400" : "text-slate-500"
                     }`}>
-                      {action.type === "create" ? "✓ FILE_CREATE" :
-                       action.type === "edit" ? "⚡ FILE_MODIFIED" :
-                       action.type === "delete" ? "✗ FILE_DELETED" :
-                       action.type === "error" ? "⚠ ERROR_ALERT" :
-                       "⚙️ SYSTEM_EVENT"}
+                      {action.type === "create" ? "Created File" :
+                       action.type === "edit" ? "Updated File" :
+                       action.type === "delete" ? "Deleted File" :
+                       action.type === "error" ? "Error Alert" :
+                       "System Event"}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">{action.timestamp}</span>
+                    <span className={`text-[10px] font-mono ${safeTheme === "dark" ? "text-zinc-500" : "text-slate-400"}`}>{action.timestamp}</span>
                   </div>
 
-                  <p className="text-xs text-slate-600 leading-relaxed font-normal">{action.message}</p>
+                  <p className={`text-xs leading-relaxed font-normal ${safeTheme === "dark" ? "text-zinc-300" : "text-slate-600"}`}>{action.message}</p>
 
                   {action.path && (
-                    <div className="text-[10px] font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 inline-block font-medium">
-                      TARGET: {action.path}
+                    <div className={`text-[10px] font-mono px-2 py-0.5 rounded border inline-block font-medium ${
+                      safeTheme === "dark"
+                        ? "text-indigo-300 bg-indigo-500/10 border-indigo-500/30"
+                        : "text-indigo-700 bg-indigo-50 border-indigo-100"
+                    }`}>
+                      {action.path}
                     </div>
                   )}
                 </div>

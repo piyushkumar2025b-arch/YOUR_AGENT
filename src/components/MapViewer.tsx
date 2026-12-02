@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 const GOOGLE_API_KEY =
@@ -225,16 +226,7 @@ export const MapViewer: React.FC<MapViewerProps> = ({
   const leafletMarkersRef = useRef<L.Marker[]>([]);
   const leafletTileLayerRef = useRef<L.TileLayer | null>(null);
 
-  // Dynamically load Leaflet CSS
-  useEffect(() => {
-    if (!document.getElementById("leaflet-css")) {
-      const link = document.createElement("link");
-      link.id = "leaflet-css";
-      link.rel = "stylesheet";
-      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-      document.head.appendChild(link);
-    }
-  }, []);
+  // Leaflet styles are imported directly from installed leaflet package
 
   // Initialize and update Leaflet Map for non-Google providers
   useEffect(() => {

@@ -66,12 +66,11 @@ export const HumanizedMakerNote: React.FC = () => {
           </div>
           <div>
             <div className="text-xs font-bold text-white">Crafted by Piyush Kumar</div>
-            <div className="text-[11px] text-zinc-400">VIT University • Google AI Studio Contributor</div>
+            <div className="text-[11px] text-zinc-400">VIT University • Open Source Engineer</div>
           </div>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>Crafted with genuine developer care</span>
         </div>
       </div>

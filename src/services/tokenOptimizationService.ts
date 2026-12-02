@@ -265,3 +265,22 @@ ${fileContents || "(No files loaded into immediate prompt. Use <read_file path=\
     tokensEstimated
   };
 }
+
+/**
+ * Computes a human-readable context compression ratio label from real file sizes vs compressed prompt size.
+ */
+export function calculateWorkspaceCompressionRatio(
+  totalRawChars: number,
+  compressedSummaryChars: number
+): string {
+  if (!Number.isFinite(totalRawChars) || totalRawChars <= 0) {
+    return "0% Saved";
+  }
+  const safeCompressed = Math.max(0, compressedSummaryChars);
+  if (safeCompressed >= totalRawChars) {
+    return "Direct Context";
+  }
+  const pct = Math.round(((totalRawChars - safeCompressed) / totalRawChars) * 100);
+  return `${Math.min(99, Math.max(1, pct))}% Compacted`;
+}
+

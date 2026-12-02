@@ -107,7 +107,12 @@ import { setupWebsiteSecurityListeners } from "./utils/security";
 import { getStoredOpenRouterKey, setStoredOpenRouterKey, removeStoredOpenRouterKey } from "./utils/keyObfuscation";
 import { buildAgenticSkillsSystemPrompt } from "./services/agentSkillsService";
 import { detectAndSelectChain } from "./services/agentOrchestratorService";
-import { compressMessageHistory, compressWorkspaceFileContext } from "./services/tokenOptimizationService";
+import {
+  compressMessageHistory,
+  compressWorkspaceFileContext,
+  calculateWorkspaceCompressionRatio
+} from "./services/tokenOptimizationService";
+import { MobileWorkspaceBar } from "./components/MobileWorkspaceBar";
 import { exportSingleFile, exportFolderZip, exportWorkspaceZip, exportWordDocument, exportPdfDocument } from "./services/workspaceExportService";
 import { popularModels, deduplicateModels, getFileBadgeAndIcon } from "./utils/fileHelpers";
 import { highlightCode } from "./utils/syntaxHighlighter";
@@ -157,7 +162,7 @@ export default function App() {
   const [selectedFilePath, setSelectedFilePath] = useState<string>("index.html");
   const activeFile = files.find(f => f.path === selectedFilePath);
   const activeBadge = activeFile ? getFileBadgeAndIcon(activeFile.path) : null;
-  const [activeTab, setActiveTab] = useState<"editor" | "preview" | "actions" | "gmail" | "music" | "music-studio" | "piano" | "drums" | "youtube" | "calculator" | "chat" | "photos" | "map" | "story" | "dictionary" | "gaming" | "settings" | "agents" | "skills" | "github" | "search" | "supabase" | "firebase" | "study" | "cp" | "share" | "trending-repos" | "weather" | "live-quiz" | "media-downloader" | "doc-previewer" | "photo-editor" | "jokes" | "api-hub" | "deep-research" | "code-analyzer" | "image-studio" | "voice-synth" | "translator" | "content-creator" | "currency-agent" | "qrcode-agent" | "wiki-agent" | "nasa-agent" | "ipgeo-agent" | "crypto-agent" | "mockdata-agent" | "animal-agent" | "opentrivia-agent" | "countries-agent" | "universities-agent" | "advice-agent" | "picsum-agent" | "books-agent" | "airquality-agent" | "calendar-agent" | "english-agent" | "news-agent" | "embedding-studio">("editor");
+  const [activeTab, setActiveTab] = useState<string>("editor");
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const cached = localStorage.getItem("vibecoder_theme");
     return cached === "light" ? "light" : "dark";
@@ -191,6 +196,13 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("app_sidebar_open", String(isSidebarOpen));
   }, [isSidebarOpen]);
+
+  const [isMobileFilesOpen, setIsMobileFilesOpen] = useState<boolean>(false);
+
+  // Auto-close mobile file drawer when selecting a file
+  useEffect(() => {
+    setIsMobileFilesOpen(false);
+  }, [selectedFilePath]);
 
   // Auto-collapse sidebar when crossing below mobile md breakpoint so workspace stays full-width
   useEffect(() => {
@@ -2845,11 +2857,12 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
       const durationSeconds = Number(((Date.now() - startTime) / 1000).toFixed(2));
       const tokensEstimated = Math.max(1, Math.ceil(assistantText.length / 3.8));
       const tokensPerSec = Math.round(tokensEstimated / (durationSeconds || 0.1));
+      const rawWorkspaceChars = files.reduce((sum, f) => sum + (f.content?.length || 0), 0);
       const stats: ExecutionStats = {
         durationSeconds,
         tokensEstimated,
         tokensPerSec,
-        compressedContextRatio: "88% Zipped"
+        compressedContextRatio: calculateWorkspaceCompressionRatio(rawWorkspaceChars, workspaceSummary.length)
       };
 
       // Finalize the message stats or append if non-streaming
@@ -3627,10 +3640,10 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
       {/* MAIN CONTAINER FRAMEWORK */}
       <div className="flex-1 flex overflow-hidden min-h-0">
         
-        {/* COLLAPSED LEFT SIDEBAR ACTIVITY STRIP */}
+        {/* COLLAPSED LEFT SIDEBAR ACTIVITY STRIP (Desktop only; mobile uses MobileWorkspaceBar) */}
         {!isSidebarOpen && (
           <aside
-            className={`w-11 border-r flex flex-col items-center py-2.5 space-y-3 shrink-0 select-none z-20 transition-all ${
+            className={`hidden md:flex w-11 border-r flex-col items-center py-2.5 space-y-3 shrink-0 select-none z-20 transition-all ${
               theme === "dark" ? "border-zinc-800 bg-[#121214] text-zinc-300" : "border-slate-200 bg-white text-slate-700"
             }`}
           >
@@ -3725,7 +3738,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
         )}
 
         {/* RIGHT AREA - IDE WORKSPACE */}
-        <main className={`flex-1 flex flex-col h-full overflow-hidden min-w-0 ${theme === "dark" ? "bg-[#0e0e11]" : "bg-slate-50/30"}`}>
+        <main className={`flex-1 flex flex-col h-full overflow-hidden min-w-0 pb-14 md:pb-0 ${theme === "dark" ? "bg-[#0e0e11]" : "bg-slate-50/30"}`}>
           
           {/* WORKSPACE MODE TAB SELECTOR */}
           <WorkspaceTabsBar
@@ -3849,6 +3862,9 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
               onOpenTimeMachine={() => setIsTimeMachineOpen(true)}
               onOpenSecretsVault={() => setIsSecretsVaultOpen(true)}
               onOpenSnippets={() => setIsSnippetsLibraryOpen(true)}
+              onApplyOperator={(snippet, label) => applyAgentActionsToWorkspace(snippet, label)}
+              isMobileFilesOpen={isMobileFilesOpen}
+              setIsMobileFilesOpen={setIsMobileFilesOpen}
             />
           </div>
 
@@ -3856,7 +3872,27 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
 
       </div>
 
-
+      {/* MOBILE-FIRST BOTTOM WORKSPACE BAR (<768px) */}
+      <MobileWorkspaceBar
+        theme={theme}
+        activeTab={activeTab}
+        isSidebarOpen={isSidebarOpen}
+        isMobileFilesOpen={isMobileFilesOpen}
+        onToggleSidebar={() => {
+          setIsMobileFilesOpen(false);
+          setIsSidebarOpen(prev => !prev);
+        }}
+        onToggleFilesDrawer={() => {
+          setIsSidebarOpen(false);
+          setActiveTab("editor");
+          setIsMobileFilesOpen(prev => !prev);
+        }}
+        onSelectTab={(tab) => {
+          setIsSidebarOpen(false);
+          setIsMobileFilesOpen(false);
+          setActiveTab(tab);
+        }}
+      />
 
       {/* ALL SYSTEM MODALS CONTAINER */}
       <AppModalsContainer

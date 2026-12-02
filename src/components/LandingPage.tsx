@@ -217,33 +217,47 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   };
 
-  // Run Interactive Swarm Simulator
-  const runSwarmSimulation = () => {
+  // Run Interactive Swarm Planner via Real Backend Endpoint
+  const runSwarmSimulation = async () => {
     if (isSimulating) return;
+    const trimmedTask = simTask.trim() || "Build E-Commerce SaaS with Supabase & Stripe";
     setIsSimulating(true);
     setSimStep(1);
-    setSimLogs(["[Swarm Master] Task received: " + simTask]);
+    setSimLogs([`[Swarm Master] Dispatching architectural plan for: ${trimmedTask}`]);
 
-    setTimeout(() => {
-      setSimStep(2);
-      setSimLogs(prev => [...prev, "[Architect Agent] Created system AST graph & folder blueprint"]);
-    }, 1200);
+    try {
+      const res = await fetch("/api/swarm/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task: trimmedTask })
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `Planner returned status ${res.status}`);
+      }
 
-    setTimeout(() => {
-      setSimStep(3);
-      setSimLogs(prev => [...prev, "[Coder Agent] Generating type-safe React & Supabase schema files..."]);
-    }, 2500);
+      const steps: Array<{ step: number; agent: string; detail: string }> = Array.isArray(data.steps)
+        ? data.steps
+        : [];
+      const detectedStack: string[] = Array.isArray(data.detectedStack) ? data.detectedStack : [];
+      const plannedFiles: string[] = Array.isArray(data.plannedFiles) ? data.plannedFiles : [];
 
-    setTimeout(() => {
-      setSimStep(4);
-      setSimLogs(prev => [...prev, "[QA Agent] Executing build compiler & AST security checks..."]);
-    }, 3800);
+      for (const s of steps) {
+        await new Promise(resolve => setTimeout(resolve, 140));
+        setSimStep(s.step);
+        setSimLogs(prev => [...prev, `[${s.agent}] ${s.detail}`]);
+      }
 
-    setTimeout(() => {
       setSimStep(5);
-      setSimLogs(prev => [...prev, "[Swarm Master] SUCCESS! Workspace compiled cleanly on Port 3000."]);
+      setSimLogs(prev => [
+        ...prev,
+        `[Swarm Master] Plan ready in ${data.durationMs ?? 0}ms | Stack: ${detectedStack.join(", ")} | Files: ${plannedFiles.join(", ")}`
+      ]);
+    } catch (err: any) {
+      setSimLogs(prev => [...prev, `[Swarm Error] ${err?.message || "Failed to execute plan"}`]);
+    } finally {
       setIsSimulating(false);
-    }, 5000);
+    }
   };
 
   const faqData = [
@@ -294,51 +308,43 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       />
 
       {/* HUMAN-CENTERED NAVBAR */}
-      <header className="sticky top-0 z-50 w-full border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+      <header className="sticky top-0 z-50 w-full border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
           
-          <div className="flex items-center gap-4">
-            <div className="p-2.5 bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 rounded-2xl shadow-lg shadow-indigo-500/25 ring-1 ring-white/20">
-              <Bot className="w-6 h-6 text-white" />
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="p-2 sm:p-2.5 bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 rounded-xl sm:rounded-2xl shadow-lg shadow-indigo-500/25 ring-1 ring-white/20 shrink-0">
+              <Bot className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <div>
+            <div className="shrink-0">
               <div className="flex items-center gap-2">
-                <span className="text-base font-black tracking-wider text-white">STUDIO FLOW</span>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono border border-emerald-500/30 font-bold">ZERO TOKEN WASTE</span>
+                <span className="text-sm sm:text-base font-black tracking-wider text-white whitespace-nowrap">STUDIO FLOW</span>
+                <span className="hidden 2xl:inline-block text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-mono border border-emerald-500/30 font-bold whitespace-nowrap">ZERO TOKEN WASTE</span>
               </div>
-              <p className="text-[11px] font-medium text-zinc-400">A thoughtful, human workspace for software creators</p>
+              <p className="hidden 2xl:block text-[11px] font-medium text-zinc-400 whitespace-nowrap">Thoughtful developer workspace</p>
             </div>
           </div>
 
           {/* NAV LINKS */}
-          <nav className="hidden lg:flex items-center gap-8 text-xs font-semibold text-zinc-400">
-            <a href="#maker-note" onClick={(e) => { e.preventDefault(); scrollToSection("maker-note"); }} className="hover:text-white transition-colors cursor-pointer">Why We Built This</a>
-            <a href="#token-efficiency" onClick={(e) => { e.preventDefault(); scrollToSection("token-efficiency"); }} className="hover:text-white transition-colors cursor-pointer">Zero Token Waste</a>
-            <a href="#features" onClick={(e) => { e.preventDefault(); scrollToSection("features"); }} className="hover:text-white transition-colors cursor-pointer">Features</a>
-            <a href="#simulator" onClick={(e) => { e.preventDefault(); scrollToSection("simulator"); }} className="hover:text-white transition-colors cursor-pointer">Interactive Demo</a>
-            <a href="#faq" onClick={(e) => { e.preventDefault(); scrollToSection("faq"); }} className="hover:text-white transition-colors cursor-pointer">Honest FAQ</a>
-            <a href="#auth-section" onClick={(e) => { e.preventDefault(); scrollToSection("auth-section"); }} className="hover:text-white transition-colors cursor-pointer">Start Building</a>
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-xs font-semibold text-zinc-400 whitespace-nowrap">
+            <a href="#maker-note" onClick={(e) => { e.preventDefault(); scrollToSection("maker-note"); }} className="hover:text-white transition-colors cursor-pointer whitespace-nowrap">Why We Built This</a>
+            <a href="#token-efficiency" onClick={(e) => { e.preventDefault(); scrollToSection("token-efficiency"); }} className="hover:text-white transition-colors cursor-pointer whitespace-nowrap">Zero Token Waste</a>
+            <a href="#features" onClick={(e) => { e.preventDefault(); scrollToSection("features"); }} className="hover:text-white transition-colors cursor-pointer whitespace-nowrap">Features</a>
+            <a href="#simulator" onClick={(e) => { e.preventDefault(); scrollToSection("simulator"); }} className="hover:text-white transition-colors cursor-pointer whitespace-nowrap">Interactive Demo</a>
+            <a href="#faq" onClick={(e) => { e.preventDefault(); scrollToSection("faq"); }} className="hover:text-white transition-colors cursor-pointer whitespace-nowrap">FAQ</a>
+            <a href="#auth-section" onClick={(e) => { e.preventDefault(); scrollToSection("auth-section"); }} className="hover:text-white transition-colors cursor-pointer whitespace-nowrap">Start Building</a>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span>Port 3000 Active</span>
-            </div>
-
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* SECURITY SHIELD & ATTACK LAB BUTTON IN NAVBAR */}
             {onOpenSecurityShield && (
               <button
                 type="button"
                 onClick={onOpenSecurityShield}
-                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-md"
+                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all cursor-pointer shadow-md whitespace-nowrap"
                 title="Open Security Shield & Live Penetration Testing Lab"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>Security Lab</span>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300">
-                  A+
-                </span>
               </button>
             )}
 
@@ -346,20 +352,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={handleGuestEntry}
-              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-bold transition-all shadow-md shadow-emerald-500/20 hover:scale-105 active:scale-95 flex items-center gap-1.5 cursor-pointer border border-emerald-400/30"
+              className="px-3 sm:px-3.5 py-2 min-h-[40px] sm:min-h-0 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-bold transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer border border-emerald-400/30 whitespace-nowrap"
               title="Direct instant access to workspace with all tools & agents (no login required)"
             >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-200 animate-pulse" />
-              <span>Direct Guest Entry</span>
+              <Sparkles className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
+              <span className="sm:hidden">Guest</span>
+              <span className="hidden sm:inline">Enter as Guest</span>
             </button>
 
             <a
               href="#auth-section"
               onClick={(e) => { e.preventDefault(); scrollToSection("auth-section"); }}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white text-xs font-bold transition-all shadow-lg shadow-indigo-500/25 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+              className="px-3 sm:px-4 py-2 min-h-[40px] sm:min-h-0 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white text-xs font-bold transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <span>Launch Studio</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span className="sm:hidden">Launch</span>
+              <span className="hidden sm:inline">Launch Studio</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </a>
           </div>
 
@@ -367,16 +375,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       {/* HERO SECTION */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 pt-16 pb-20 z-10 space-y-24">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-16 sm:pb-20 z-10 space-y-16 sm:space-y-24">
         
-        <div className="text-center space-y-6 max-w-4xl mx-auto">
+        <div className="text-center space-y-5 sm:space-y-6 max-w-4xl mx-auto">
           
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold shadow-lg shadow-emerald-500/10">
-            <Sparkles className="w-4 h-4 text-emerald-400" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold">
+            <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>Built for developers who value clarity, focus, and craft</span>
           </div>
 
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1.1] text-white">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1.1] text-white">
             Code with Flow. <br />
             <span className="bg-gradient-to-r from-indigo-400 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">
               Never Waste a Token.
@@ -384,36 +392,36 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </h1>
 
           <p className="text-sm md:text-lg leading-relaxed text-zinc-300 max-w-3xl mx-auto font-normal">
-            A calm, distraction-free environment to prototype, build, and ship full-stack web apps. Describe what you want in plain English; get clean, type-safe React code running live in your browser with real Google Workspace and Firestore integrations.
+            A calm, distraction-free environment to prototype, build, and ship full-stack web apps. Describe what you want in plain English; get clean, type-safe React code running live in your browser with real Cloud Workspace and Firestore integrations.
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+          <div className="pt-2 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 sm:gap-4">
             <button
               type="button"
               onClick={handleGuestEntry}
-              className="px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-black text-sm transition-all shadow-xl shadow-emerald-600/30 hover:scale-105 active:scale-95 flex items-center gap-2.5 border border-emerald-400/30 cursor-pointer"
+              className="px-6 sm:px-8 py-3.5 sm:py-4 min-h-[48px] rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-black text-sm transition-all shadow-xl shadow-emerald-600/30 flex items-center justify-center gap-2.5 border border-emerald-400/30 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 text-emerald-200 animate-pulse" />
-              <span>Start as Guest (No Login • 2 Secs)</span>
-              <ArrowRight className="w-4 h-4 text-emerald-200" />
+              <Sparkles className="w-4 h-4 text-emerald-200 shrink-0" />
+              <span>Start as Guest (No Login)</span>
+              <ArrowRight className="w-4 h-4 text-emerald-200 shrink-0" />
             </button>
 
             <a
               href="#auth-section"
               onClick={(e) => { e.preventDefault(); scrollToSection("auth-section"); }}
-              className="px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-bold text-sm transition-all shadow-xl shadow-indigo-600/30 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+              className="px-6 sm:px-8 py-3.5 sm:py-4 min-h-[48px] rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-bold text-sm transition-all shadow-xl shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Zap className="w-4 h-4 text-amber-300" />
+              <Zap className="w-4 h-4 text-amber-300 shrink-0" />
               <span>Sign In with Google / GitHub</span>
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4 shrink-0" />
             </a>
 
             <a
               href="#token-efficiency"
               onClick={(e) => { e.preventDefault(); scrollToSection("token-efficiency"); }}
-              className="px-8 py-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 font-bold text-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+              className="px-6 sm:px-8 py-3.5 sm:py-4 min-h-[48px] rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>See Zero-Waste Metrics</span>
             </a>
           </div>
@@ -425,30 +433,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 relative group">
             
             {/* WINDOW TOP BAR */}
-            <div className="h-10 bg-zinc-900/90 border-b border-zinc-800 px-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
-                <span className="ml-2 text-xs font-mono text-zinc-500">AgentSwarmStudio.app — Live Control Room</span>
+            <div className="min-h-10 py-2 bg-zinc-900/90 border-b border-zinc-800 px-3 sm:px-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block shrink-0" />
+                <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block shrink-0" />
+                <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block shrink-0" />
+                <span className="ml-2 text-xs font-mono text-zinc-400 truncate">StudioFlow.app — Live Control Room</span>
               </div>
-              <div className="flex items-center gap-3 text-[11px] font-mono text-zinc-400">
-                <span className="text-emerald-400 font-bold">● Active Agents: 6</span>
-                <span className="text-indigo-400 font-bold">● Model: Gemini 2.5 Flash</span>
+              <div className="hidden sm:flex items-center gap-3 text-[11px] font-mono text-zinc-400">
+                <span className="text-emerald-400 font-bold">Active Agents: 6</span>
+                <span className="text-indigo-400 font-bold">Model: Gemini 2.5 Flash</span>
               </div>
             </div>
 
             {/* GENERATED HERO IMAGE */}
-            <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-950">
+            <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-zinc-950">
               <img 
                 src={heroDashboardImg} 
-                alt="Agent Swarm Studio Control Room UI" 
+                alt="Studio Flow Control Room UI" 
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
               />
 
               {/* OVERLAY GLASS BADGES */}
-              <div className="absolute top-6 left-6 p-4 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-zinc-800/80 shadow-2xl space-y-1 max-w-xs">
+              <div className="hidden sm:block absolute top-4 left-4 sm:top-6 sm:left-6 p-3.5 sm:p-4 rounded-2xl bg-zinc-950/85 backdrop-blur-md border border-zinc-800/80 shadow-2xl space-y-1 max-w-xs">
                 <div className="flex items-center gap-2 text-xs font-bold text-indigo-400">
                   <Bot className="w-4 h-4 text-cyan-400" />
                   <span>Swarm Agent #1 (Code Architect)</span>
@@ -458,13 +466,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </p>
               </div>
 
-              <div className="absolute bottom-6 right-6 p-4 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-zinc-800/80 shadow-2xl flex items-center gap-4">
+              <div className="hidden md:flex absolute bottom-6 right-6 p-4 rounded-2xl bg-zinc-950/85 backdrop-blur-md border border-zinc-800/80 shadow-2xl items-center gap-4">
                 <div className="p-3 bg-emerald-500/20 text-emerald-400 rounded-xl">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
                   <div className="text-xs font-bold text-white">Sandboxed Build Verified</div>
-                  <div className="text-[11px] font-mono text-zinc-400">0 Errors • 100% Type-Safe • Hot-Reload Active</div>
+                  <div className="text-[11px] font-mono text-zinc-400">0 Errors • 100% Type-Safe • Live Preview</div>
                 </div>
               </div>
 
@@ -483,22 +491,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {/* HUMAN TRUST METRICS BAR */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 p-8 rounded-3xl bg-zinc-900/60 border border-zinc-800/80 backdrop-blur-md">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 p-5 sm:p-8 rounded-3xl bg-zinc-900/60 border border-zinc-800/80 backdrop-blur-md">
           <div className="space-y-1 text-center md:text-left">
-            <div className="text-3xl font-black text-emerald-400 font-mono">0 Wasted Tokens</div>
-            <div className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Smart Distillation & Caching</div>
+            <div className="text-xl sm:text-3xl font-black text-emerald-400 font-mono">0 Wasted Tokens</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-zinc-400 uppercase tracking-wider">Smart Distillation & Caching</div>
           </div>
           <div className="space-y-1 text-center md:text-left">
-            <div className="text-3xl font-black text-white font-mono">100% Private</div>
-            <div className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Zero Server Key Retention</div>
+            <div className="text-xl sm:text-3xl font-black text-white font-mono">100% Private</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-zinc-400 uppercase tracking-wider">Zero Server Key Retention</div>
           </div>
           <div className="space-y-1 text-center md:text-left">
-            <div className="text-3xl font-black text-cyan-400 font-mono">Google Studio</div>
-            <div className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Native Sheets, Docs & Vision</div>
+            <div className="text-xl sm:text-3xl font-black text-cyan-400 font-mono">Cloud Studio</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-zinc-400 uppercase tracking-wider">Native Sheets, Docs & Vision</div>
           </div>
           <div className="space-y-1 text-center md:text-left">
-            <div className="text-3xl font-black text-indigo-400 font-mono">Port 3000</div>
-            <div className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Live Sandboxed Compiler</div>
+            <div className="text-xl sm:text-3xl font-black text-indigo-400 font-mono">Port 3000</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-zinc-400 uppercase tracking-wider">Live Sandboxed Compiler</div>
           </div>
         </div>
 
@@ -603,7 +611,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          <div className="max-w-4xl mx-auto rounded-3xl p-8 bg-zinc-900/90 border border-zinc-800/90 shadow-2xl space-y-6 backdrop-blur-xl">
+          <div className="max-w-4xl mx-auto rounded-3xl p-5 sm:p-8 bg-zinc-900/90 border border-zinc-800/90 shadow-2xl space-y-6 backdrop-blur-xl">
             <div className="flex flex-col md:flex-row items-center gap-4">
               <input
                 type="text"
@@ -613,17 +621,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 className="flex-1 w-full rounded-2xl p-4 text-xs font-mono bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
               />
               <button
+                type="button"
                 onClick={runSwarmSimulation}
                 disabled={isSimulating}
-                className="w-full md:w-auto px-6 py-4 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-xs rounded-2xl transition-all shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full md:w-auto px-6 py-4 min-h-[48px] bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-xs rounded-2xl transition-all shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isSimulating ? <RefreshCw className="w-4 h-4 animate-spin text-white" /> : <Play className="w-4 h-4 fill-white" />}
-                <span>{isSimulating ? "Swarm Executing..." : "Run Live Simulation"}</span>
+                <span>{isSimulating ? "Swarm Planning..." : "Run Live Simulation"}</span>
               </button>
             </div>
 
             {/* SIMULATOR STEPS PROGRESS BAR */}
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {[
                 "1. Task Init",
                 "2. AST Blueprint",
@@ -636,12 +645,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div 
                     key={idx}
                     className={`p-3 rounded-xl border text-center transition-all ${
+                      idx === 4 ? "col-span-2 sm:col-span-1" : ""
+                    } ${
                       isActive 
                         ? "bg-indigo-500/20 border-indigo-500/50 text-indigo-300 font-bold" 
                         : "bg-zinc-950 border-zinc-800 text-zinc-500 font-medium"
                     }`}
                   >
-                    <div className="text-[10px] font-mono">{stepLabel}</div>
+                    <div className="text-[11px] font-mono">{stepLabel}</div>
                   </div>
                 );
               })}

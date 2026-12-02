@@ -24,11 +24,12 @@ import remarkGfm from "remark-gfm";
 import mammoth from "mammoth";
 import JSZip from "jszip";
 import * as pdfjsLib from "pdfjs-dist";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { VirtualFile } from "../types";
 import { sanitizeHtml } from "../utils/security";
 
-// Configure pdfjs worker to reliable CDN
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+// Configure pdfjs worker locally via bundled module asset
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 interface DocumentRealPreviewerProps {
   files?: VirtualFile[];

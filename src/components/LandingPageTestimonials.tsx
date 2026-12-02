@@ -43,7 +43,7 @@ export const LandingPageTestimonials: React.FC = () => {
           Fully Functioning Modules & Real Integrations
         </h2>
         <p className="text-zinc-400 text-sm">
-          Every tool inside Google AI Studio Build is backed by real server endpoints, active math algorithms, and genuine API services.
+          Every tool inside Studio Flow is backed by real server endpoints, active math algorithms, and genuine API services.
         </p>
       </div>
 

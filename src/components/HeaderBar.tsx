@@ -156,7 +156,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             />
           ) : (
             <div className="p-1 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white font-bold shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+              <Sparkles className="w-3.5 h-3.5" />
             </div>
           )}
           <div className="absolute inset-0 bg-black/50 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -175,9 +175,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <div className="flex flex-col min-w-0">
           <span className="font-bold tracking-tight text-xs bg-gradient-to-r from-indigo-500 via-cyan-500 to-indigo-400 bg-clip-text text-transparent leading-tight truncate">
             {workspaceTitle}
-          </span>
-          <span className={`hidden sm:inline text-[8.5px] font-mono tracking-wider truncate ${isDark ? "text-zinc-500" : "text-slate-400"}`}>
-            AI FULLSTACK STUDIO
           </span>
         </div>
 
@@ -257,7 +254,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             >
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <span className="hidden lg:inline">Security</span>
-              <span className="px-1 py-0.2 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300 hidden xl:inline">A+</span>
             </button>
           )}
 
@@ -414,6 +410,45 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     <span>Music Studio</span>
                   </button>
                 )}
+                {setIsCommandPaletteOpen && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setIsToolsMenuOpen(false); setIsCommandPaletteOpen(true); }}
+                    className={`md:hidden w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
+                    }`}
+                  >
+                    <Terminal className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Command Palette</span>
+                  </button>
+                )}
+                {onOpenCodeRunner && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setIsToolsMenuOpen(false); onOpenCodeRunner(); }}
+                    className={`md:hidden w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
+                    }`}
+                  >
+                    <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Code Runner Sandbox</span>
+                  </button>
+                )}
+                {onOpenSecurityShield && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setIsToolsMenuOpen(false); onOpenSecurityShield(); }}
+                    className={`md:hidden w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Security Lab</span>
+                  </button>
+                )}
                 {handleDownloadZip && (
                   <button
                     type="button"
@@ -512,7 +547,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             }`}
             title="Direct Guest Session Active"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span>Guest</span>
           </div>
         )}

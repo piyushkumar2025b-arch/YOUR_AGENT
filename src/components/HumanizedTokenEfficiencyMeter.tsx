@@ -11,23 +11,20 @@ interface TokenSavingsData {
   activeOptimizations: string[];
 }
 
+const EMPTY_SAVINGS: TokenSavingsData = {
+  status: "loading",
+  totalSystemTokensSaved: 0,
+  totalSystemAiRequests: 0,
+  totalSystemCacheHits: 0,
+  cachedResponsesCount: 0,
+  efficiencyScore: "--",
+  activeOptimizations: []
+};
+
 export const HumanizedTokenEfficiencyMeter: React.FC = () => {
-  const [data, setData] = useState<TokenSavingsData>({
-    status: "ok",
-    totalSystemTokensSaved: 142850,
-    totalSystemAiRequests: 48,
-    totalSystemCacheHits: 22,
-    cachedResponsesCount: 16,
-    efficiencyScore: "99.4%",
-    activeOptimizations: [
-      "Deterministic LRU/TTL Response Caching (Zero-token repeat calls)",
-      "Multi-turn History Distillation (Pruning older verbose code dumps)",
-      "Redundant Whitespace & Linebreak Collapsing",
-      "Adaptive Output Token Caps (Preventing runaway generation)",
-      "Multimodal Vision Image Deduplication"
-    ]
-  });
-  const [isLoading, setIsLoading] = useState(false);
+  const [data, setData] = useState<TokenSavingsData>(EMPTY_SAVINGS);
+  const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [testPrompt, setTestPrompt] = useState(
     "Please explain how this React component works\n\n\n\nconst [state, setState] = useState(0);\n    return <div>{state}</div>;"
   );
@@ -40,14 +37,24 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
 
   const fetchSavings = async () => {
     setIsLoading(true);
+    setFetchError(null);
     try {
       const res = await fetch("/api/system/token-savings");
-      if (res.ok) {
-        const json = await res.json();
-        setData(json);
+      if (!res.ok) {
+        throw new Error(`Telemetry unavailable (${res.status})`);
       }
-    } catch {
-      // Graceful fallback to initial values
+      const json = await res.json();
+      setData({
+        status: json.status || "ok",
+        totalSystemTokensSaved: Number(json.totalSystemTokensSaved || 0),
+        totalSystemAiRequests: Number(json.totalSystemAiRequests || 0),
+        totalSystemCacheHits: Number(json.totalSystemCacheHits || 0),
+        cachedResponsesCount: Number(json.cachedResponsesCount || 0),
+        efficiencyScore: String(json.efficiencyScore ?? "--"),
+        activeOptimizations: Array.isArray(json.activeOptimizations) ? json.activeOptimizations : []
+      });
+    } catch (err: any) {
+      setFetchError(err?.message || "Unable to load live telemetry");
     } finally {
       setIsLoading(false);
     }
@@ -79,27 +86,30 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
   };
 
   return (
-    <div className="rounded-3xl p-8 bg-zinc-900/90 border border-zinc-800/90 shadow-2xl space-y-6 backdrop-blur-xl">
+    <div className="rounded-3xl p-5 sm:p-8 bg-zinc-900/90 border border-zinc-800/90 shadow-2xl space-y-6 backdrop-blur-xl">
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-zinc-800 pb-6">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Zero Token Waste Guarantee</span>
+            <span>Zero Token Waste Engine</span>
           </div>
           <h3 className="text-xl md:text-2xl font-bold text-white">Live System Token Efficiency</h3>
           <p className="text-xs md:text-sm text-zinc-400">
             Real-time telemetry measuring tokens saved across prompt distillation, deduplication caching, and adaptive response sizing.
           </p>
+          {fetchError && (
+            <p className="text-xs text-rose-400 font-mono pt-1">{fetchError}</p>
+          )}
         </div>
 
         <button
           type="button"
           onClick={fetchSavings}
           disabled={isLoading}
-          className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0"
+          className="px-4 py-2.5 min-h-[44px] rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-cyan-400" : ""}`} />
-          <span>Refresh Telemetry</span>
+          <span>{isLoading ? "Refreshing..." : "Refresh Telemetry"}</span>
         </button>
       </div>
 
@@ -145,12 +155,18 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
           <span>Active Token Conservation Protections:</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-zinc-400 font-normal">
-          {data.activeOptimizations.map((rule, idx) => (
-            <div key={idx} className="flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-              <span>{rule}</span>
+          {data.activeOptimizations.length > 0 ? (
+            data.activeOptimizations.map((rule, idx) => (
+              <div key={idx} className="flex items-start gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                <span>{rule}</span>
+              </div>
+            ))
+          ) : (
+            <div className="text-zinc-500 col-span-full">
+              {isLoading ? "Loading active token conservation rules..." : "Telemetry rules unavailable."}
             </div>
-          ))}
+          )}
         </div>
       </div>
 

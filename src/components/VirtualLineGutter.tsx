@@ -10,6 +10,7 @@ interface VirtualLineGutterProps {
   onJumpToLine: (lineNum: number) => void;
   editorTextareaRef: React.RefObject<HTMLTextAreaElement | null>;
   gutterRef: React.RefObject<HTMLDivElement | null>;
+  theme?: "light" | "dark" | string;
 }
 
 export const VirtualLineGutter: React.FC<VirtualLineGutterProps> = memo(({
@@ -21,8 +22,10 @@ export const VirtualLineGutter: React.FC<VirtualLineGutterProps> = memo(({
   onToggleBreakpoint,
   onJumpToLine,
   editorTextareaRef,
-  gutterRef
+  gutterRef,
+  theme = "dark"
 }) => {
+  const isDark = theme !== "light";
   const [scrollTop, setScrollTop] = useState<number>(0);
   const [viewportHeight, setViewportHeight] = useState<number>(600);
   const lastScrollTopRef = useRef<number>(0);
@@ -98,7 +101,9 @@ export const VirtualLineGutter: React.FC<VirtualLineGutterProps> = memo(({
   return (
     <div
       ref={gutterRef}
-      className="w-14 bg-[#18181b] border-r border-white/10 select-none overflow-hidden shrink-0 font-mono text-right relative pointer-events-auto"
+      className={`w-12 sm:w-14 border-r select-none overflow-hidden shrink-0 font-mono text-right relative pointer-events-auto ${
+        isDark ? "bg-[#18181b] border-white/10" : "bg-slate-50 border-slate-200"
+      }`}
       style={{ fontSize: `${editorFontSize}px` }}
     >
       {/* Spacer matching total document height */}
@@ -125,8 +130,12 @@ export const VirtualLineGutter: React.FC<VirtualLineGutterProps> = memo(({
                 style={{ height: `${effectiveLineHeight}px`, lineHeight: `${effectiveLineHeight}px` }}
                 className={`flex items-center justify-end gap-1 px-1 rounded cursor-pointer transition-colors group ${
                   isActive
-                    ? "text-sky-300 font-bold bg-sky-500/20 border-l-2 border-sky-400 shadow-xs"
-                    : "text-zinc-500 hover:text-zinc-200 hover:bg-white/5"
+                    ? (isDark
+                        ? "text-sky-300 font-bold bg-sky-500/20 border-l-2 border-sky-400 shadow-xs"
+                        : "text-indigo-700 font-bold bg-indigo-50 border-l-2 border-indigo-500")
+                    : (isDark
+                        ? "text-zinc-500 hover:text-zinc-200 hover:bg-white/5"
+                        : "text-slate-400 hover:text-slate-700 hover:bg-slate-200/60")
                 }`}
               >
                 <button

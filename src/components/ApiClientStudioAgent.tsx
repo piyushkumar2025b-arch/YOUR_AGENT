@@ -57,7 +57,7 @@ const PRESET_REQUESTS = [
   {
     name: "Available Models",
     method: "GET",
-    url: "/api/models",
+    url: "/api/openrouter/models",
     headers: [],
     body: ""
   },

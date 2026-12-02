@@ -1,4 +1,5 @@
 import * as pdfjsLib from "pdfjs-dist";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import mammoth from "mammoth";
 
 export interface DocumentPage {
@@ -14,10 +15,10 @@ export interface ParsedDocumentResult {
   imageDataUrl?: string;
 }
 
-// Ensure pdfjs worker is initialized
+// Ensure pdfjs worker is initialized locally via Vite asset URL
 if (typeof window !== "undefined" && pdfjsLib) {
   try {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
   } catch (e) {
     console.warn("PDF worker initialization warning:", e);
   }

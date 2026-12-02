@@ -26,6 +26,8 @@ interface WorkspaceSidebarExplorerProps {
   emptyFolders: string[];
   renderTree: (tree: any) => React.ReactNode;
   buildFileTree: (files: VirtualFile[], emptyFolders: string[]) => any;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> = memo(({
@@ -45,7 +47,9 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
   files,
   emptyFolders,
   renderTree,
-  buildFileTree
+  buildFileTree,
+  isMobileOpen = false,
+  onCloseMobile
 }) => {
   const isDark = theme !== "light";
 
@@ -68,50 +72,81 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
   }, [buildFileTree, filteredFiles, filteredEmptyFolders]);
 
   return (
-    <div className={`hidden md:flex w-[225px] border-r flex-col h-full shrink-0 ${
-      isDark ? "border-zinc-800 bg-[#18181b] text-zinc-200" : "border-slate-200 bg-white text-slate-800"
-    }`}>
-      {/* Explorer Header */}
-      <div className={`p-3 border-b flex items-center justify-between shrink-0 ${
-        isDark ? "border-zinc-800 bg-[#121214]" : "border-slate-100 bg-slate-50"
-      }`}>
-        <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 flex items-center gap-1">
-          <FileCode className="w-3.5 h-3.5 text-indigo-500" />
-          Workspace Tree
-        </span>
-        <div className="flex gap-1">
-          <button
-            onClick={() => {
-              setIsAddingFile(!isAddingFile);
-              setIsAddingFolder(false);
-              setNewFileName("");
-            }}
-            className={`p-1 rounded border cursor-pointer transition-all ${
-              isAddingFile
-                ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400"
-                : (isDark ? "bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700" : "bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200")
-            }`}
-            title="New File"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => {
-              setIsAddingFolder(!isAddingFolder);
-              setIsAddingFile(false);
-              setNewFolderName("");
-            }}
-            className={`p-1 rounded border cursor-pointer transition-all ${
-              isAddingFolder
-                ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400"
-                : (isDark ? "bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700" : "bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200")
-            }`}
-            title="New Folder"
-          >
-            <FolderPlus className="w-3.5 h-3.5" />
-          </button>
+    <>
+      {isMobileOpen && onCloseMobile && (
+        <div
+          className="fixed inset-0 top-[46px] bottom-14 bg-black/60 z-30 md:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+      <div
+        className={`${
+          isMobileOpen
+            ? "fixed left-0 top-[46px] bottom-14 w-72 z-40 shadow-2xl flex"
+            : "hidden"
+        } md:flex md:static md:w-[225px] md:z-auto md:shadow-none border-r flex-col h-full shrink-0 ${
+          isDark ? "border-zinc-800 bg-[#18181b] text-zinc-200" : "border-slate-200 bg-white text-slate-800"
+        }`}
+      >
+        {/* Explorer Header */}
+        <div className={`p-3 border-b flex items-center justify-between shrink-0 ${
+          isDark ? "border-zinc-800 bg-[#121214]" : "border-slate-100 bg-slate-50"
+        }`}>
+          <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 flex items-center gap-1">
+            <FileCode className="w-3.5 h-3.5 text-indigo-500" />
+            Workspace Tree
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddingFile(!isAddingFile);
+                setIsAddingFolder(false);
+                setNewFileName("");
+              }}
+              className={`p-1.5 md:p-1 rounded border cursor-pointer transition-all ${
+                isAddingFile
+                  ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400"
+                  : (isDark ? "bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700" : "bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200")
+              }`}
+              title="New File"
+              aria-label="New File"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddingFolder(!isAddingFolder);
+                setIsAddingFile(false);
+                setNewFolderName("");
+              }}
+              className={`p-1.5 md:p-1 rounded border cursor-pointer transition-all ${
+                isAddingFolder
+                  ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400"
+                  : (isDark ? "bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700" : "bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200")
+              }`}
+              title="New Folder"
+              aria-label="New Folder"
+            >
+              <FolderPlus className="w-3.5 h-3.5" />
+            </button>
+            {onCloseMobile && (
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                className={`md:hidden p-1.5 rounded border cursor-pointer transition-all ${
+                  isDark ? "bg-zinc-800 border-zinc-700 text-zinc-300 hover:text-white" : "bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900"
+                }`}
+                title="Close File Explorer"
+                aria-label="Close File Explorer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
       {/* Persistent Search Bar for Explorer Tree */}
       <div className={`p-2 border-b shrink-0 ${
@@ -242,7 +277,8 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
           return renderTree(builtTree);
         })()}
       </div>
-    </div>
+      </div>
+    </>
   );
 });
 

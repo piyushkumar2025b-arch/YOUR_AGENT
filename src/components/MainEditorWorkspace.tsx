@@ -10,7 +10,8 @@ import {
   Search,
   History,
   KeyRound,
-  Component
+  Component,
+  WrapText
 } from "lucide-react";
 import { VirtualFile, BorderSettings } from "../types";
 import { CodeMapMinimap } from "./CodeMapMinimap";
@@ -147,6 +148,20 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
 
   // In-Editor Find & Replace State
   const [showFindBar, setShowFindBar] = useState<boolean>(false);
+  const [wordWrap, setWordWrap] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const onMatch = (e: MediaQueryListEvent | MediaQueryList) => {
+      if (e.matches) setWordWrap(true);
+    };
+    mq.addEventListener("change", onMatch);
+    return () => mq.removeEventListener("change", onMatch);
+  }, []);
+
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [replaceQuery, setReplaceQuery] = useState<string>("");
   const [matchCase, setMatchCase] = useState<boolean>(false);
@@ -486,6 +501,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setShowFindBar(!showFindBar)}
                   className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                     showFindBar
@@ -496,6 +512,20 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                 >
                   <Search className="w-3.5 h-3.5 text-indigo-400" />
                   <span className="hidden sm:inline">Find</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setWordWrap(prev => !prev)}
+                  className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
+                    wordWrap
+                      ? "bg-indigo-600/80 text-white"
+                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
+                  }`}
+                  title="Toggle Word Wrap"
+                >
+                  <WrapText className="w-3.5 h-3.5 text-indigo-400" />
+                  <span className="hidden sm:inline">Wrap</span>
                 </button>
 
                 {onOpenTimeMachine && (
@@ -629,7 +659,9 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                 {/* The highlighted background pre block */}
                 <pre
                   ref={editorPreRef}
-                  className="absolute inset-0 p-4 font-mono leading-relaxed whitespace-pre overflow-hidden pointer-events-none select-none bg-transparent text-slate-200 z-10"
+                  className={`absolute inset-0 p-4 font-mono leading-relaxed overflow-hidden pointer-events-none select-none bg-transparent text-slate-200 z-10 ${
+                    wordWrap ? "whitespace-pre-wrap break-words" : "whitespace-pre"
+                  }`}
                   style={{ margin: 0, border: "none", fontSize: `${editorFontSize}px`, lineHeight: borderSettings.codeLineHeight }}
                   dangerouslySetInnerHTML={{ __html: highlightedCodeHtml }}
                 />
@@ -649,7 +681,9 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   onFocus={(e) => handleCursorEvent(e.currentTarget)}
                   onKeyDown={handleKeyDownInternal}
                   onScroll={onEditorScrollInternal}
-                  className="absolute inset-0 p-4 bg-transparent text-transparent caret-sky-400 font-mono leading-relaxed focus:outline-none resize-none w-full h-full overflow-auto selection:bg-indigo-500/30 whitespace-pre scrollbar-thin z-20"
+                  className={`absolute inset-0 p-4 bg-transparent text-transparent caret-sky-400 font-mono leading-relaxed focus:outline-none resize-none w-full h-full overflow-auto selection:bg-indigo-500/30 scrollbar-thin z-20 ${
+                    wordWrap ? "whitespace-pre-wrap break-words" : "whitespace-pre"
+                  }`}
                   style={{ fontSize: `${editorFontSize}px`, lineHeight: borderSettings.codeLineHeight }}
                   spellCheck="false"
                 />
@@ -668,17 +702,16 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
               )}
             </div>
 
-            {/* VS Code Dark+ Professional Status Bar */}
+            {/* Editor Status Bar */}
             <div className="h-6 bg-[#007acc] text-white px-2 sm:px-3 text-[10px] font-mono flex items-center justify-between border-t border-black/20 select-none shrink-0 z-30 overflow-hidden whitespace-nowrap">
               <div className="flex items-center gap-1 sm:gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => setShowVSCodeProModal(true)}
                   className="hidden sm:flex items-center gap-1 font-bold hover:bg-white/20 px-1.5 py-0.5 rounded cursor-pointer transition-colors"
-                  title="Click to view VS Code Pro Workspace Diagnostics & Health"
+                  title="Click to view Workspace Diagnostics & Health"
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  VS Code Pro
+                  Workspace Ready
                 </button>
                 <span className="hidden sm:inline">•</span>
                 <button
