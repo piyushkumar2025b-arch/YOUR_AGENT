@@ -22,12 +22,12 @@ import rawFirebaseConfig from "../../firebase-applet-config.json";
 
 // Read from injected Vite environment variables if defined, with fallback to platform config
 export const activeFirebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || rawFirebaseConfig?.apiKey || "AIzaSyBOOS3gNuBL-nUkR-fa686coyvq4d7BYk8",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || rawFirebaseConfig?.authDomain || "gen-lang-client-0001027508.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || rawFirebaseConfig?.projectId || "gen-lang-client-0001027508",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || rawFirebaseConfig?.storageBucket || "gen-lang-client-0001027508.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || rawFirebaseConfig?.messagingSenderId || "505049728186",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || rawFirebaseConfig?.appId || "1:505049728186:web:a0336f75523628aaacee83",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || rawFirebaseConfig?.apiKey || "",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || rawFirebaseConfig?.authDomain || "",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || rawFirebaseConfig?.projectId || "",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || rawFirebaseConfig?.storageBucket || "",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || rawFirebaseConfig?.messagingSenderId || "",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || rawFirebaseConfig?.appId || "",
   firestoreDatabaseId: import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || rawFirebaseConfig?.firestoreDatabaseId || "(default)"
 };
 
