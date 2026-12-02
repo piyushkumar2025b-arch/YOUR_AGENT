@@ -44,6 +44,7 @@ import {
   fetchLiveFact,
   testPublicEndpointLive
 } from "../services/freeApisService";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface LiveJokesAgentProps {
   apiKey?: string;
@@ -155,9 +156,7 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
 
   const handleSpeech = (text: string) => {
     if (!("speechSynthesis" in window)) {
-      try {
-        (window as any)?.alert?.("Speech synthesis is not supported in this browser.");
-      } catch {}
+      onAddLog?.("warning", "Speech synthesis is not supported in this browser.");
       return;
     }
     if (isSpeaking) {
@@ -189,11 +188,7 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
   // AI Joke & Roaster Service Call
   const handleGenerateAiHumor = async () => {
     if (!aiPrompt.trim()) {
-      try {
-        if (typeof window !== "undefined" && typeof window.alert === "function") {
-          window.alert("Please enter a code snippet, tech topic, or joke prompt!");
-        }
-      } catch {}
+      setAiJokeOutput("Please enter a code snippet, tech topic, or joke prompt first.");
       return;
     }
 
@@ -210,21 +205,21 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
         sysInstruction = "You are a master comedian AI agent. Craft an original, hilarious joke, setup, and punchline specifically tailored to the topic requested.";
       }
 
-      const res = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              { role: "system", content: sysInstruction },
+              { role: "user", content: aiPrompt }
+            ],
+            temperature: 0.8
+          })
         },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: [
-            { role: "system", content: sysInstruction },
-            { role: "user", content: aiPrompt }
-          ],
-          temperature: 0.8
-        })
-      });
+        apiKey
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -234,10 +229,11 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
           onAddLog("info", `AI Humor Agent generated response for mode [${aiMode}]`);
         }
       } else {
-        setAiJokeOutput("🔥 AI Humor Output:\nWhy did the developer throw their keyboard out the window?\nBecause they wanted to see if Ctrl+S could save them in mid-air!");
+        const { message } = await extractApiErrorMessage(res, `API call failed (${res.status})`);
+        setAiJokeOutput(`Notice: ${message}`);
       }
     } catch (err: any) {
-      setAiJokeOutput("😄 Joke of the moment:\nThere are 2 hard problems in computer science: cache invalidation, naming things, and off-by-1 errors!");
+      setAiJokeOutput(`Error: ${err?.message || "AI Humor service unavailable. Check your API key in Settings."}`);
     } finally {
       setIsAiGenerating(false);
     }

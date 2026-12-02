@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { University } from "../data/comprehensiveUniversitiesData";
 import { Sparkles, FileText, Calculator, Award, Compass, Send, CheckCircle2, RefreshCw } from "lucide-react";
 import { getStoredOpenRouterKey } from "../utils/keyObfuscation";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface UniversityAiCounselorProps {
   university: University | null;
@@ -54,12 +55,8 @@ export const UniversityAiCounselor: React.FC<UniversityAiCounselorProps> = ({
     }
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(keyToUse ? { Authorization: `Bearer ${keyToUse}` } : {})
-        },
         body: JSON.stringify({
           model: selectedModel || "openrouter/free",
           messages: [
@@ -67,77 +64,22 @@ export const UniversityAiCounselor: React.FC<UniversityAiCounselorProps> = ({
             { role: "user", content: promptUser }
           ]
         })
-      });
+      }, keyToUse);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        if (text) {
-          setAiOutput(text.trim());
-          setIsGenerating(false);
-          return;
-        }
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI Admissions Counselor error");
+        throw new Error(errMsg);
       }
-    } catch {
-      // Fallback below
-    }
 
-    // High quality offline fallback
-    setTimeout(() => {
-      if (activeSubTab === "sop") {
-        setAiOutput(`### Statement of Purpose Draft for ${university.name}
-
-**Hook & Intellectual Passion:**
-Driven by a deep commitment to advancing ${userMajor}, my academic journey has been defined by rigorous inquiry and practical problem-solving. My background in ${userBackground} has equipped me with both foundational knowledge and hands-on experience, laying a solid foundation for graduate research.
-
-**Why ${university.name}?**
-${university.name} stands at the global forefront of research in ${university.top_majors[0] || userMajor}. I am particularly drawn to the pioneering work conducted within your department. The university's emphasis on interdisciplinary collaboration aligns seamlessly with my goal to bridge theoretical computer science with real-world impact.
-
-**Future Goals & Contribution:**
-Equipped with the world-class instruction and research resources at ${university.name}, I aim to lead innovative projects that address key challenges in technology. I look forward to contributing to campus intellectual life, participating in student research forums, and representing the university's tradition of academic excellence.`);
-      } else if (activeSubTab === "odds") {
-        setAiOutput(`### Admissions Odds Assessment for ${university.name}
-
-🎯 **Estimated Acceptance Probability:** **68% (Strong Match Profile)**
-
-✅ **Key Profile Strengths:**
-- High academic GPA (${userGpa}) meets or exceeds average admitted threshold.
-- Strong standardized test score (${userTestScore}) provides competitive academic benchmark.
-- Practical experience in ${userMajor} demonstrates initiative beyond coursework.
-
-⚠️ **Recommended Profile Enhancements:**
-1. **Targeted SOP Alignment:** Explicitly mention 2 specific faculty laboratories or professors at ${university.name}.
-2. **Strong Letters of Recommendation (LORs):** Secure 2 academic letters testifying to research capability and 1 professional letter highlighting leadership.
-3. **Extracurricular Impact:** Highlight open-source projects or community leadership roles in your resume.`);
-      } else if (activeSubTab === "scholarships") {
-        setAiOutput(`### Scholarship & Funding Opportunities at ${university.name}
-
-🏛️ **1. Institutional Merit Scholarships:**
-- **Presidential Global Excellence Grant:** Covers up to 50% tuition for top 5% applicants with GPA > 3.8.
-- **Departmental Graduate Research Assistantship (RA/TA):** Provides monthly stipend ($1,800 - $2,500/mo) plus tuition waiver in exchange for 15-20 hrs/week teaching or lab work.
-
-🌐 **2. Government & Foundation Grants (${university.country}):**
-- **Fulbright Program / Chevening / Endeavour Scholarships:** Full funding covering tuition, travel, and living allowance.
-- **STEM Diversity Fellowship:** Targeted funding for underrepresented leaders in technology and science.`);
-      } else {
-        setAiOutput(`### 12-Month Application & Visa Roadmap for ${university.name}
-
-📅 **Months 12-9 Before Intake (Prep Phase):**
-- Take required exams (GRE / SAT / IELTS / TOEFL).
-- Finalize list of target universities and contact professors for research slots.
-
-📅 **Months 8-5 Before Intake (Application Phase):**
-- Draft & polish Statement of Purpose (SOP) tailored to ${university.name}.
-- Request official transcripts and 3 Letters of Recommendation (LORs).
-- Submit official application via university portal before priority deadline.
-
-📅 **Months 4-1 Before Intake (Admissions & Visa):**
-- Receive offer letter & pay deposit to confirm seat.
-- File student visa (F-1 / Tier 4 / Subclass 500) with financial proof.
-- Book university housing or off-campus accommodation.`);
-      }
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty response from AI Admissions Counselor.");
+      setAiOutput(text);
+    } catch (err: any) {
+      setAiOutput(`⚠️ Counseling Error: ${err?.message || "Failed to reach AI endpoint. Configure an API key or retry."}`);
+    } finally {
       setIsGenerating(false);
-    }, 700);
+    }
   };
 
   if (!university) {

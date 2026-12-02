@@ -3,6 +3,7 @@ import {
   Github, Key, GitBranch, UploadCloud, DownloadCloud, Check, AlertCircle, RefreshCw, ExternalLink, ShieldCheck 
 } from "lucide-react";
 import { GitHubSyncConfig, VirtualFile } from "../types";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface GitHubSyncProps {
   files: VirtualFile[];
@@ -64,9 +65,9 @@ export const GitHubSync: React.FC<GitHubSyncProps> = ({
 
   const [userRepos, setUserRepos] = useState<any[]>([]);
 
-  // Route GitHub API calls through backend proxy
+  // Route GitHub API calls through authenticated backend proxy
   const githubProxy = async (path: string, method = "GET", body?: any) => {
-    return await fetch("/api/github/proxy", {
+    return await fetchWithAuth("/api/github/proxy", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -113,8 +114,8 @@ export const GitHubSync: React.FC<GitHubSyncProps> = ({
         setStatusMsg({ type: "success", text: `Connected successfully as @${user.login} (${user.name || "GitHub User"})` });
         onAddLog("info", `GitHub API connected for @${user.login}`);
       } else {
-        const err = await res.json();
-        setStatusMsg({ type: "error", text: `GitHub Auth Failed: ${err.message || "Invalid Token"}` });
+        const { message } = await extractApiErrorMessage(res, "Invalid Token");
+        setStatusMsg({ type: "error", text: `GitHub Auth Failed: ${message}` });
       }
     } catch (err: any) {
       setStatusMsg({ type: "error", text: `Connection error: ${err.message}` });

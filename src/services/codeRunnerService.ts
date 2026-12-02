@@ -1,4 +1,4 @@
-import { fetchWithAuth, getAuthToken, ensureSessionToken } from "../utils/apiAuth";
+import { fetchWithAuth } from "../utils/apiAuth";
 
 export interface CodeExecutionRequest {
   filePath: string;
@@ -7,6 +7,7 @@ export interface CodeExecutionRequest {
   stdinParams?: string;
   apiKey?: string;
   selectedModel?: string;
+  allowAiFallback?: boolean;
 }
 
 export interface CodeExecutionResponse {
@@ -15,7 +16,7 @@ export interface CodeExecutionResponse {
   exitCode: number;
   executionTimeMs: number;
   memoryUsageMb: string;
-  runnerType: "local_node" | "local_python" | "openrouter_ai" | "browser_eval" | "simulated_ai_analysis";
+  runnerType: "local_node" | "local_python" | "sandbox_node" | "sandbox_python" | "sandbox_bash" | "openrouter_ai" | "ai_analysis" | "browser_eval" | "simulated_ai_analysis" | "sandbox_unavailable";
   isSimulated?: boolean;
   modelUsed?: string;
   explanation?: string;
@@ -84,153 +85,62 @@ export function detectLanguageFromPath(filePath: string): string {
 }
 
 /**
- * Execute any code file. Uses local native runtime if available; if not available or for complex non-node code, 
- * uses OpenRouter chosen model API to run the program and return exact execution output & analysis.
+ * Execute any code file. Uses server-side Linux namespace sandbox for Node/TS/Python/Shell;
+ * when allowAiFallback is explicitly enabled by the user (e.g. in AI Runner), falls back to
+ * OpenRouter/Gemini analysis for compiled/external languages (C++, Java, Go, Rust, etc.).
  */
 export async function executeCodeFile(req: CodeExecutionRequest): Promise<CodeExecutionResponse> {
   const language = req.language || detectLanguageFromPath(req.filePath);
   const startTime = performance.now();
 
-  // Step 1: Try backend execution endpoint (/api/exec-code)
   try {
-    let localToken = getAuthToken();
-    if (!localToken && !req.apiKey) {
-      localToken = await ensureSessionToken().catch(() => "");
-    }
-    const authHeader = req.apiKey ? `Bearer ${req.apiKey}` : (localToken ? `Bearer ${localToken}` : "");
-
-    const res = await fetch("/api/exec-code", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": authHeader
-      },
-      body: JSON.stringify({
-        filePath: req.filePath,
-        code: req.code,
-        language,
-        stdinParams: req.stdinParams || "",
-        model: req.selectedModel || "google/gemini-2.5-flash"
-      })
-    });
-
-    if (res.ok) {
-      const data: CodeExecutionResponse = await res.json();
-      return data;
-    }
-    const errData = await res.json().catch(() => null);
-    return {
-      stdout: "",
-      stderr: errData?.error || `Execution failed with HTTP status ${res.status}.`,
-      exitCode: 1,
-      executionTimeMs: Math.round(performance.now() - startTime),
-      memoryUsageMb: "0 MB",
-      runnerType: "local_node",
-      isSimulated: false,
-      explanation: errData?.error || "Execution failed."
-    };
-  } catch (err: any) {
-    return {
-      stdout: "",
-      stderr: `Execution error: ${err?.message || "Failed to reach execution service."}`,
-      exitCode: 1,
-      executionTimeMs: Math.round(performance.now() - startTime),
-      memoryUsageMb: "0 MB",
-      runnerType: "local_node",
-      isSimulated: false,
-      explanation: err?.message || "Execution service error."
-    };
-  }
-
-  // Step 2: Client-side direct OpenRouter AI Execution fallback
-  const chosenModel = req.selectedModel || "google/gemini-2.5-flash";
-  const systemPrompt = `You are a universal compiler, interpreter, and code execution runtime.
-Your job is to execute the user's source code file and produce the exact program execution output.
-
-CRITICAL INSTRUCTIONS:
-1. Execute the code as a real compiler/interpreter for language: "${language}".
-2. Evaluate all variables, control flows, loop conditions, functions, and console/print/stdout statements.
-3. If stdin input arguments are provided (${req.stdinParams || "None"}), pass them as input/CLI args to the program.
-4. Respond in valid JSON format ONLY with NO markdown wrapping around the JSON:
-{
-  "stdout": "Exact program standard output string",
-  "stderr": "Compilation or runtime errors/warnings if any, or empty string",
-  "exitCode": 0,
-  "executionTimeMs": 35,
-  "memoryUsageMb": "12.4 MB",
-  "explanation": "Short 2-bullet summary of how the code executed and variable state outcomes."
-}`;
-
-  const userPrompt = `File Path: ${req.filePath}
-Language: ${language}
-STDIN / Input Args: ${req.stdinParams || "None"}
-
-Source Code:
-\`\`\`${language}
-${req.code}
-\`\`\``;
-
-  try {
-    const aiRes = await fetchWithAuth(
-      "/api/openrouter/chat",
+    const res = await fetchWithAuth(
+      "/api/exec-code",
       {
         method: "POST",
         body: JSON.stringify({
-          model: chosenModel,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt }
-          ],
-          temperature: 0.1,
-          max_tokens: 4096
+          filePath: req.filePath,
+          code: req.code,
+          language,
+          stdinParams: req.stdinParams || "",
+          model: req.selectedModel || "google/gemini-2.5-flash",
+          allowAiFallback: Boolean(req.allowAiFallback)
         })
       },
       req.apiKey
     );
 
-    const endTime = performance.now();
-    const duration = Math.round(endTime - startTime);
-
-    if (aiRes.ok) {
-      const data = await aiRes.json();
-      const content = data.choices?.[0]?.message?.content || "";
-      
-      // Clean JSON if model output includes codeblock markers
-      let cleanJson = content.trim();
-      if (cleanJson.startsWith("```")) {
-        cleanJson = cleanJson.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-      }
-
-      try {
-        const parsed = JSON.parse(cleanJson);
-        return {
-          stdout: parsed.stdout || "No standard output produced.",
-          stderr: (parsed.stderr ? parsed.stderr + "\n" : "") + "[Notice: Simulated / AI Analysis — Code output synthesized by AI model, not executed on native compiler.]",
-          exitCode: typeof parsed.exitCode === "number" ? parsed.exitCode : 0,
-          executionTimeMs: parsed.executionTimeMs || duration,
-          memoryUsageMb: parsed.memoryUsageMb || "14.5 MB",
-          runnerType: "simulated_ai_analysis",
-          isSimulated: true,
-          modelUsed: data.model || chosenModel,
-          explanation: "[SIMULATED / AI ANALYSIS] " + (parsed.explanation || "Output synthesized via OpenRouter model.")
-        };
-      } catch (parseErr) {
-        // Raw content fallback
-        return {
-          stdout: content,
-          stderr: "[Notice: Simulated / AI Analysis — Code output synthesized by AI model, not executed on native compiler.]",
-          exitCode: 0,
-          executionTimeMs: duration,
-          memoryUsageMb: "16.0 MB",
-          runnerType: "simulated_ai_analysis",
-          isSimulated: true,
-          modelUsed: chosenModel,
-          explanation: "[SIMULATED / AI ANALYSIS] Output synthesized via OpenRouter AI model."
-        };
-      }
+    if (res.ok) {
+      const data: CodeExecutionResponse = await res.json();
+      return data;
     }
-  } catch (aiErr: any) {
-    console.error("OpenRouter Execution Engine error:", aiErr);
+
+    const errData = await res.json().catch(() => null);
+    if (res.status < 500 || !["javascript", "typescript"].includes(language)) {
+      return {
+        stdout: "",
+        stderr: errData?.error || `Execution failed with HTTP status ${res.status}.`,
+        exitCode: 1,
+        executionTimeMs: Math.round(performance.now() - startTime),
+        memoryUsageMb: "0 MB",
+        runnerType: errData?.runnerType || "local_node",
+        isSimulated: false,
+        explanation: errData?.error || "Execution failed."
+      };
+    }
+  } catch (err: any) {
+    if (!["javascript", "typescript"].includes(language)) {
+      return {
+        stdout: "",
+        stderr: `Execution error: ${err?.message || "Failed to reach execution service."}`,
+        exitCode: 1,
+        executionTimeMs: Math.round(performance.now() - startTime),
+        memoryUsageMb: "0 MB",
+        runnerType: "local_node",
+        isSimulated: false,
+        explanation: err?.message || "Execution service error."
+      };
+    }
   }
 
   // Step 3: Browser fallback for JS/TS using a sandboxed Web Worker with 5s hard timeout
@@ -365,7 +275,7 @@ ${req.code}
     memoryUsageMb: "12.0 MB",
     runnerType: "simulated_ai_analysis",
     isSimulated: true,
-    modelUsed: chosenModel,
+    modelUsed: req.selectedModel || "google/gemini-2.5-flash",
     explanation: `[SIMULATED / AI ANALYSIS] Execution of ${req.filePath} analyzed via AI model.`
   };
 }

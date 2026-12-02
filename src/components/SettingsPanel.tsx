@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { NetworkSpeedTestModal } from "./NetworkSpeedTestModal";
 import { isValidOpenRouterKey } from "../utils/keyObfuscation";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface SettingsPanelProps {
   theme: "light" | "dark";
@@ -38,6 +39,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   const [enableLocalCache, setEnableLocalCache] = useState<boolean>(true);
   const [enableContextSharing, setEnableContextSharing] = useState<boolean>(true);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [confirmClearCache, setConfirmClearCache] = useState<boolean>(false);
 
   // Speed test modal state
   const [isSpeedTestOpen, setIsSpeedTestOpen] = useState<boolean>(false);
@@ -71,14 +73,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     if (apiKey) {
       const start = performance.now();
       try {
-        const res = await fetch("/api/openrouter/verify-key", {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey.trim()}`
-          }
-        }).catch(() => null);
+        const res = await fetchWithAuth(
+          "/api/openrouter/verify-key",
+          { method: "POST" },
+          apiKey.trim()
+        ).catch(() => null);
         const lat = Math.round(performance.now() - start);
         if (res && res.ok) {
           const data = await res.json().catch(() => ({}));
@@ -87,6 +86,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           } else {
             results["openrouter"] = { status: "error", latency: lat, msg: data.message || "Invalid key or unauthorized" };
           }
+        } else if (res) {
+          const { message } = await extractApiErrorMessage(res, "Verification failed");
+          results["openrouter"] = { status: "error", latency: lat, msg: message };
         } else {
           results["openrouter"] = { status: "error", latency: lat, msg: "Verification failed" };
         }
@@ -159,11 +161,15 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   };
 
   const handleClearCache = () => {
-    if (window.confirm("Are you sure you want to clear all local workspace cache and stored preferences?")) {
-      localStorage.clear();
-      setSavedNotice("Local cache cleared!");
-      setTimeout(() => setSavedNotice(null), 3000);
+    if (!confirmClearCache) {
+      setConfirmClearCache(true);
+      setTimeout(() => setConfirmClearCache(false), 3500);
+      return;
     }
+    setConfirmClearCache(false);
+    localStorage.clear();
+    setSavedNotice("Local cache cleared!");
+    setTimeout(() => setSavedNotice(null), 3000);
   };
 
   return (
@@ -435,7 +441,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               onClick={handleClearCache}
               className="text-xs text-rose-500 hover:text-rose-400 font-semibold flex items-center gap-1.5 border border-rose-500/20 bg-rose-500/10 px-3 py-1.5 rounded-lg cursor-pointer transition-all hover:bg-rose-500/20"
             >
-              <Trash2 className="w-3.5 h-3.5" /> Clear Local Workspace Cache
+              <Trash2 className="w-3.5 h-3.5" /> {confirmClearCache ? "Click Again to Confirm Clear" : "Clear Local Workspace Cache"}
             </button>
           </div>
         </div>

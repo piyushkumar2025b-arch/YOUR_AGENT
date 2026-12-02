@@ -41,6 +41,7 @@ import {
   GoogleCalendarEventItem
 } from "../services/googleCalendarAuthService";
 import { getStoredOpenRouterKey } from "../utils/keyObfuscation";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface GoogleCalendarOpenRouterAgentProps {
   theme: "light" | "dark";
@@ -363,12 +364,8 @@ export const GoogleCalendarOpenRouterAgent: React.FC<GoogleCalendarOpenRouterAge
 }
 Today's date is: ${new Date().toISOString().split("T")[0]}`;
 
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: openRouterKey ? `Bearer ${openRouterKey}` : ""
-        },
         body: JSON.stringify({
           model: activeModel,
           messages: [
@@ -376,9 +373,13 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
             { role: "user", content: aiPrompt }
           ]
         })
-      });
+      }, openRouterKey);
 
-      if (res.ok) {
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI smart scheduler failed");
+        throw new Error(errMsg);
+      }
+      {
         const data = await res.json();
         const rawContent = data.choices?.[0]?.message?.content || "";
         const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
@@ -433,22 +434,11 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
           if (onAddLog) onAddLog("success", `AI Agent scheduled event: "${newEvt.title}" on ${newEvt.startDate}`);
         }
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error("OpenRouter Calendar Error:", e);
-      const fallbackEvt: CalendarEvent = {
-        id: `ai_evt_${Date.now()}`,
-        title: "⚡ " + (aiPrompt.slice(0, 32) + "..."),
-        description: aiPrompt,
-        location: "Virtual Meeting Room",
-        startDate: new Date().toISOString().split("T")[0],
-        startTime: "11:00",
-        endDate: new Date().toISOString().split("T")[0],
-        endTime: "12:00",
-        category: "ai_task",
-        color: "#10b981"
-      };
-      setEvents((prev) => [fallbackEvt, ...prev]);
-      if (onAddLog) onAddLog("success", `Scheduled event via fallback parser: "${fallbackEvt.title}"`);
+      const errText = e?.message || "Failed to parse event with AI provider.";
+      setSyncError(errText);
+      if (onAddLog) onAddLog("error", `AI Scheduler error: ${errText}`);
     } finally {
       setIsAiProcessing(false);
     }

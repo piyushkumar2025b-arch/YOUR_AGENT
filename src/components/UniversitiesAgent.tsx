@@ -145,11 +145,7 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
 
   const toggleCompare = (uni: University) => {
     if (!compareList.some((u) => u.name === uni.name) && compareList.length >= 4) {
-      try {
-        if (typeof window !== "undefined" && typeof window.alert === "function") {
-          window.alert("You can compare up to 4 universities simultaneously.");
-        }
-      } catch {}
+      if (onAddLog) onAddLog("info", "You can compare up to 4 universities simultaneously.");
       return;
     }
     setCompareList((prev) => {

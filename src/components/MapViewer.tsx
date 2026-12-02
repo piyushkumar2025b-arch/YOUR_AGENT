@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import L from "leaflet";
-import { getAuthToken, ensureSessionToken } from "../utils/apiAuth";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 const GOOGLE_API_KEY =
   process.env.GOOGLE_MAPS_PLATFORM_KEY ||
@@ -332,18 +332,8 @@ export const MapViewer: React.FC<MapViewerProps> = ({
     if (onAddLog) onAddLog("map", `Generating AI travel route for: "${input}"...`);
 
     try {
-      let localToken = getAuthToken();
-      if (!localToken && !apiKey) {
-        localToken = await ensureSessionToken().catch(() => "");
-      }
-      const authHeader = apiKey ? `Bearer ${apiKey}` : (localToken ? `Bearer ${localToken}` : "");
-
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": authHeader
-        },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -378,72 +368,31 @@ Provide 4 to 6 accurate, exciting places with real GPS coordinates near the requ
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const rawContent = data.choices?.[0]?.message?.content || "";
-        const cleanJsonStr = rawContent.replace(/```json/g, "").replace(/```/g, "").trim();
-        const parsed: MapItinerary = JSON.parse(cleanJsonStr);
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI itinerary generation failed");
+        throw new Error(errMsg);
+      }
 
-        if (parsed && parsed.places && parsed.places.length > 0) {
-          setItinerary(parsed);
-          setSelectedPlace(parsed.places[0]);
-          setCurrentCenter({ lat: parsed.places[0].lat, lng: parsed.places[0].lng });
-          setCurrentZoom(13);
-          if (onAddLog) onAddLog("map", `AI map route successfully generated: ${parsed.title}!`);
-        }
+      const data = await res.json();
+      const rawContent = data.choices?.[0]?.message?.content || "";
+      const cleanJsonStr = rawContent.replace(/```json/g, "").replace(/```/g, "").trim();
+      const jsonMatch = cleanJsonStr.match(/\{[\s\S]*\}/);
+      const parsed: MapItinerary = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJsonStr);
+
+      if (parsed && parsed.places && parsed.places.length > 0) {
+        setItinerary(parsed);
+        setSelectedPlace(parsed.places[0]);
+        setCurrentCenter({ lat: parsed.places[0].lat, lng: parsed.places[0].lng });
+        setCurrentZoom(13);
+        if (onAddLog) onAddLog("map", `AI map route successfully generated: ${parsed.title}!`);
+      } else {
+        throw new Error("AI response did not contain valid places.");
       }
     } catch (err: any) {
-      console.warn("AI Itinerary Generation Fallback:", err);
-      // Generate fallback local places around city
-      const fallbackPlaces: MapPlace[] = [
-        {
-          id: `p_${Date.now()}_1`,
-          name: `${selectedCity.split(",")[0]} Landmark Tower`,
-          category: "sight",
-          address: `Center of ${selectedCity}`,
-          lat: currentCenter.lat + 0.005,
-          lng: currentCenter.lng + 0.005,
-          rating: 4.8,
-          description: `Must-see architectural viewpoint in ${selectedCity}.`,
-          aiTip: "Visit during early morning to beat the crowds.",
-          estimatedTime: "1 hour"
-        },
-        {
-          id: `p_${Date.now()}_2`,
-          name: "Artisan Roastery & Lounge",
-          category: "cafe",
-          address: `Arts District, ${selectedCity}`,
-          lat: currentCenter.lat - 0.004,
-          lng: currentCenter.lng - 0.003,
-          rating: 4.7,
-          description: "Locally renowned micro-roaster with artisanal pour-overs.",
-          aiTip: "Pair your coffee with their fresh organic pastries.",
-          estimatedTime: "45 mins"
-        },
-        {
-          id: `p_${Date.now()}_3`,
-          name: "Gourmet Street Food Haven",
-          category: "food",
-          address: `Market Square, ${selectedCity}`,
-          lat: currentCenter.lat + 0.003,
-          lng: currentCenter.lng - 0.006,
-          rating: 4.9,
-          description: "Vibrant culinary street food hub featuring regional specialties.",
-          aiTip: "Try the chef special tasting platter.",
-          estimatedTime: "1.5 hours"
-        }
-      ];
-
-      setItinerary({
-        title: `AI Exploration of ${selectedCity}`,
-        city: selectedCity,
-        summary: `Custom curated itinerary for ${selectedCity} with top rated local gems.`,
-        places: fallbackPlaces,
-        routeHighlights: ["Morning viewpoint", "Artisan coffee break", "Gourmet lunch"]
-      });
-      setSelectedPlace(fallbackPlaces[0]);
+      console.error("AI Itinerary Generation Error:", err);
+      if (onAddLog) onAddLog("error", `Map itinerary error: ${err?.message || "Failed to generate route"}`);
     } finally {
       setIsGenerating(false);
     }

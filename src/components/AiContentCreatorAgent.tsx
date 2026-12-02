@@ -15,6 +15,7 @@ import {
   Zap,
   Layers
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface AiContentCreatorAgentProps {
   apiKey?: string;
@@ -35,6 +36,7 @@ export const AiContentCreatorAgent: React.FC<AiContentCreatorAgentProps> = ({
   const [generatedContent, setGeneratedContent] = useState<string>("");
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleGenerateContent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +44,7 @@ export const AiContentCreatorAgent: React.FC<AiContentCreatorAgentProps> = ({
 
     setIsGenerating(true);
     setGeneratedContent("");
+    setErrorMsg(null);
     if (onAddLog) onAddLog("agent", `AI Content Creator generating ${contentType} post for: "${contentTopic}"...`);
 
     try {
@@ -56,23 +59,23 @@ export const AiContentCreatorAgent: React.FC<AiContentCreatorAgentProps> = ({
         promptText = `Write a comprehensive 500-word Blog Post & SEO Brief about: "${contentTopic}". Include Title, Meta Description, Key Headings (H2/H3), and Conclusion.`;
       }
 
-      const res = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              {
+                role: "system",
+                content: "You are an elite Tech Content Strategist & Growth Marketer. Create high-conversion, highly engaging content."
+              },
+              { role: "user", content: promptText }
+            ]
+          })
         },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: [
-            {
-              role: "system",
-              content: "You are an elite Tech Content Strategist & Growth Marketer. Create high-conversion, highly engaging content."
-            },
-            { role: "user", content: promptText }
-          ]
-        })
-      });
+        apiKey
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -80,19 +83,13 @@ export const AiContentCreatorAgent: React.FC<AiContentCreatorAgentProps> = ({
         setGeneratedContent(output.trim());
         if (onAddLog) onAddLog("success", `AI Content generated for platform: ${contentType.toUpperCase()}`);
       } else {
-        throw new Error("API call failed");
+        const { message } = await extractApiErrorMessage(res, `API call failed (${res.status})`);
+        throw new Error(message);
       }
-    } catch (err) {
-      // Fallback content sample
-      setGeneratedContent(`🚀 1/4 The era of agentic AI development has officially arrived.
-
-Here is how modern developers are building full-stack apps in minutes using AI Studio, custom web APIs, and instant container orchestration:
-
-💡 2/4 1. Multi-Agent Orchestration: Combining specialized AI agents for security, design, and data fetching.
-💡 3/4 2. Real-time Telemetry: Directly streaming live data from WebAssembly and REST APIs.
-💡 4/4 3. Production Readiness: Pure TypeScript type safety and esbuild server compilation.
-
-#AIStudio #TypeScript #WebDev #ArtificialIntelligence #SoftwareEngineering`);
+    } catch (err: any) {
+      const msg = err?.message || "Failed to generate content. Check your AI API key in Settings.";
+      setErrorMsg(msg);
+      if (onAddLog) onAddLog("error", `Content Creator error: ${msg}`);
     } finally {
       setIsGenerating(false);
     }
@@ -262,7 +259,11 @@ Here is how modern developers are building full-stack apps in minutes using AI S
             <div className={`w-full p-4 rounded-xl text-xs font-sans leading-relaxed min-h-[300px] whitespace-pre-line ${
               theme === "dark" ? "bg-zinc-950 text-slate-200" : "bg-slate-50 text-slate-900"
             }`}>
-              {generatedContent || (
+              {errorMsg ? (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400">
+                  {errorMsg}
+                </div>
+              ) : generatedContent ? generatedContent : (
                 <span className="text-slate-500 italic">
                   Select platform & topic, then click "Generate Post" to create tailored viral content!
                 </span>

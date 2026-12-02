@@ -9,6 +9,7 @@ import {
   Zap,
   Lightbulb
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface AdviceQuotesAgentProps {
   apiKey?: string;
@@ -63,12 +64,8 @@ export const AdviceQuotesAgent: React.FC<AdviceQuotesAgentProps> = ({
     if (onAddLog) onAddLog("agent", "AI Stoic Philosopher reflecting on daily wisdom slip...");
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -82,16 +79,21 @@ export const AdviceQuotesAgent: React.FC<AdviceQuotesAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiPhilosophy(text.trim());
-        if (onAddLog) onAddLog("success", "AI Stoic reflection generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI reflection failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiPhilosophy(`• **Actionable Principle**: Internalize focus on what is within direct control.\n• **Execution**: Approach friction with emotional calmness and long-term clarity.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty reflection returned");
+      setAiPhilosophy(text);
+      if (onAddLog) onAddLog("success", "AI Stoic reflection generated!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Stoic reflection failed");
+      setAiPhilosophy(`⚠️ Reflection Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzing(false);
     }

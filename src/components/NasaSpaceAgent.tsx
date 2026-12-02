@@ -14,6 +14,7 @@ import {
   Bot,
   Zap
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface NasaSpaceAgentProps {
   apiKey?: string;
@@ -84,12 +85,8 @@ export const NasaSpaceAgent: React.FC<NasaSpaceAgentProps> = ({
     if (onAddLog) onAddLog("agent", `AI Astrophysics Agent analyzing deep space image: ${apodData.title}...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -103,18 +100,21 @@ export const NasaSpaceAgent: React.FC<NasaSpaceAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiCosmicAnalysis(text.trim());
-        if (onAddLog) onAddLog("success", "AI Cosmic Astrophysics analysis completed!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI Cosmic analysis failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiCosmicAnalysis(`• **Astrophysical Magnitude**: Deep cosmic dust cloud formation active with interstellar star nurseries.
-• **Spectral Observation**: Infrared telemetry reveals hidden proto-stellar cores surrounded by high-energy solar winds.
-• **Cosmic Scale**: Estimated distance spans thousands of light-years across the galactic plane.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty analysis returned");
+      setAiCosmicAnalysis(text);
+      if (onAddLog) onAddLog("success", "AI Cosmic Astrophysics analysis completed!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Cosmic analysis failed");
+      setAiCosmicAnalysis(`⚠️ Astrophysics Analysis Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzing(false);
     }

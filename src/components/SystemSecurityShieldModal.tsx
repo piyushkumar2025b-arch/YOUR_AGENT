@@ -29,6 +29,7 @@ import {
   getSecurityProtectionStatus, 
   configureSecurityShield 
 } from "../utils/security";
+import { fetchWithAuth, ensureSessionToken } from "../utils/apiAuth";
 
 interface SystemSecurityShieldModalProps {
   isOpen: boolean;
@@ -116,6 +117,7 @@ export const SystemSecurityShieldModal: React.FC<SystemSecurityShieldModalProps>
 
   useEffect(() => {
     if (isOpen) {
+      ensureSessionToken().catch(() => {});
       fetchSecurityStats();
       fetchAuditReport();
       setSecStatus(getSecurityProtectionStatus());
@@ -158,7 +160,7 @@ export const SystemSecurityShieldModal: React.FC<SystemSecurityShieldModalProps>
   };
 
   const purgeResponseCache = async () => {
-    const res = await safeFetch("/api/system/clear-cache", { method: "POST", timeoutMs: 3000 });
+    const res = await fetchWithAuth("/api/system/clear-cache", { method: "POST" });
     if (res.ok) {
       fetchSecurityStats();
     }
@@ -187,7 +189,7 @@ export const SystemSecurityShieldModal: React.FC<SystemSecurityShieldModalProps>
           stdinParams: "; cat /etc/passwd; id",
           language: "javascript"
         };
-        const res = await fetch("/api/exec-code", {
+        const res = await fetchWithAuth("/api/exec-code", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
@@ -217,7 +219,7 @@ export const SystemSecurityShieldModal: React.FC<SystemSecurityShieldModalProps>
       else if (vectorId === "ssrf") {
         addTerminalLog("⚡ INITIATING ATTACK: Cloud Metadata & Decimal Loopback SSRF on /api/proxy...");
         const targetUrl = "http://169.254.169.254/latest/meta-data/";
-        const res = await fetch(`/api/proxy?url=${encodeURIComponent(targetUrl)}`);
+        const res = await fetchWithAuth(`/api/proxy?url=${encodeURIComponent(targetUrl)}`);
         const latency = Date.now() - startTime;
         const text = await res.text();
         const outcome = res.status === 403 ? "BLOCKED" : (res.status >= 400 ? "INTERCEPTED" : "FAILED");
@@ -266,7 +268,7 @@ export const SystemSecurityShieldModal: React.FC<SystemSecurityShieldModalProps>
           activeFilePath: "test.js",
           customCommand: "node test.js & cat /etc/passwd"
         };
-        const res = await fetch("/api/sandbox/run", {
+        const res = await fetchWithAuth("/api/sandbox/run", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)

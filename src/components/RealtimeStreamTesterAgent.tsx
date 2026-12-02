@@ -29,6 +29,7 @@ import {
   Layers,
   Code
 } from "lucide-react";
+import { ensureSessionToken } from "../utils/apiAuth";
 
 export interface RealtimeStreamTesterAgentProps {
   apiKey?: string;
@@ -119,8 +120,9 @@ export const RealtimeStreamTesterAgent: React.FC<RealtimeStreamTesterAgentProps>
     }
   }, [packets, autoScroll]);
 
-  // Clean up connections on unmount
+  // Ensure session cookie exists for /ws and /api/stream/sse, clean up connections on unmount
   useEffect(() => {
+    ensureSessionToken().catch(() => {});
     return () => {
       disconnect();
     };
@@ -165,7 +167,7 @@ export const RealtimeStreamTesterAgent: React.FC<RealtimeStreamTesterAgentProps>
   };
 
   // Connect handler
-  const connect = () => {
+  const connect = async () => {
     disconnect();
     setConnectionStatus("connecting");
     addPacket("system", `Attempting connection to ${endpointUrl} via [${protocol.toUpperCase()}]`);
@@ -177,6 +179,11 @@ export const RealtimeStreamTesterAgent: React.FC<RealtimeStreamTesterAgentProps>
 
       startSimulationFeed();
       return;
+    }
+
+    // Ensure guest/user session cookie is present for same-origin authenticated WS/SSE
+    if (endpointUrl.startsWith("/") || endpointUrl.includes(window.location.host)) {
+      await ensureSessionToken().catch(() => {});
     }
 
     if (protocol === "websocket") {

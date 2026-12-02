@@ -56,6 +56,7 @@ export const CodeRunnerModal: React.FC<CodeRunnerModalProps> = ({
   const [stdinParams, setStdinParams] = useState<string>("");
   const [currentModel, setCurrentModel] = useState<string>(selectedModel);
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [allowAiFallback, setAllowAiFallback] = useState<boolean>(true);
   const [result, setResult] = useState<CodeExecutionResponse | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
 
@@ -89,7 +90,8 @@ export const CodeRunnerModal: React.FC<CodeRunnerModalProps> = ({
         language: detectedLang,
         stdinParams: stdinParams.trim(),
         apiKey,
-        selectedModel: currentModel
+        selectedModel: currentModel,
+        allowAiFallback
       });
 
       setResult(execResult);
@@ -148,36 +150,49 @@ ${result.explanation || "N/A"}`;
         theme === "dark" ? "bg-[#0b0e14] border-zinc-800 text-zinc-100" : "bg-white border-slate-200 text-slate-800"
       }`}>
         {/* Header */}
-        <div className="p-4 border-b border-zinc-800 flex items-center justify-between shrink-0 bg-slate-900/40">
+        <div className={`p-4 border-b flex items-center justify-between shrink-0 ${
+          theme === "dark" ? "border-zinc-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
+        }`}>
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-cyan-500 border border-cyan-500/30">
               <Cpu className="w-5 h-5 animate-pulse" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold tracking-tight">Universal File Executor & AI Runner</h2>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold">
-                  OpenRouter Enabled
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-bold">
+                  Sandbox + AI Ready
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">Run any script/program file via native runtime or OpenRouter AI Compiler Engine</p>
+              <p className={`text-[11px] ${theme === "dark" ? "text-slate-400" : "text-slate-500"}`}>
+                Run Node/TS/Python/Bash in isolated Linux sandbox or simulate other languages via AI
+              </p>
             </div>
           </div>
 
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer transition-all">
+          <button
+            onClick={onClose}
+            className={`p-1.5 rounded-lg cursor-pointer transition-all ${
+              theme === "dark" ? "text-slate-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"
+            }`}
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Toolbar & Config Bar */}
-        <div className="p-3.5 border-b border-zinc-800/80 bg-[#10141d] flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs">
+        <div className={`p-3.5 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 text-xs ${
+          theme === "dark" ? "border-zinc-800/80 bg-[#10141d]" : "border-slate-200 bg-slate-100/70"
+        }`}>
           {/* File Picker */}
           <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-            <FileCode className="w-4 h-4 text-cyan-400 shrink-0" />
+            <FileCode className="w-4 h-4 text-cyan-500 shrink-0" />
             <select
               value={targetPath}
               onChange={(e) => setTargetPath(e.target.value)}
-              className="bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs font-mono font-medium rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500 cursor-pointer w-full max-w-xs"
+              className={`border text-xs font-mono font-medium rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500 cursor-pointer w-full max-w-xs ${
+                theme === "dark" ? "bg-zinc-900 border-zinc-700 text-zinc-200" : "bg-white border-slate-300 text-slate-900"
+              }`}
             >
               {files.map(f => (
                 <option key={f.path} value={f.path}>
@@ -189,14 +204,16 @@ ${result.explanation || "N/A"}`;
 
           {/* Model Selector */}
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
             <select
               value={currentModel}
               onChange={(e) => {
                 setCurrentModel(e.target.value);
                 if (onSelectModel) onSelectModel(e.target.value);
               }}
-              className="bg-zinc-900 border border-zinc-700 text-amber-300 text-xs font-mono font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-amber-500 cursor-pointer"
+              className={`border text-xs font-mono font-semibold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-amber-500 cursor-pointer ${
+                theme === "dark" ? "bg-zinc-900 border-zinc-700 text-amber-300" : "bg-white border-slate-300 text-amber-700"
+              }`}
             >
               {AVAILABLE_RUNNER_MODELS.map(m => (
                 <option key={m.id} value={m.id}>
@@ -205,6 +222,18 @@ ${result.explanation || "N/A"}`;
               ))}
             </select>
           </div>
+
+          <label className={`flex items-center gap-1.5 text-[11px] font-medium cursor-pointer select-none ${
+            theme === "dark" ? "text-zinc-300" : "text-slate-700"
+          }`}>
+            <input
+              type="checkbox"
+              checked={allowAiFallback}
+              onChange={(e) => setAllowAiFallback(e.target.checked)}
+              className="rounded border-zinc-600 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+            />
+            <span>AI Fallback</span>
+          </label>
 
           {/* Run Action Button */}
           <button
@@ -231,14 +260,18 @@ ${result.explanation || "N/A"}`;
         </div>
 
         {/* STDIN Input Field */}
-        <div className="px-4 py-2 bg-zinc-950 border-b border-zinc-800 flex items-center gap-2 text-xs font-mono shrink-0">
-          <span className="text-slate-400 text-[11px] font-bold shrink-0">STDIN / Arguments:</span>
+        <div className={`px-4 py-2 border-b flex items-center gap-2 text-xs font-mono shrink-0 ${
+          theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-white border-slate-200"
+        }`}>
+          <span className={`text-[11px] font-bold shrink-0 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>STDIN / Arguments:</span>
           <input
             type="text"
             value={stdinParams}
             onChange={(e) => setStdinParams(e.target.value)}
             placeholder="e.g. arg1 arg2 100 or user input string"
-            className="flex-1 bg-zinc-900/80 border border-zinc-800 text-cyan-300 rounded-lg px-2.5 py-1 text-xs font-mono focus:outline-none focus:border-cyan-500"
+            className={`flex-1 border rounded-lg px-2.5 py-1 text-xs font-mono focus:outline-none focus:border-cyan-500 ${
+              theme === "dark" ? "bg-zinc-900/80 border-zinc-800 text-cyan-300" : "bg-slate-50 border-slate-300 text-slate-900"
+            }`}
           />
         </div>
 

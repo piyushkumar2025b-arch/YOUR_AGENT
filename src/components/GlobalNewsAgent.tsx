@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { getStoredOpenRouterKey } from "../utils/keyObfuscation";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 import {
   Globe2,
   Newspaper,
@@ -227,12 +228,8 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
     const keyToUse = getStoredOpenRouterKey() || apiKey || "";
 
     try {
-      const response = await fetch("/api/openrouter/chat", {
+      const response = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(keyToUse ? { Authorization: `Bearer ${keyToUse}` } : {})
-        },
         body: JSON.stringify({
           model: selectedModel || "openrouter/free",
           messages: [
@@ -246,25 +243,24 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
             }
           ]
         })
-      });
+      }, keyToUse);
 
-      if (response.ok) {
-        const data = await response.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        if (text) {
-          setAiSummary(text);
-          setIsSummarizing(false);
-          return;
-        }
+      if (!response.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(response, "AI news summary failed");
+        throw new Error(errMsg);
       }
-    } catch {
-      // Fallback
-    }
 
-    setTimeout(() => {
-      setAiSummary(`• Key Highlight: ${article.title}\n• Context: ${article.summary}\n• Impact: Critical developments reported via ${article.source}.`);
+      const data = await response.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty news summary returned");
+      setAiSummary(text);
+      if (onAddLog) onAddLog("success", "AI news summary generated!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "News summary failed");
+      setAiSummary(`⚠️ Summary Error: ${e?.message || "Failed to reach AI provider."}`);
+    } finally {
       setIsSummarizing(false);
-    }, 700);
+    }
   };
 
   const toggleBookmark = (id: string) => {

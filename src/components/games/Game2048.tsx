@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { RotateCcw, Trophy, Sparkles, Brain, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Grid3X3 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../../utils/apiAuth";
 
 interface Game2048Props {
   apiKey?: string;
@@ -171,9 +172,8 @@ export const Game2048: React.FC<Game2048Props> = ({ apiKey, selectedModel }) => 
   const fetchAiHint = async () => {
     setIsAiLoading(true);
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: apiKey ? `Bearer ${apiKey}` : "" },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -187,16 +187,16 @@ export const Game2048: React.FC<Game2048Props> = ({ apiKey, selectedModel }) => 
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        setAiHint(data.choices?.[0]?.message?.content || "Try sliding DOWN or LEFT to keep high values in corners!");
-      } else {
-        setAiHint("Keep your highest value tile locked in a corner!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI strategist unavailable");
+        throw new Error(errMsg);
       }
-    } catch {
-      setAiHint("Strategy tip: Consolidate tiles downward to build 512+!");
+      const data = await res.json();
+      setAiHint(data.choices?.[0]?.message?.content || "Try sliding DOWN or LEFT to keep high values in corners!");
+    } catch (e: any) {
+      setAiHint(`⚠️ AI Strategist Error: ${e?.message || "Could not reach AI provider."}`);
     } finally {
       setIsAiLoading(false);
     }

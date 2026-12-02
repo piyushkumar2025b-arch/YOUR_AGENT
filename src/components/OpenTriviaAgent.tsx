@@ -12,6 +12,7 @@ import {
   Zap
 } from "lucide-react";
 import { sanitizeHtml } from "../utils/security";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface OpenTriviaAgentProps {
   apiKey?: string;
@@ -109,12 +110,8 @@ export const OpenTriviaAgent: React.FC<OpenTriviaAgentProps> = ({
     if (onAddLog) onAddLog("agent", `AI Tutor synthesizing deep conceptual explanation for question...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -128,16 +125,21 @@ export const OpenTriviaAgent: React.FC<OpenTriviaAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiExplanation(text.trim());
-        if (onAddLog) onAddLog("success", "AI Explanation generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI Explanation failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiExplanation(`• **Core Principle**: ${currentQ.correct_answer} represents standard computing terminology.\n• **Context**: Essential architectural component in digital system logic.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty explanation returned");
+      setAiExplanation(text);
+      if (onAddLog) onAddLog("success", "AI Explanation generated!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Trivia explanation failed");
+      setAiExplanation(`⚠️ Explanation Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsExplaining(false);
     }

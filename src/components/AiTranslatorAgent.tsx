@@ -12,6 +12,7 @@ import {
   Zap,
   Sliders
 } from "lucide-react";
+import { fetchWithAuth } from "../utils/apiAuth";
 
 interface AiTranslatorAgentProps {
   apiKey?: string;
@@ -64,23 +65,23 @@ export const AiTranslatorAgent: React.FC<AiTranslatorAgentProps> = ({
 Text: "${sourceText}"
 Output ONLY the translated text without extra preamble.`;
 
-      const res = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              {
+                role: "system",
+                content: "You are a professional multilingual translator. Provide precise, culturally accurate translations."
+              },
+              { role: "user", content: prompt }
+            ]
+          })
         },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: [
-            {
-              role: "system",
-              content: "You are a professional multilingual translator. Provide precise, culturally accurate translations."
-            },
-            { role: "user", content: prompt }
-          ]
-        })
-      });
+        apiKey
+      );
 
       if (res.ok) {
         const data = await res.json();

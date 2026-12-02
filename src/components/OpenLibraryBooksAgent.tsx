@@ -11,6 +11,7 @@ import {
   Bot,
   Zap
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface OpenLibraryBooksAgentProps {
   apiKey?: string;
@@ -97,12 +98,8 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
     if (onAddLog) onAddLog("agent", `AI Literary Critic reviewing book: "${selectedBook.title}"...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -116,16 +113,21 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiLiteraryAnalysis(text.trim());
-        if (onAddLog) onAddLog("success", "AI Literary Review generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI Literary Review failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiLiteraryAnalysis(`• **Core Thesis**: Comprehensive foundational text covering autonomous agents, machine learning, and knowledge representation.\n• **Target Audience**: Computer science researchers, software engineers, and AI practitioners.\n• **Historical Impact**: Widely adopted global academic textbook setting the standard for AI education.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty review returned");
+      setAiLiteraryAnalysis(text);
+      if (onAddLog) onAddLog("success", "AI Literary Review generated!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Literary review failed");
+      setAiLiteraryAnalysis(`⚠️ Literary Review Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzing(false);
     }

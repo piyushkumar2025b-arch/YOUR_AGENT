@@ -18,6 +18,7 @@ import {
   Copy
 } from "lucide-react";
 import { Spinner, ErrorCard, EmptyCard } from "./ApiStateCards";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface CurrencyFinancialAgentProps {
   apiKey?: string;
@@ -112,12 +113,8 @@ export const CurrencyFinancialAgent: React.FC<CurrencyFinancialAgentProps> = ({
     if (onAddLog) onAddLog("agent", `AI Financial Market Agent analyzing macroeconomic outlook for ${fromCurrency}/${toCurrency}...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -131,18 +128,21 @@ export const CurrencyFinancialAgent: React.FC<CurrencyFinancialAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setMarketAnalysis(text.trim());
-        if (onAddLog) onAddLog("success", "AI Financial Market Analysis generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "Market analysis failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setMarketAnalysis(`• **Central Bank Policy**: Rate stability maintaining ${fromCurrency} momentum against global peers.
-• **Macro Sentiment**: Mild risk-on behavior favoring major reserve currencies with strong yields.
-• **Technical Outlook**: Bullish consolidation with resistance near current multi-week highs.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty analysis returned by AI model.");
+      setMarketAnalysis(text);
+      if (onAddLog) onAddLog("success", "AI Financial Market Analysis generated!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Financial analysis failed");
+      setMarketAnalysis(`⚠️ Market Analysis Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzingSentiment(false);
     }

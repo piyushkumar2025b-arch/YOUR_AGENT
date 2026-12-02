@@ -42,6 +42,7 @@ import {
   fetchCountryDetails,
   fetchNASAAstronomyPhoto
 } from "../services/publicAgentsService";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface ApiStudioAgentHubProps {
   apiKey?: string;
@@ -153,12 +154,8 @@ export const ApiStudioAgentHub: React.FC<ApiStudioAgentHubProps> = ({
         promptText = `Country summary for ${countryData?.name}: Capital ${countryData?.capital}, Region ${countryData?.region}, Population ${countryData?.population}. Give 3 fascinating cultural & economic facts for developers.`;
       }
 
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -167,16 +164,17 @@ export const ApiStudioAgentHub: React.FC<ApiStudioAgentHubProps> = ({
           ],
           temperature: 0.7
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        setAiAnalysis(data.choices?.[0]?.message?.content || "AI analysis completed.");
-      } else {
-        setAiAnalysis("✨ AI Insight: Market volatility is balanced with strong dev momentum across Web3, Cloud & AI infrastructure.");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI insights unavailable");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiAnalysis("✨ AI Insight: Real-time public API streams show active global telemetry & strong connectivity across all nodes.");
+
+      const data = await res.json();
+      setAiAnalysis(data.choices?.[0]?.message?.content || "AI analysis completed.");
+    } catch (e: any) {
+      setAiAnalysis(`⚠️ AI Analysis Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAiAnalyzing(false);
     }

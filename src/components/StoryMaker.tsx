@@ -30,6 +30,7 @@ import {
   Layers
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 export interface StoryChapter {
   id: string;
@@ -112,12 +113,8 @@ export const StoryMaker: React.FC<StoryMakerProps> = ({
     const storyPrompt = plotOutline.trim() || SAMPLE_PROMPTS[0];
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -142,48 +139,22 @@ Return strictly a valid JSON object in this exact schema (no markdown formatting
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const rawContent = data.choices?.[0]?.message?.content || "";
-        const cleanJson = rawContent.replace(/```json/g, "").replace(/```/g, "").trim();
-        const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
-        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
-
-        const newStory: Story = {
-          id: `story_${Date.now()}`,
-          title: parsed.title || title || "The Uncharted Path",
-          genre,
-          tone,
-          protagonist,
-          setting,
-          createdAt: new Date().toLocaleDateString(),
-          chapters: [
-            {
-              id: `chap_1`,
-              chapterNumber: 1,
-              title: parsed.chapterTitle || "Chapter 1: The Beginning",
-              content: parsed.chapterContent,
-              choices: parsed.choices || [
-                "Investigate the strange signal emitting from the core.",
-                "Conceal your presence and wait for the patrol to pass.",
-                "Send an encrypted distress signal to the resistance."
-              ]
-            }
-          ]
-        };
-
-        setCurrentStory(newStory);
-        setActiveView("story");
-        if (onAddLog) onAddLog("story", `Story Chapter 1 generated successfully!`);
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "Story generation failed");
+        throw new Error(errMsg);
       }
-    } catch (err) {
-      console.warn("Story generation fallback:", err);
-      // Fallback generator
-      const fallbackStory: Story = {
+
+      const data = await res.json();
+      const rawContent = data.choices?.[0]?.message?.content || "";
+      const cleanJson = rawContent.replace(/```json/g, "").replace(/```/g, "").trim();
+      const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
+
+      const newStory: Story = {
         id: `story_${Date.now()}`,
-        title: title || "Echoes in the Neon Dusk",
+        title: parsed.title || title || "The Uncharted Path",
         genre,
         tone,
         protagonist,
@@ -193,17 +164,40 @@ Return strictly a valid JSON object in this exact schema (no markdown formatting
           {
             id: `chap_1`,
             chapterNumber: 1,
-            title: "Chapter 1: The First Resonance",
-            content: `The neon rain washed over the reinforced steel grids of ${setting}, reflecting hues of cyan and amber against the dark pavement. ${protagonist} paused, checking the flickering hum of the bio-scanner mounted on their forearm.\n\nA sharp mechanical click echoed from down the alleyway. Something was moving inside the abandoned relay node—a frequency that shouldn't exist in this sector.`,
-            choices: [
-              "Step into the alleyway with scanner armed.",
-              "Retreat up the emergency fire ladder to high ground.",
-              "Deploy a micro-drone to recon the relay node."
+            title: parsed.chapterTitle || "Chapter 1: The Beginning",
+            content: parsed.chapterContent,
+            choices: parsed.choices || [
+              "Investigate the strange signal emitting from the core.",
+              "Conceal your presence and wait for the patrol to pass.",
+              "Send an encrypted distress signal to the resistance."
             ]
           }
         ]
       };
-      setCurrentStory(fallbackStory);
+
+      setCurrentStory(newStory);
+      setActiveView("story");
+      if (onAddLog) onAddLog("story", `Story Chapter 1 generated successfully!`);
+    } catch (err: any) {
+      if (onAddLog) onAddLog("error", `Story generation failed: ${err?.message || "Provider error"}`);
+      setCurrentStory({
+        id: `story_err_${Date.now()}`,
+        title: title || "Generation Failed",
+        genre,
+        tone,
+        protagonist,
+        setting,
+        createdAt: new Date().toLocaleDateString(),
+        chapters: [
+          {
+            id: "chap_err",
+            chapterNumber: 1,
+            title: "⚠️ Story Generation Error",
+            content: `Could not generate story: ${err?.message || "Failed to reach AI endpoint. Configure an API key or retry."}`,
+            choices: []
+          }
+        ]
+      });
       setActiveView("story");
     } finally {
       setIsGenerating(false);
@@ -222,12 +216,8 @@ Return strictly a valid JSON object in this exact schema (no markdown formatting
         .map(c => `Chapter ${c.chapterNumber}: ${c.title}\n${c.content}`)
         .join("\n\n");
 
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -251,49 +241,37 @@ Return strictly a JSON object matching this schema (no markdown formatting outsi
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const rawContent = data.choices?.[0]?.message?.content || "";
-        const cleanJson = rawContent.replace(/```json/g, "").replace(/```/g, "").trim();
-        const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
-        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
-
-        const newChap: StoryChapter = {
-          id: `chap_${nextChapterNum}`,
-          chapterNumber: nextChapterNum,
-          title: parsed.chapterTitle || `Chapter ${nextChapterNum}`,
-          content: parsed.chapterContent,
-          choices: parsed.choices || ["Advance to the next location", "Examine the clue closer", "Face the upcoming threat"]
-        };
-
-        const updatedChapters = [...(currentStory.chapters || [])];
-        if (updatedChapters.length > 0) {
-          updatedChapters[updatedChapters.length - 1].selectedChoice = chosenOption;
-        }
-        updatedChapters.push(newChap);
-
-        setCurrentStory({ ...currentStory, chapters: updatedChapters });
-        if (onAddLog) onAddLog("story", `Chapter ${nextChapterNum} added!`);
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "Chapter continuation failed");
+        throw new Error(errMsg);
       }
-    } catch (err) {
-      console.warn("Chapter continuation fallback:", err);
-      const nextChapNum = currentStory.chapters.length + 1;
-      const fallbackChap: StoryChapter = {
-        id: `chap_${nextChapNum}`,
-        chapterNumber: nextChapNum,
-        title: `Chapter ${nextChapNum}: Unfolding Consequences`,
-        content: `Taking action on "${chosenOption}", ${protagonist} moved carefully into position. The shadows shifted as an unexpected revelation emerged from the depths of ${setting}.\n\nEvery decision brought both new allies and hidden dangers into sharper focus.`,
-        choices: ["Press forward deeper", "Hold position and assemble evidence", "Formulate a new strategy"]
+
+      const data = await res.json();
+      const rawContent = data.choices?.[0]?.message?.content || "";
+      const cleanJson = rawContent.replace(/```json/g, "").replace(/```/g, "").trim();
+      const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanJson);
+
+      const newChap: StoryChapter = {
+        id: `chap_${nextChapterNum}`,
+        chapterNumber: nextChapterNum,
+        title: parsed.chapterTitle || `Chapter ${nextChapterNum}`,
+        content: parsed.chapterContent,
+        choices: parsed.choices || ["Advance to the next location", "Examine the clue closer", "Face the upcoming threat"]
       };
 
-      const updated = [...(currentStory.chapters || [])];
-      if (updated.length > 0) {
-        updated[updated.length - 1].selectedChoice = chosenOption;
+      const updatedChapters = [...(currentStory.chapters || [])];
+      if (updatedChapters.length > 0) {
+        updatedChapters[updatedChapters.length - 1].selectedChoice = chosenOption;
       }
-      updated.push(fallbackChap);
-      setCurrentStory({ ...currentStory, chapters: updated });
+      updatedChapters.push(newChap);
+
+      setCurrentStory({ ...currentStory, chapters: updatedChapters });
+      if (onAddLog) onAddLog("story", `Chapter ${nextChapterNum} added!`);
+    } catch (err: any) {
+      if (onAddLog) onAddLog("error", `Chapter continuation error: ${err?.message || "Failed"}`);
     } finally {
       setIsGenerating(false);
       setCustomChoiceInput("");

@@ -30,6 +30,7 @@ import {
   GmailAttachmentInfo
 } from "../gmailService";
 import { sanitizeHtml } from "../utils/security";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface GmailManagerProps {
   theme: "light" | "dark";
@@ -311,12 +312,8 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
     setAiReplying(true);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: "google/gemini-2.5-flash",
           messages: [
@@ -330,24 +327,24 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const json = await res.json();
-        const replyText = json.choices?.[0]?.message?.content || "";
-        setIsComposing(true);
-        setComposeTo(extractEmailAddress(selectedEmail.from));
-        setComposeSubject(`Re: ${selectedEmail.subject.replace(/^Re:\s*/i, "")}`);
-        setComposeBody(replyText);
-      } else {
-        throw new Error("AI Reply service unavailable");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI Reply service unavailable");
+        throw new Error(errMsg);
       }
-    } catch (err) {
-      console.warn("Falling back to draft template:", err);
+
+      const json = await res.json();
+      const replyText = json.choices?.[0]?.message?.content || "";
       setIsComposing(true);
       setComposeTo(extractEmailAddress(selectedEmail.from));
       setComposeSubject(`Re: ${selectedEmail.subject.replace(/^Re:\s*/i, "")}`);
-      setComposeBody(`Thank you for your email regarding "${selectedEmail.subject}".\n\nI have received your message and will review it promptly.\n\nBest regards,`);
+      setComposeBody(replyText);
+    } catch (err: any) {
+      setSendStatus({
+        type: "error",
+        message: `AI Reply Error: ${err?.message || "Failed to reach AI provider."}`
+      });
     } finally {
       setAiReplying(false);
     }

@@ -23,6 +23,8 @@ import {
   HelpCircle,
   FileText
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
+import { getStoredOpenRouterKey } from "../utils/keyObfuscation";
 
 type Mode = "calculator" | "programmer" | "unit" | "grapher" | "constants" | "ai_solver";
 
@@ -127,9 +129,8 @@ Format your response cleanly:
 3. Final Simplified Answer (in **Bold** box)
 4. Graph or Geometric Intuition`;
 
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "google/gemini-2.5-flash",
           messages: [
@@ -140,35 +141,19 @@ Format your response cleanly:
             { role: "user", content: promptText }
           ]
         })
-      });
+      }, getStoredOpenRouterKey() || "");
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setMathSolutionOutput(text.trim());
-      } else {
-        throw new Error("API response error");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "API response error");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      // Fallback solution generator
-      setMathSolutionOutput(`### 🧮 Step-by-Step Math Solution
 
-**1. Problem Statement:**
-Solve $3x^2 + 5x - 2 = 0$
-
-**2. Factorization Method:**
-Find two numbers that multiply to $3 \\times (-2) = -6$ and add up to $5$. The numbers are $6$ and $-1$.
-
-$$3x^2 + 6x - x - 2 = 0$$
-$$3x(x + 2) - 1(x + 2) = 0$$
-$$(3x - 1)(x + 2) = 0$$
-
-**3. Roots:**
-- $3x - 1 = 0 \\implies x = \\frac{1}{3}$
-- $x + 2 = 0 \\implies x = -2$
-
-**Final Answer:**
-**$x = \\frac{1}{3}, -2$**`);
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty math solution returned");
+      setMathSolutionOutput(text);
+    } catch (e: any) {
+      setMathSolutionOutput(`⚠️ AI Math Solver Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsSolvingMath(false);
     }

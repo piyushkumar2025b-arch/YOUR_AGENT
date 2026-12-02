@@ -13,6 +13,7 @@ import {
   HelpCircle,
   RefreshCw
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface RegexPlaygroundAgentProps {
   apiKey?: string;
@@ -204,12 +205,8 @@ Output in JSON format with fields: {"pattern": string, "flags": string, "explana
           : `Explain this regular expression token by token in plain English: /${pattern}/${flagsString}.
 Provide a clean step-by-step breakdown of anchors, character classes, quantifiers, and capture groups.`;
 
-      const response = await fetch("/api/openrouter/chat", {
+      const response = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
-        },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -223,42 +220,45 @@ Provide a clean step-by-step breakdown of anchors, character classes, quantifier
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (response.ok) {
-        const data = await response.json();
-        const content = data.choices?.[0]?.message?.content || "";
+      if (!response.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(response, "Regex AI request failed");
+        throw new Error(errMsg);
+      }
 
-        if (actionType === "generate") {
-          try {
-            const cleanJson = content.replace(/```json\n|```/g, "").trim();
-            const parsed = JSON.parse(cleanJson);
-            if (parsed.pattern) {
-              setPattern(parsed.pattern);
-              if (parsed.flags) {
-                setFlags({
-                  g: parsed.flags.includes("g"),
-                  i: parsed.flags.includes("i"),
-                  m: parsed.flags.includes("m"),
-                  s: parsed.flags.includes("s"),
-                  u: parsed.flags.includes("u")
-                });
-              }
-              setAiExplanation(parsed.explanation || "Regex generated from requirement.");
+      const data = await response.json();
+      const content = data.choices?.[0]?.message?.content || "";
+
+      if (actionType === "generate") {
+        try {
+          const cleanJson = content.replace(/```json\n|```/g, "").trim();
+          const parsed = JSON.parse(cleanJson);
+          if (parsed.pattern) {
+            setPattern(parsed.pattern);
+            if (parsed.flags) {
+              setFlags({
+                g: parsed.flags.includes("g"),
+                i: parsed.flags.includes("i"),
+                m: parsed.flags.includes("m"),
+                s: parsed.flags.includes("s"),
+                u: parsed.flags.includes("u")
+              });
             }
-          } catch {
-            setAiExplanation(content);
+            setAiExplanation(parsed.explanation || "Regex generated from requirement.");
           }
-        } else {
+        } catch {
           setAiExplanation(content);
         }
+      } else {
+        setAiExplanation(content);
+      }
 
-        if (onAddLog) {
-          onAddLog("analyze", `Regex Agent ${actionType} completed for /${pattern}/`);
-        }
+      if (onAddLog) {
+        onAddLog("analyze", `Regex Agent ${actionType} completed for /${pattern}/`);
       }
     } catch (err: any) {
-      setAiExplanation(`AI Agent error: ${err?.message || "Request failed"}`);
+      setAiExplanation(`⚠️ AI Agent error: ${err?.message || "Request failed"}`);
     } finally {
       setIsAiGenerating(false);
     }

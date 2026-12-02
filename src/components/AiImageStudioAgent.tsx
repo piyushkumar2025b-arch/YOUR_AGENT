@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Bot
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface AiImageStudioAgentProps {
   apiKey?: string;
@@ -64,23 +65,23 @@ export const AiImageStudioAgent: React.FC<AiImageStudioAgentProps> = ({
     if (onAddLog) onAddLog("agent", "AI Prompt Engineer Agent optimizing image prompt...");
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              {
+                role: "system",
+                content: "You are a World-Class AI Image Prompt Engineer. Transform simple descriptions into highly detailed, descriptive image generation prompts with visual descriptors, lighting, lens specs, and atmosphere."
+              },
+              { role: "user", content: `Enhance this prompt into a masterpiece AI image prompt: "${prompt}"` }
+            ]
+          })
         },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: [
-            {
-              role: "system",
-              content: "You are a World-Class AI Image Prompt Engineer. Transform simple descriptions into highly detailed, descriptive image generation prompts with visual descriptors, lighting, lens specs, and atmosphere."
-            },
-            { role: "user", content: `Enhance this prompt into a masterpiece AI image prompt: "${prompt}"` }
-          ]
-        })
-      });
+        apiKey
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -88,9 +89,12 @@ export const AiImageStudioAgent: React.FC<AiImageStudioAgentProps> = ({
         setPrompt(optimized.trim());
         setEnhancedPrompt(optimized.trim());
         if (onAddLog) onAddLog("success", "Prompt optimized by AI Image Engineer Agent!");
+      } else {
+        const { message } = await extractApiErrorMessage(res, "Prompt optimization failed.");
+        if (onAddLog) onAddLog("error", message);
       }
-    } catch (e) {
-      setPrompt(`${prompt}, ultra detailed, highly cinematic, 8k resolution, volumetric lighting, photorealistic octane render`);
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Prompt enhancement failed.");
     } finally {
       setIsEnhancingPrompt(false);
     }

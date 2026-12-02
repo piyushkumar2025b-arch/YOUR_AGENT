@@ -16,6 +16,7 @@ import {
   Compass,
   Maximize2
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface PicsumImageGalleryAgentProps {
   apiKey?: string;
@@ -296,12 +297,8 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
     if (onAddLog) onAddLog("agent", `AI Vision Curator analyzing composition and lighting for photographer/topic: ${selectedImage.author}...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -315,16 +312,21 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiTagAnalysis(text.trim());
-        if (onAddLog) onAddLog("success", "AI Vision Photography Critique generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI Vision critique failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiTagAnalysis(`• **Composition**: Golden ratio framing with high contrast depth-of-field.\n• **Lighting**: Natural ambient lighting with subtle specular highlights.\n• **Creative Tags**: #${searchQuery || "stock"} #fineart #minimalism #editorial #highres`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty critique returned");
+      setAiTagAnalysis(text);
+      if (onAddLog) onAddLog("success", "AI Vision Photography Critique generated!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Photo AI critique failed");
+      setAiTagAnalysis(`⚠️ Critique Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzing(false);
     }

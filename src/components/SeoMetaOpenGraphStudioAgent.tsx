@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 import {
   Globe,
   Share2,
@@ -102,9 +103,10 @@ export default function SeoMetaOpenGraphStudioAgent({
 
     try {
       const proxyEndpoint = `/api/proxy?url=${encodeURIComponent(validUrl)}`;
-      const res = await fetch(proxyEndpoint);
+      const res = await fetchWithAuth(proxyEndpoint);
       if (!res.ok) {
-        throw new Error(`Upstream server returned HTTP ${res.status}: ${res.statusText}`);
+        const { message } = await extractApiErrorMessage(res, `Upstream server returned HTTP ${res.status}`);
+        throw new Error(message);
       }
 
       const html = await res.text();

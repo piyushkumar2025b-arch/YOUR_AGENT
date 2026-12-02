@@ -22,7 +22,7 @@ import {
   Sparkles,
   FileJson
 } from "lucide-react";
-import { fetchWithAuth } from "../utils/apiAuth";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface MockServerWebhookAgentProps {
   apiKey?: string;
@@ -96,16 +96,20 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
   const loadEndpoints = async () => {
     setIsLoadingEndpoints(true);
     try {
-      const res = await fetch("/api/mock-server/endpoints");
+      const res = await fetchWithAuth("/api/mock-server/endpoints", {}, apiKey);
       if (res.ok) {
         const data = await res.json();
         setEndpoints(data.endpoints || []);
         if (!selectedEndpoint && data.endpoints?.length > 0) {
           setSelectedEndpoint(data.endpoints[0]);
         }
+      } else {
+        const { message } = await extractApiErrorMessage(res, "Failed to load mock endpoints");
+        setFormError(message);
       }
     } catch (err: any) {
       console.error("Failed to load mock endpoints:", err);
+      setFormError(err?.message || "Failed to load mock endpoints");
     } finally {
       setIsLoadingEndpoints(false);
     }
@@ -114,7 +118,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
   // Fetch Webhook Logs
   const loadWebhookLogs = async () => {
     try {
-      const res = await fetch("/api/mock-server/logs");
+      const res = await fetchWithAuth("/api/mock-server/logs", {}, apiKey);
       if (res.ok) {
         const data = await res.json();
         setWebhookLogs(data.logs || []);
@@ -214,16 +218,20 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
   // Delete Endpoint
   const handleDeleteEndpoint = async (id: string, path: string) => {
     try {
-      const res = await fetch(`/api/mock-server/endpoints/${id}`, { method: "DELETE" });
+      const res = await fetchWithAuth(`/api/mock-server/endpoints/${id}`, { method: "DELETE" }, apiKey);
       if (res.ok) {
         if (selectedEndpoint?.id === id) {
           setSelectedEndpoint(null);
         }
         await loadEndpoints();
         if (onAddLog) onAddLog("agent", `Deleted mock endpoint: ${path}`);
+      } else {
+        const { message } = await extractApiErrorMessage(res, "Failed to delete endpoint");
+        setFormError(message);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to delete endpoint:", err);
+      setFormError(err?.message || "Failed to delete endpoint");
     }
   };
 
@@ -246,7 +254,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
         fetchOpts.body = JSON.stringify({ testTrigger: true, pingTime: new Date().toISOString() });
       }
 
-      const res = await fetch(callUrl, fetchOpts);
+      const res = await fetchWithAuth(callUrl, fetchOpts, apiKey);
       const timeMs = Math.round(performance.now() - startTime);
 
       const respHeaders: Record<string, string> = {};
@@ -291,21 +299,30 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
       ];
       const randomEvent = sampleEvents[Math.floor(Math.random() * sampleEvents.length)];
 
-      await fetch("/api/mock-server/webhook", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Webhook-Signature": "sha256=mocked_hmac_signature_value"
+      const webhookRes = await fetchWithAuth(
+        "/api/mock-server/webhook",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Webhook-Signature": "sha256=mocked_hmac_signature_value"
+          },
+          body: JSON.stringify({
+            ...randomEvent,
+            sentAt: new Date().toISOString()
+          })
         },
-        body: JSON.stringify({
-          ...randomEvent,
-          sentAt: new Date().toISOString()
-        })
-      });
+        apiKey
+      );
+      if (!webhookRes.ok) {
+        const { message } = await extractApiErrorMessage(webhookRes, "Webhook delivery failed");
+        setFormError(message);
+        return;
+      }
 
       await loadWebhookLogs();
       if (onAddLog) onAddLog("agent", `Sent test webhook event: ${randomEvent.event}`);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to send test webhook:", err);
     }
   };
@@ -313,9 +330,11 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
   // Clear webhook logs
   const handleClearWebhookLogs = async () => {
     try {
-      await fetch("/api/mock-server/logs", { method: "DELETE" });
-      setWebhookLogs([]);
-      setSelectedLog(null);
+      const res = await fetchWithAuth("/api/mock-server/logs", { method: "DELETE" }, apiKey);
+      if (res.ok) {
+        setWebhookLogs([]);
+        setSelectedLog(null);
+      }
     } catch (err) {
       console.error("Failed to clear webhook logs:", err);
     }

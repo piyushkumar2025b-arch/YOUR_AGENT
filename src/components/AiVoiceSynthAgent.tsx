@@ -16,6 +16,7 @@ import {
   Zap,
   Download
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface AiVoiceSynthAgentProps {
   apiKey?: string;
@@ -44,13 +45,12 @@ export const AiVoiceSynthAgent: React.FC<AiVoiceSynthAgentProps> = ({
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [recordedTranscript, setRecordedTranscript] = useState<string>("");
 
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+
   const safeNotify = (msg: string) => {
-    onAddLog?.(msg, "error");
-    try {
-      if (typeof window !== "undefined" && typeof window.alert === "function") {
-        window.alert(msg);
-      }
-    } catch {}
+    onAddLog?.("error", msg);
+    setVoiceError(msg);
+    setTimeout(() => setVoiceError(null), 5000);
   };
 
   useEffect(() => {
@@ -99,35 +99,39 @@ export const AiVoiceSynthAgent: React.FC<AiVoiceSynthAgentProps> = ({
 
   const handleGenerateVoiceScript = async () => {
     setIsGeneratingScript(true);
+    setVoiceError(null);
     if (onAddLog) onAddLog("agent", "AI Voice Scriptwriter Agent generating voiceover narration script...");
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              {
+                role: "system",
+                content: "You are an award-winning Voiceover Scriptwriter. Create a compelling, high-impact 30-second narration script for a modern developer application launch."
+              },
+              { role: "user", content: "Write a high-energy tech launch voice script." }
+            ]
+          })
         },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: [
-            {
-              role: "system",
-              content: "You are an award-winning Voiceover Scriptwriter. Create a compelling, high-impact 30-second narration script for a modern developer application launch."
-            },
-            { role: "user", content: "Write a high-energy tech launch voice script." }
-          ]
-        })
-      });
+        apiKey
+      );
 
       if (res.ok) {
         const data = await res.json();
         const script = data.choices?.[0]?.message?.content || textInput;
         setTextInput(script.trim());
         if (onAddLog) onAddLog("success", "AI Voice Script generated successfully!");
+      } else {
+        const { message } = await extractApiErrorMessage(res, "Voice script generation failed.");
+        safeNotify(message);
       }
-    } catch (e) {
-      setTextInput("Introducing the future of multi-agent software engineering. Powered by neural telemetry, real-time API integrations, and instant full-stack compilation.");
+    } catch (e: any) {
+      safeNotify(e?.message || "Voice script generation unavailable.");
     } finally {
       setIsGeneratingScript(false);
     }
@@ -167,6 +171,13 @@ export const AiVoiceSynthAgent: React.FC<AiVoiceSynthAgentProps> = ({
     <div className={`w-full min-h-full flex flex-col p-4 md:p-6 transition-colors duration-200 ${
       theme === "dark" ? "bg-zinc-950 text-white" : "bg-slate-50 text-slate-900"
     }`}>
+      {/* Error Notice */}
+      {voiceError && (
+        <div className="mb-4 px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium">
+          {voiceError}
+        </div>
+      )}
+
       {/* Agent Banner Header */}
       <div className={`p-5 rounded-2xl border mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm ${
         theme === "dark" ? "bg-gradient-to-r from-zinc-900 via-rose-950/40 to-zinc-900 border-zinc-800" : "bg-white border-slate-200"

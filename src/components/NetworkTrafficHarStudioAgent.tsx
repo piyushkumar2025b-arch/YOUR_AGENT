@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { fetchWithAuth } from "../utils/apiAuth";
 import {
   Globe,
   ArrowDownLeft,
@@ -248,7 +249,7 @@ executeApiCall();`;
       // 2. Fetch live real system status endpoint
       try {
         const start = performance.now();
-        const res = await fetch("/api/system/status");
+        const res = await fetchWithAuth("/api/system/status");
         const dur = Math.max(Math.round(performance.now() - start), 4);
         const data = await res.json();
         const resHeaders: Record<string, string> = {};
@@ -351,7 +352,7 @@ executeApiCall();`;
       const fetchTarget = liveReqUrl.startsWith("/")
         ? liveReqUrl
         : (liveReqUrl.startsWith("http") ? `/api/proxy?url=${encodeURIComponent(liveReqUrl)}` : liveReqUrl);
-      const res = await fetch(fetchTarget, {
+      const res = await fetchWithAuth(fetchTarget, {
         method: liveReqMethod,
         headers: liveReqMethod === "POST" ? { "Content-Type": "application/json" } : undefined,
         body: liveReqMethod === "POST" ? liveReqBody : undefined

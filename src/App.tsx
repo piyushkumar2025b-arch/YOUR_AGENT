@@ -112,7 +112,7 @@ import { exportSingleFile, exportFolderZip, exportWorkspaceZip, exportWordDocume
 import { popularModels, deduplicateModels, getFileBadgeAndIcon } from "./utils/fileHelpers";
 import { highlightCode } from "./utils/syntaxHighlighter";
 import { TOP_REAL_CHARTS } from "./data/musicTracks";
-import { ensureSessionToken, getAuthHeaders, setAuthToken, getAuthToken, extractApiErrorMessage } from "./utils/apiAuth";
+import { ensureSessionToken, getAuthHeaders, fetchWithAuth, setAuthToken, getAuthToken, extractApiErrorMessage } from "./utils/apiAuth";
 import { getOrFetchModels } from "./utils/modelsCache";
 import { safeLazy } from "./utils/lazyRetry";
 import { SystemSecurityShieldModal } from "./components/SystemSecurityShieldModal";
@@ -430,14 +430,15 @@ export default function App() {
   const safeAlert = (message: string, type: "info" | "error" = "info") => {
     try {
       addAgentAction(type, message);
-    } catch {}
-    try {
-      if (typeof window !== "undefined" && typeof window.alert === "function") {
-        window.alert(message);
+      if (type === "error") {
+        errorHandler.logError({
+          message,
+          category: "System",
+          severity: "error",
+          source: "Workspace"
+        });
       }
-    } catch {
-      // Handled if browser sandbox blocks window.alert
-    }
+    } catch {}
   };
 
   // Landing Page & Workspace Entrance States - Default to active workspace for instant usability
@@ -2595,18 +2596,16 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
   const handleTemplateLoad = (templateId: string) => {
     const tpl = templates.find(t => t.id === templateId);
     if (!tpl) return;
-    if (confirm(`Are you sure you want to load the "${tpl.name}" template? This will replace your current workspace files.`)) {
-      setFiles(tpl.files);
-      setSelectedFilePath(tpl.files[0].path);
-      setAgentActions([
-        {
-          id: `tpl-${Date.now()}`,
-          type: "info",
-          message: `Workspace reset to ${tpl.name} template.`,
-          timestamp: new Date().toLocaleTimeString()
-        }
-      ]);
-    }
+    setFiles(tpl.files);
+    setSelectedFilePath(tpl.files[0].path);
+    setAgentActions([
+      {
+        id: `tpl-${Date.now()}`,
+        type: "info",
+        message: `Workspace switched to ${tpl.name} template.`,
+        timestamp: new Date().toLocaleTimeString()
+      }
+    ]);
   };
 
   // ----------------------------------------------------
@@ -2891,9 +2890,8 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
         }).join("\n\n");
 
         try {
-          const loopRes = await fetch("/api/openrouter/chat", {
+          const loopRes = await fetchWithAuth("/api/openrouter/chat", {
             method: "POST",
-            headers: authHeaders,
             signal: currentController.signal,
             body: JSON.stringify({
               model: selectedModel,
@@ -2905,7 +2903,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
               temperature: 0.1,
               max_tokens: 65536
             })
-          });
+          }, apiKey);
           if (loopRes.ok) {
             const loopData = await loopRes.json();
             const loopText = loopData.choices?.[0]?.message?.content || "";

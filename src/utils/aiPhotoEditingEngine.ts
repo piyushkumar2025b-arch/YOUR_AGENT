@@ -1,3 +1,5 @@
+import { fetchWithAuth } from "./apiAuth";
+
 export interface PhotoAdjustments {
   brightness: number;
   contrast: number;
@@ -118,13 +120,11 @@ export async function requestAiPhotoTransformation(
   suggestedCaption: string;
 }> {
   try {
-    const res = await fetch("/api/openrouter/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
-      },
-      body: JSON.stringify({
+    const res = await fetchWithAuth(
+      "/api/openrouter/chat",
+      {
+        method: "POST",
+        body: JSON.stringify({
         model: selectedModel,
         messages: [
           {
@@ -149,7 +149,9 @@ Respond ONLY with a valid JSON object matching this schema:
           }
         ]
       })
-    });
+      },
+      apiKey
+    );
 
     if (res.ok) {
       const data = await res.json();

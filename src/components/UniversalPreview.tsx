@@ -580,11 +580,14 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
           {activeInstance.previewMode === "localhost" && (
             <>
               {/* Viewport size switcher */}
-              <div className="hidden md:flex items-center bg-zinc-900/10 dark:bg-zinc-800/80 p-0.5 rounded-md">
+              <div className={`hidden md:flex items-center p-0.5 rounded-md ${theme === "dark" ? "bg-zinc-800/80" : "bg-slate-200/80"}`}>
                 <button
                   onClick={() => updateActiveInstance({ viewportMode: "desktop" })}
+                  aria-label="Desktop View"
                   className={`p-1 rounded cursor-pointer transition-all ${
-                    activeInstance.viewportMode === "desktop" ? "bg-indigo-600 text-white shadow-xs" : "text-zinc-400 hover:text-zinc-200"
+                    activeInstance.viewportMode === "desktop"
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : (theme === "dark" ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600 hover:text-slate-900")
                   }`}
                   title="Desktop View (100%)"
                 >
@@ -592,8 +595,11 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
                 </button>
                 <button
                   onClick={() => updateActiveInstance({ viewportMode: "tablet" })}
+                  aria-label="Tablet View"
                   className={`p-1 rounded cursor-pointer transition-all ${
-                    activeInstance.viewportMode === "tablet" ? "bg-indigo-600 text-white shadow-xs" : "text-zinc-400 hover:text-zinc-200"
+                    activeInstance.viewportMode === "tablet"
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : (theme === "dark" ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600 hover:text-slate-900")
                   }`}
                   title="Tablet View (768px)"
                 >
@@ -601,8 +607,11 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
                 </button>
                 <button
                   onClick={() => updateActiveInstance({ viewportMode: "mobile" })}
+                  aria-label="Mobile View"
                   className={`p-1 rounded cursor-pointer transition-all ${
-                    activeInstance.viewportMode === "mobile" ? "bg-indigo-600 text-white shadow-xs" : "text-zinc-400 hover:text-zinc-200"
+                    activeInstance.viewportMode === "mobile"
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : (theme === "dark" ? "text-zinc-400 hover:text-zinc-200" : "text-slate-600 hover:text-slate-900")
                   }`}
                   title="Mobile View (375px)"
                 >

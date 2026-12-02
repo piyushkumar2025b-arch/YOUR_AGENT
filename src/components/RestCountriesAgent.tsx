@@ -15,6 +15,7 @@ import {
   Languages,
   Compass
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface RestCountriesAgentProps {
   apiKey?: string;
@@ -139,12 +140,8 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
     if (onAddLog) onAddLog("agent", `AI Macroeconomist synthesizing geopolitical brief for ${currentCountry.name.common}...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -158,18 +155,21 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiGeopoliticalSummary(text.trim());
-        if (onAddLog) onAddLog("success", "AI Geopolitical brief generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI Geopolitical brief failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiGeopoliticalSummary(`• **Economic Profile**: Major global economy driven by high-tech manufacturing & innovation.
-• **Demographic Context**: Highly urbanized population with high life expectancy metrics.
-• **Global Position**: Key international trading hub with robust diplomatic relations.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty geopolitical response returned");
+      setAiGeopoliticalSummary(text);
+      if (onAddLog) onAddLog("success", "AI Geopolitical brief generated!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Geopolitical AI brief failed");
+      setAiGeopoliticalSummary(`⚠️ Geopolitical Analysis Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzing(false);
     }

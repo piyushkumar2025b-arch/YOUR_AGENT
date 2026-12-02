@@ -26,6 +26,7 @@ import {
   Eye,
   Terminal
 } from "lucide-react";
+import { fetchWithAuth } from "../utils/apiAuth";
 
 export interface GithubRepo {
   id: number;
@@ -223,7 +224,10 @@ export const TrendingGithubRepos: React.FC = () => {
       const direct = await fetch(targetUrl, { headers: getHeaders() });
       if (direct.ok) return direct;
     } catch {}
-    return fetch(`/api/proxy?url=${encodeURIComponent(targetUrl)}`, { headers: getHeaders() });
+    return fetchWithAuth("/api/proxy", {
+      method: "POST",
+      body: JSON.stringify({ url: targetUrl, method: "GET", headers: getHeaders() })
+    });
   };
 
   const fetchTrendingRepos = async (overrideQuery?: string) => {

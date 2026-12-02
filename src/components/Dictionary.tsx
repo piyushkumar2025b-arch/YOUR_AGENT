@@ -20,6 +20,7 @@ import {
   X
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { fetchWithAuth } from "../utils/apiAuth";
 
 export interface DefinitionItem {
   definition: string;
@@ -120,12 +121,8 @@ export const Dictionary: React.FC<DictionaryProps> = ({
 
     // 2. Fetch AI Insights (Etymology, Usage tips, Synonyms/Antonyms)
     try {
-      const aiRes = await fetch("/api/openrouter/chat", {
+      const aiRes = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -159,7 +156,7 @@ Return strictly a JSON object matching this schema (no markdown formatting outsi
             }
           ]
         })
-      });
+      }, apiKey);
 
       if (aiRes.ok) {
         const aiData = await aiRes.json();

@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   ArrowRight
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface FileShareQRHubProps {
   theme: "light" | "dark";
@@ -50,6 +51,7 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
   const [fileQrUrl, setFileQrUrl] = useState<string>("");
   const [shareLink, setShareLink] = useState<string>("");
   const [isAutoZipped, setIsAutoZipped] = useState<boolean>(false);
+  const [shareError, setShareError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -126,20 +128,32 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
     }
   };
 
+  const blobToDataUrl = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve((reader.result as string) || "");
+      reader.onerror = () => reject(new Error("Failed to read archive blob"));
+      reader.readAsDataURL(blob);
+    });
+
   // Convert files into ZIP if size > threshold or requested
   const processFileSharing = async (fileList: SharedFile[]) => {
     if (fileList.length === 0) return;
     setIsZipping(true);
+    setShareError(null);
 
     try {
       const currentMB = fileList.reduce((acc, f) => acc + f.size, 0) / (1024 * 1024);
       const shouldZip = currentMB > autoZipThresholdMB || fileList.length > 1;
       setIsAutoZipped(shouldZip);
 
+      let uploadFileName = fileList[0].name;
+      let uploadFileData = fileList[0].dataUrl;
+      let localFallbackUrl = fileList[0].dataUrl;
+
       if (shouldZip) {
         const zip = new JSZip();
         fileList.forEach((file) => {
-          // Extract base64 part
           const base64Data = file.dataUrl.split(",")[1] || "";
           zip.file(file.name, base64Data, { base64: true });
         });
@@ -150,75 +164,41 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
 
         const customZipName = `shared_files_${Date.now().toString().slice(-4)}.zip`;
         setZipFileName(customZipName);
-
-        // Upload ZIP blob to server for real direct download URL
-        try {
-          const reader = new FileReader();
-          reader.onloadend = async () => {
-            const base64data = reader.result as string;
-            const res = await fetch("/api/share/upload", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ fileName: customZipName, fileData: base64data })
-            });
-            if (res.ok) {
-              const data = await res.json();
-              if (data.downloadUrl) {
-                setShareLink(data.downloadUrl);
-                const qrUrl = await QRCode.toDataURL(data.downloadUrl, {
-                  width: 320,
-                  margin: 2,
-                  color: { dark: "#38bdf8", light: "#0f172a" }
-                });
-                setFileQrUrl(qrUrl);
-              }
-            }
-          };
-          reader.readAsDataURL(zipBlob);
-        } catch {
-          setShareLink(generatedZipUrl);
-          const qrUrl = await QRCode.toDataURL(window.location.href, {
-            width: 320,
-            margin: 2,
-            color: { dark: "#38bdf8", light: "#0f172a" }
-          });
-          setFileQrUrl(qrUrl);
-        }
-      } else if (fileList.length === 1) {
-        // Single small file share directly
-        const single = fileList[0];
-        setZipDataUrl(single.dataUrl);
-
-        try {
-          const res = await fetch("/api/share/upload", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ fileName: single.name, fileData: single.dataUrl })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.downloadUrl) {
-              setShareLink(data.downloadUrl);
-              const qrUrl = await QRCode.toDataURL(data.downloadUrl, {
-                width: 320,
-                margin: 2,
-                color: { dark: "#38bdf8", light: "#0f172a" }
-              });
-              setFileQrUrl(qrUrl);
-            }
-          }
-        } catch {
-          setShareLink(single.dataUrl);
-          const qrUrl = await QRCode.toDataURL(window.location.href, {
-            width: 320,
-            margin: 2,
-            color: { dark: "#38bdf8", light: "#0f172a" }
-          });
-          setFileQrUrl(qrUrl);
-        }
+        uploadFileName = customZipName;
+        uploadFileData = await blobToDataUrl(zipBlob);
+        localFallbackUrl = generatedZipUrl;
+      } else {
+        setZipDataUrl(fileList[0].dataUrl);
       }
-    } catch (err) {
-      console.error("Zipping error:", err);
+
+      const res = await fetchWithAuth("/api/share/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: uploadFileName, fileData: uploadFileData })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.downloadUrl) {
+          const absUrl = data.downloadUrl.startsWith("http")
+            ? data.downloadUrl
+            : `${window.location.origin}${data.downloadUrl}`;
+          setShareLink(absUrl);
+          const qrUrl = await QRCode.toDataURL(absUrl, {
+            width: 320,
+            margin: 2,
+            color: { dark: "#38bdf8", light: "#0f172a" }
+          });
+          setFileQrUrl(qrUrl);
+        }
+      } else {
+        const { message } = await extractApiErrorMessage(res, "Failed to upload shared file.");
+        setShareError(message);
+        setShareLink(localFallbackUrl);
+      }
+    } catch (err: any) {
+      console.error("File share error:", err);
+      setShareError(err?.message || "Failed to process file sharing.");
     } finally {
       setIsZipping(false);
     }
@@ -383,6 +363,13 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
                 <h3 className="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center justify-center gap-2">
                   <QrCode className="w-4 h-4" /> Scan QR to Download Shared Files
                 </h3>
+
+                {shareError && (
+                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2 text-left">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{shareError}</span>
+                  </div>
+                )}
 
                 {fileQrUrl ? (
                   <div className="space-y-3">

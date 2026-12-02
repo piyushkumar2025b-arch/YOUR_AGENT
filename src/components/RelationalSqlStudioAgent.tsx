@@ -18,7 +18,7 @@ import {
   ChevronRight,
   ChevronDown
 } from "lucide-react";
-import { fetchWithAuth } from "../utils/apiAuth";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 import { VirtualFile } from "../types";
 
 interface RelationalSqlStudioAgentProps {
@@ -677,15 +677,24 @@ Explanation: One short sentence explaining how it works.`;
               { role: "system", content: "You generate concise, valid SQL queries matching the provided table schema." },
               { role: "user", content: promptText }
             ],
-            model: selectedModel || "google/gemini-2.5-flash",
-            apiKey
+            model: selectedModel || "google/gemini-2.5-flash"
           })
         },
         apiKey
       );
 
+      if (!res.ok) {
+        const { message } = await extractApiErrorMessage(res, "AI SQL generation unavailable.");
+        setAiExplanation(message);
+        return;
+      }
+
       const data = await res.json();
       const reply = data.choices?.[0]?.message?.content || "";
+      if (!reply) {
+        setAiExplanation("AI returned an empty response. Please try again.");
+        return;
+      }
 
       const sqlMatch = reply.match(/```(?:sql)?\s*([\s\S]+?)\s*```/i);
       if (sqlMatch) {
@@ -704,7 +713,7 @@ Explanation: One short sentence explaining how it works.`;
         onAddLog("ai_sql", `Generated SQL for: "${aiPrompt}"`);
       }
     } catch (err: any) {
-      setAiExplanation("AI generation unavailable. Please write or select a query.");
+      setAiExplanation(err?.message || "AI generation unavailable. Please write or select a query.");
     } finally {
       setIsAiGenerating(false);
     }

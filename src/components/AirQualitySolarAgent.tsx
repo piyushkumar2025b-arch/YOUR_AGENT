@@ -11,6 +11,7 @@ import {
   Bot,
   Zap
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface AirQualitySolarAgentProps {
   apiKey?: string;
@@ -122,12 +123,8 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
     if (onAddLog) onAddLog("agent", `AI Environmental Epidemiologist evaluating ambient air composition for ${city}...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -141,16 +138,24 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiHealthReport(text.trim());
-        if (onAddLog) onAddLog("success", "AI Air Quality Health Advisory generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI Health advisory failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiHealthReport(`• **Outdoor Activity**: Good air quality (AQI < 50). Ideal conditions for outdoor cardio and sports.\n• **Sensitive Groups**: Minimal respiratory irritation risk for asthmatic or sensitive individuals.\n• **Indoor Ventilation**: Standard fresh air circulation is optimal.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content || "";
+      if (!text.trim()) {
+        throw new Error("AI Health advisory returned an empty response.");
+      }
+      setAiHealthReport(text.trim());
+      if (onAddLog) onAddLog("success", "AI Air Quality Health Advisory generated!");
+    } catch (e: any) {
+      const msg = e?.message || "Failed to generate AI Health advisory.";
+      setAiHealthReport(`⚠️ Health Advisory Error: ${msg}`);
+      if (onAddLog) onAddLog("error", msg);
     } finally {
       setIsAnalyzing(false);
     }

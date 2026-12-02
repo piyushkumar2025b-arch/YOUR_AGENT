@@ -15,6 +15,7 @@ import {
   Bookmark
 } from "lucide-react";
 import { sanitizeHtml } from "../utils/security";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface WikipediaKnowledgeAgentProps {
   apiKey?: string;
@@ -110,12 +111,8 @@ export const WikipediaKnowledgeAgent: React.FC<WikipediaKnowledgeAgentProps> = (
     if (onAddLog) onAddLog("agent", `AI Knowledge Agent synthesizing key takeaways for: ${selectedArticle.title}...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -129,16 +126,21 @@ export const WikipediaKnowledgeAgent: React.FC<WikipediaKnowledgeAgentProps> = (
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiSummary(text.trim());
-        if (onAddLog) onAddLog("success", "AI Summary synthesis completed!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI summarization failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiSummary(`• **Core Subject**: ${selectedArticle.title}\n• **Definition**: ${selectedArticle.extract.slice(0, 180)}...\n• **Impact**: Widespread foundational importance across modern domain science.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty summary returned");
+      setAiSummary(text);
+      if (onAddLog) onAddLog("success", "AI Summary synthesis completed!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Wikipedia AI summary failed");
+      setAiSummary(`⚠️ Summary Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsSummarizing(false);
     }

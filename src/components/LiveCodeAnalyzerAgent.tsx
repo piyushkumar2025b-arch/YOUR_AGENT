@@ -17,6 +17,7 @@ import {
   Wrench,
   Bot
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface LiveCodeAnalyzerAgentProps {
   apiKey?: string;
@@ -53,10 +54,12 @@ async function fetchUserData(userId) {
   } | null>(null);
 
   const [copied, setCopied] = useState<boolean>(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
 
   const handleRunSecurityAudit = async () => {
     setIsAuditing(true);
     setAuditResult(null);
+    setAuditError(null);
     if (onAddLog) onAddLog("agent", "Initiating AST Security & Refactoring Audit Agent scan...");
 
     try {
@@ -74,24 +77,24 @@ Return JSON in this format:
   "refactoredCode": "// Refactored Code Here..."
 }`;
 
-      const res = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: [
+              {
+                role: "system",
+                content: "You are a Senior Principal Security Auditor and TypeScript Optimizer. Output JSON only."
+              },
+              { role: "user", content: prompt }
+            ],
+            temperature: 0.3
+          })
         },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages: [
-            {
-              role: "system",
-              content: "You are a Senior Principal Security Auditor and TypeScript Optimizer. Output JSON only."
-            },
-            { role: "user", content: prompt }
-          ],
-          temperature: 0.3
-        })
-      });
+        apiKey
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -102,40 +105,16 @@ Return JSON in this format:
           setAuditResult(parsed);
           if (onAddLog) onAddLog("success", `Security Audit completed! Health Score: ${parsed.score}/100`);
         } else {
-          throw new Error("Invalid JSON");
+          throw new Error("AI returned an unexpected format instead of JSON.");
         }
       } else {
-        throw new Error("API call failed");
+        const { message } = await extractApiErrorMessage(res, `API call failed (${res.status})`);
+        throw new Error(message);
       }
-    } catch (err) {
-      // Offline fallback audit
-      setAuditResult({
-        score: 72,
-        securityIssues: [
-          "SQL Injection vulnerability detected in concatenated string query",
-          "Logging raw parameters to console in production"
-        ],
-        perfImprovements: [
-          "Replace string concatenation with parameterized SQL bindings",
-          "Pre-allocate array length to eliminate memory re-allocations in loop"
-        ],
-        refactoredCode: `// Optimized & Secure Refactored Implementation
-import { db } from "./db";
-
-export async function fetchUserData(userId: string): Promise<{ id: string; score: number }[]> {
-  // Use parameterized query to eliminate SQL injection vulnerability
-  const query = "SELECT * FROM users WHERE id = $1";
-  
-  // Pre-allocate array capacity for O(1) memory efficiency
-  const userList = new Array<{ id: string; score: number }>(1000);
-  for (let i = 0; i < 1000; i++) {
-    userList[i] = { id: userId, score: Math.random() };
-  }
-  
-  return userList;
-}`
-      });
-      if (onAddLog) onAddLog("info", "Generated offline Security & Performance Audit fallback");
+    } catch (err: any) {
+      const msg = err?.message || "Security & Refactor audit unavailable. Check your AI API key in Settings.";
+      setAuditError(msg);
+      if (onAddLog) onAddLog("error", `Security audit error: ${msg}`);
     } finally {
       setIsAuditing(false);
     }
@@ -260,6 +239,14 @@ export async function fetchUserData(userId: string): Promise<{ id: string; score
                   code={auditResult.refactoredCode}
                   language="typescript"
                 />
+              </div>
+            </div>
+          ) : auditError ? (
+            <div className="p-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Security Audit Unavailable</p>
+                <p className="mt-1 opacity-90">{auditError}</p>
               </div>
             </div>
           ) : (

@@ -11,6 +11,7 @@ import {
   Copy,
   Check
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface AnimalFactsAgentProps {
   apiKey?: string;
@@ -65,12 +66,8 @@ export const AnimalFactsAgent: React.FC<AnimalFactsAgentProps> = ({
     if (onAddLog) onAddLog("agent", `AI Veterinary & Pet Behaviorist synthesizing species profile...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -84,18 +81,21 @@ export const AnimalFactsAgent: React.FC<AnimalFactsAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiPetBehavior(text.trim());
-        if (onAddLog) onAddLog("success", "AI Pet Ethology facts generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "Pet behavior analysis failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiPetBehavior(`• **Social Structure**: Highly perceptive to voice inflection and emotional valence.
-• **Dietary Needs**: Requires high protein intake with fresh hydration stations.
-• **Enrichment**: Daily play stimulation lowers anxiety markers and boosts cognitive health.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty ethology response returned");
+      setAiPetBehavior(text);
+      if (onAddLog) onAddLog("success", "AI Pet Ethology facts generated!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Pet analysis failed");
+      setAiPetBehavior(`⚠️ Analysis Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzing(false);
     }

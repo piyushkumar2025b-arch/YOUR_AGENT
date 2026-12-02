@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { RotateCcw, Trophy, Brain, Sparkles, User, Cpu, Circle, X } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../../utils/apiAuth";
 
 interface TicTacToeProps {
   apiKey?: string;
@@ -150,9 +151,8 @@ export const TicTacToeGame: React.FC<TicTacToeProps> = ({ apiKey, selectedModel 
   const getAiStrategyAdvice = async () => {
     setIsAiAnalyzing(true);
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: apiKey ? `Bearer ${apiKey}` : "" },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -166,16 +166,16 @@ export const TicTacToeGame: React.FC<TicTacToeProps> = ({ apiKey, selectedModel 
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        setAiAdvice(data.choices?.[0]?.message?.content || "Control the center (cell 4) and corners for double threats!");
-      } else {
-        setAiAdvice("Control the center cell (position 4) to dictate all diagonal win lines!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI strategist unavailable");
+        throw new Error(errMsg);
       }
-    } catch {
-      setAiAdvice("Tip: Claiming corners forces your opponent into a defensive pattern.");
+      const data = await res.json();
+      setAiAdvice(data.choices?.[0]?.message?.content || "Control the center (cell 4) and corners for double threats!");
+    } catch (e: any) {
+      setAiAdvice(`⚠️ AI Strategist Error: ${e?.message || "Could not reach AI provider."}`);
     } finally {
       setIsAiAnalyzing(false);
     }

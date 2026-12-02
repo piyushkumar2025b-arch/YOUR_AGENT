@@ -14,6 +14,7 @@ import {
   Bot,
   Zap
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface IpGeoNetworkAgentProps {
   apiKey?: string;
@@ -112,12 +113,8 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
     if (onAddLog) onAddLog("agent", `AI Cyber-Security Agent scanning IP node telemetry: ${ipData.ip}...`);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -131,18 +128,21 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiSecurityReport(text.trim());
-        if (onAddLog) onAddLog("success", "AI Network Security Threat Audit complete!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "Network security scan failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiSecurityReport(`• **Risk Rating**: LOW (0/100). Legitimate datacenter node associated with public Cloud Run ingress routing.
-• **Proxy/VPN Audit**: Clean ASN routing with standard TLS 1.3 certificate handshakes.
-• **Latency Profile**: Sub-50ms regional edge cache response.`);
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty security report returned");
+      setAiSecurityReport(text);
+      if (onAddLog) onAddLog("success", "AI Network Security Threat Audit complete!");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "IP Security audit failed");
+      setAiSecurityReport(`⚠️ Security Scan Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzing(false);
     }

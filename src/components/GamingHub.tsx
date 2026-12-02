@@ -34,6 +34,7 @@ import { TicTacToeGame } from "./games/TicTacToeGame";
 import { BreakoutGame } from "./games/BreakoutGame";
 import { MinesweeperGame } from "./games/MinesweeperGame";
 import { SimonSaysGame } from "./games/SimonSaysGame";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface GamingHubProps {
   apiKey: string;
@@ -245,9 +246,8 @@ const WordleGame: React.FC<{ apiKey: string; selectedModel?: string }> = ({ apiK
   const fetchAIHint = async () => {
     setIsLoadingHint(true);
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": apiKey ? `Bearer ${apiKey}` : "" },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -255,13 +255,15 @@ const WordleGame: React.FC<{ apiKey: string; selectedModel?: string }> = ({ apiK
             { role: "user", content: `Secret Word: ${targetWord}` }
           ]
         })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setHint(data.choices?.[0]?.message?.content || "It's a popular technical term!");
+      }, apiKey);
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI hint failed");
+        throw new Error(errMsg);
       }
-    } catch (err) {
-      setHint("Think of modern software & web development!");
+      const data = await res.json();
+      setHint(data.choices?.[0]?.message?.content || "Think of its core domain meaning!");
+    } catch (err: any) {
+      setHint(`⚠️ Hint unavailable: ${err?.message || "Provider error"}`);
     } finally {
       setIsLoadingHint(false);
     }
@@ -405,9 +407,8 @@ const TriviaGame: React.FC<{ apiKey: string; selectedModel?: string }> = ({ apiK
     setSelectedOption(null);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": apiKey ? `Bearer ${apiKey}` : "" },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -425,18 +426,21 @@ Return strictly a JSON object matching this schema (no markdown outside JSON):
             { role: "user", content: `Category: ${category}` }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data.choices?.[0]?.message?.content || "";
-        const clean = raw.replace(/```json/g, "").replace(/```/g, "").trim();
-        const jsonMatch = clean.match(/\{[\s\S]*\}/);
-        const parsed: TriviaQuestion = JSON.parse(jsonMatch ? jsonMatch[0] : clean);
-        setCurrentQuestion(parsed);
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "Trivia generator error");
+        throw new Error(errMsg);
       }
+
+      const data = await res.json();
+      const raw = data.choices?.[0]?.message?.content || "";
+      const clean = raw.replace(/```json/g, "").replace(/```/g, "").trim();
+      const jsonMatch = clean.match(/\{[\s\S]*\}/);
+      const parsed: TriviaQuestion = JSON.parse(jsonMatch ? jsonMatch[0] : clean);
+      setCurrentQuestion(parsed);
     } catch (err) {
-      // Fallback question
+      // Offline fallback question if AI API unavailable
       setCurrentQuestion({
         question: "What was the original name of Google before it was renamed?",
         options: ["BackRub", "PageRank", "WebSearch", "Googol"],

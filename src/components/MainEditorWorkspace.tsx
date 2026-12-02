@@ -377,10 +377,10 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
       {activeFile ? (
         <>
           {/* Editor header panel */}
-          <div className={`min-h-10 py-1 px-2.5 border-b flex items-center justify-between gap-2 select-none shrink-0 text-xs ${
+          <div className={`min-h-10 py-1.5 px-2.5 border-b flex flex-wrap items-center justify-between gap-2 select-none shrink-0 text-xs ${
             isDark ? "border-white/5 bg-[#1e1e1e]" : "border-slate-200 bg-slate-50"
           }`}>
-            <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto scrollbar-none">
+            <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
               <div className={`flex items-center gap-1.5 font-mono shrink-0 ${isDark ? "text-white/90" : "text-slate-900"}`}>
                 <FileCode className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                 <span className="font-semibold text-xs tracking-tight">{activeFile.path}</span>
@@ -441,7 +441,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
               </div>
 
               {/* Runner Actions */}
-              <div className={`flex items-center gap-1 border-l pl-1.5 shrink-0 ${isDark ? "border-white/10" : "border-slate-200"}`}>
+              <div className={`flex flex-wrap items-center gap-1 border-l pl-1.5 shrink-0 ${isDark ? "border-white/10" : "border-slate-200"}`}>
                 <button
                   onClick={() => setIsCodeRunnerOpen(true)}
                   className="flex items-center gap-1 px-1.5 py-0.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded text-xs transition-colors cursor-pointer shrink-0"
@@ -469,7 +469,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   title="Toggle Terminal Console"
                 >
                   <Terminal className="w-3.5 h-3.5" />
-                  <span className="hidden xl:inline">Terminal</span>
+                  <span className="hidden lg:inline">Terminal</span>
                 </button>
 
                 <button
@@ -507,7 +507,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                     title="File History & Time Machine Snapshots"
                   >
                     <History className="w-3.5 h-3.5" />
-                    <span className="hidden 2xl:inline">History</span>
+                    <span className="hidden md:inline">History</span>
                   </button>
                 )}
 
@@ -520,7 +520,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                     title="Environment Variables & Secrets Vault (.env)"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
-                    <span className="hidden 2xl:inline">Secrets</span>
+                    <span className="hidden md:inline">Secrets</span>
                   </button>
                 )}
 
@@ -533,7 +533,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                     title="Curated Production Snippets & UI Components"
                   >
                     <Component className="w-3.5 h-3.5" />
-                    <span className="hidden 2xl:inline">Snippets</span>
+                    <span className="hidden md:inline">Snippets</span>
                   </button>
                 )}
               </div>

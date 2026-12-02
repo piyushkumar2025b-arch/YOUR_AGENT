@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { getStoredOpenRouterKey } from "../utils/keyObfuscation";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 import {
   BookOpen,
   Sparkles,
@@ -135,12 +136,8 @@ export const EnglishLearningAgent: React.FC<EnglishLearningAgentProps> = ({
     const keyToUse = getStoredOpenRouterKey() || apiKey || "";
 
     try {
-      const response = await fetch("/api/openrouter/chat", {
+      const response = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(keyToUse ? { Authorization: `Bearer ${keyToUse}` } : {})
-        },
         body: JSON.stringify({
           model: selectedModel || "openrouter/free",
           messages: [
@@ -159,43 +156,31 @@ Respond ONLY with a valid JSON object matching this structure:
             { role: "user", content: userText }
           ]
         })
-      });
+      }, keyToUse);
 
-      if (response.ok) {
-        const data = await response.json();
-        const rawText = data.choices?.[0]?.message?.content || "";
-        const cleanedJson = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
-        const jsonMatch = cleanedJson.match(/\{[\s\S]*\}/);
-        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanedJson);
-        setGrammarAnalysis(parsed);
-        setIsAnalyzing(false);
-        if (onAddLog) onAddLog("success", "English grammar & vocabulary analysis complete!");
-        return;
+      if (!response.ok) {
+        const { message: msg } = await extractApiErrorMessage(response, "Grammar analysis failed");
+        throw new Error(msg);
       }
-    } catch {
-      // Fallback below
-    }
-
-    // Fallback heuristic analyzer
-    setTimeout(() => {
-      const words = userText.trim().split(/\s+/);
-      const isShort = words.length < 5;
+      const data = await response.json();
+      const rawText = data.choices?.[0]?.message?.content || "";
+      const cleanedJson = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
+      const jsonMatch = cleanedJson.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanedJson);
+      setGrammarAnalysis(parsed);
+      if (onAddLog) onAddLog("success", "English grammar & vocabulary analysis complete!");
+    } catch (err: any) {
+      if (onAddLog) onAddLog("error", `English analyzer error: ${err?.message || "Failed to analyze"}`);
       setGrammarAnalysis({
-        score: isShort ? 75 : 92,
-        correctedText: userText.charAt(0).toUpperCase() + userText.slice(1) + (userText.endsWith(".") ? "" : "."),
-        suggestions: [
-          "Ensure subject-verb agreement across complex clauses.",
-          "Consider using active voice for greater impact."
-        ],
-        cefrLevel: words.length > 15 ? "B2 (Upper Intermediate)" : "B1 (Intermediate)",
-        vocabularyUpgrades: [
-          { original: "good", replacement: "exceptional" },
-          { original: "big", replacement: "substantial" }
-        ]
+        score: 0,
+        correctedText: `⚠️ AI Analysis Error: ${err?.message || "Failed to reach AI endpoint. Configure an API key or check connection."}`,
+        suggestions: [],
+        cefrLevel: "Unavailable",
+        vocabularyUpgrades: []
       });
+    } finally {
       setIsAnalyzing(false);
-      if (onAddLog) onAddLog("success", "Analyzed text with native rules!");
-    }, 800);
+    }
   };
 
   const handleSendChatMessage = async () => {
@@ -208,12 +193,8 @@ Respond ONLY with a valid JSON object matching this structure:
     const keyToUse = getStoredOpenRouterKey() || apiKey || "";
 
     try {
-      const response = await fetch("/api/openrouter/chat", {
+      const response = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(keyToUse ? { Authorization: `Bearer ${keyToUse}` } : {})
-        },
         body: JSON.stringify({
           model: selectedModel || "openrouter/free",
           messages: [
@@ -224,48 +205,79 @@ Respond ONLY with a valid JSON object matching this structure:
             { role: "user", content: msg }
           ]
         })
-      });
+      }, keyToUse);
 
-      if (response.ok) {
-        const data = await response.json();
-        const reply = data.choices?.[0]?.message?.content || "That sounds great! How else can I help your English practice today?";
-        if (reply) {
-          setChatMessages((prev) => [...prev, { sender: "ai", text: reply }]);
-          setIsChatThinking(false);
-          return;
-        }
+      if (!response.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(response, "Conversation endpoint error");
+        throw new Error(errMsg);
       }
-    } catch {
-      // Fallback below
-    }
-
-    setTimeout(() => {
+      const data = await response.json();
+      const reply = data.choices?.[0]?.message?.content?.trim();
+      if (!reply) throw new Error("Empty response from AI Coach");
+      setChatMessages((prev) => [...prev, { sender: "ai", text: reply }]);
+    } catch (err: any) {
       setChatMessages((prev) => [
         ...prev,
         {
           sender: "ai",
-          text: `Excellent sentence! Notice how using precise connectors like 'furthermore' or 'nevertheless' improves coherence. What topic would you like to discuss next?`
+          text: `⚠️ AI Coach Error: ${err?.message || "Unable to respond right now."}`
         }
       ]);
+    } finally {
       setIsChatThinking(false);
-    }, 700);
+    }
   };
 
   const handleGradeIelts = async () => {
     if (!ieltsEssay.trim()) return;
     setIsAnalyzing(true);
+    const keyToUse = getStoredOpenRouterKey() || apiKey || "";
+    try {
+      const response = await fetchWithAuth("/api/openrouter/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          model: selectedModel || "openrouter/free",
+          messages: [
+            {
+              role: "system",
+              content: `You are an official IELTS Writing Examiner. Evaluate the essay against the prompt and return ONLY valid JSON:
+{
+  "overallBand": 7.5,
+  "taskAchievement": 7.5,
+  "coherence": 7.5,
+  "lexicalResource": 7.5,
+  "grammarAccuracy": 7.0,
+  "feedback": "Concise actionable examiner feedback."
+}`
+            },
+            { role: "user", content: `Prompt: ${ieltsTopic}\n\nEssay:\n${ieltsEssay}` }
+          ]
+        })
+      }, keyToUse);
 
-    setTimeout(() => {
+      if (!response.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(response, "IELTS evaluation failed");
+        throw new Error(errMsg);
+      }
+      const data = await response.json();
+      const raw = data.choices?.[0]?.message?.content || "";
+      const cleaned = raw.replace(/```json/g, "").replace(/```/g, "").trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(match ? match[0] : cleaned);
+      setIeltsResult(parsed);
+    } catch (err: any) {
+      if (onAddLog) onAddLog("error", `IELTS grading error: ${err?.message || "Failed"}`);
       setIeltsResult({
-        overallBand: 7.5,
-        taskAchievement: 8.0,
-        coherence: 7.5,
-        lexicalResource: 7.5,
-        grammarAccuracy: 7.0,
-        feedback: "Strong argument development with good paragraph structure. To reach Band 8.5+, incorporate more complex sentence structures and varied academic collocations."
+        overallBand: 0,
+        taskAchievement: 0,
+        coherence: 0,
+        lexicalResource: 0,
+        grammarAccuracy: 0,
+        feedback: `⚠️ Evaluation Error: ${err?.message || "Unable to reach AI evaluator."}`
       });
+    } finally {
       setIsAnalyzing(false);
-    }, 1000);
+    }
   };
 
   return (

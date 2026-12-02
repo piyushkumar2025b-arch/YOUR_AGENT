@@ -874,6 +874,88 @@ async function runTests() {
     assert(false, "Embedding models and validation tests", err.message);
   }
 
+  // 8.7 TypeScript execution & non-native fallback refusal on /api/exec-code
+  try {
+    const tsExecRes = await fetchApi("/api/exec-code", {
+      method: "POST",
+      headers: authHeaders,
+      body: {
+        filePath: "sum.ts",
+        language: "typescript",
+        code: "const add = (a: number, b: number): number => a + b;\nconsole.log(add(20, 22));",
+        allowAiFallback: false
+      }
+    });
+    assert(tsExecRes.status === 200, "POST /api/exec-code runs TypeScript cleanly (200)", `status: ${tsExecRes.status}`);
+    assert(String(tsExecRes.data.stdout || "").trim() === "42", "TypeScript exec-code outputs '42'", `stdout: ${tsExecRes.data?.stdout}`);
+
+    const cppNoFallbackRes = await fetchApi("/api/exec-code", {
+      method: "POST",
+      headers: authHeaders,
+      body: {
+        filePath: "main.cpp",
+        language: "cpp",
+        code: "#include <iostream>\nint main(){ std::cout << 1; return 0; }",
+        allowAiFallback: false
+      }
+    });
+    assert(cppNoFallbackRes.status === 400, "POST /api/exec-code rejects non-native C++ with 400 when allowAiFallback=false", `status: ${cppNoFallbackRes.status}`);
+  } catch (err: any) {
+    assert(false, "TypeScript exec-code & C++ refusal tests", err.message);
+  }
+
+  // 8.8 Mock Server authenticated endpoint lifecycle
+  try {
+    const unauthMock = await fetchApi("/api/mock-server/endpoints");
+    assert(unauthMock.status === 401, "GET /api/mock-server/endpoints rejects unauthenticated with 401", `status: ${unauthMock.status}`);
+
+    const uniquePath = `/e2e-test-${Date.now()}`;
+    const createMockRes = await fetchApi("/api/mock-server/endpoints", {
+      method: "POST",
+      headers: authHeaders,
+      body: {
+        method: "GET",
+        path: uniquePath,
+        statusCode: 201,
+        latencyMs: 10,
+        body: { ok: true, source: "e2e-mock" }
+      }
+    });
+    assert(createMockRes.status === 200, "POST /api/mock-server/endpoints creates endpoint cleanly", `status: ${createMockRes.status}`);
+    const epId = createMockRes.data?.endpoint?.id;
+    assert(Boolean(epId), "Created mock endpoint returns id");
+
+    const callMockRes = await fetchApi(`/api/mock-server/call${uniquePath}`, {
+      headers: authHeaders
+    });
+    assert(callMockRes.status === 201, "GET /api/mock-server/call/* returns configured 201 status", `status: ${callMockRes.status}`);
+    assert(callMockRes.data?.source === "e2e-mock", "GET /api/mock-server/call/* returns configured JSON body");
+
+    const logsRes = await fetchApi("/api/mock-server/logs", { headers: authHeaders });
+    assert(logsRes.status === 200 && Array.isArray(logsRes.data?.logs), "GET /api/mock-server/logs returns recorded logs");
+
+    if (epId) {
+      const delRes = await fetchApi(`/api/mock-server/endpoints/${epId}`, {
+        method: "DELETE",
+        headers: authHeaders
+      });
+      assert(delRes.status === 200, "DELETE /api/mock-server/endpoints/:id cleans up endpoint");
+    }
+  } catch (err: any) {
+    assert(false, "Mock server authenticated lifecycle tests", err.message);
+  }
+
+  // 8.9 GitHub Proxy auth check
+  try {
+    const unauthGh = await fetchApi("/api/github/proxy", {
+      method: "POST",
+      body: { url: "https://api.github.com/user" }
+    });
+    assert(unauthGh.status === 401, "POST /api/github/proxy rejects unauthenticated requests with 401", `status: ${unauthGh.status}`);
+  } catch (err: any) {
+    assert(false, "GitHub proxy auth test", err.message);
+  }
+
   // -------------------------------------------------------------
   // Summary of Results
   // -------------------------------------------------------------

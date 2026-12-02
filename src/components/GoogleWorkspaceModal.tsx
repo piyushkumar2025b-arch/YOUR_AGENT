@@ -31,6 +31,7 @@ import {
   ExtractedTodo,
   ExportResult
 } from "../services/googleWorkspaceService";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 import firebaseConfig from "../../firebase-applet-config.json";
 
 interface GoogleWorkspaceModalProps {
@@ -172,7 +173,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
     setIsGeneratingVision(true);
     setVisionSuccessMsg("");
     try {
-      const res = await fetch("/api/gemini/vision", {
+      const res = await fetchWithAuth("/api/gemini/vision", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -183,15 +184,16 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
         })
       });
 
-      const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
+        const { message } = await extractApiErrorMessage(res, `HTTP ${res.status}`);
+        throw new Error(message);
       }
 
+      const data = await res.json();
       setGeneratedCode(data.code || "// No code returned");
-      setVisionModelUsed(data.modelUsed || "Gemini 4 Hydrogen");
+      setVisionModelUsed(data.modelUsed || "Gemini Vision");
     } catch (err: any) {
-      setGeneratedCode(`// Generation notice: ${err?.message}\n// Please verify your GEMINI_API_KEY.`);
+      setGeneratedCode(`// Generation notice: ${err?.message || "Vision request failed"}`);
     } finally {
       setIsGeneratingVision(false);
     }

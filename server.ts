@@ -2109,11 +2109,11 @@ app.post("/api/exec-code", execLimiter, requireSession, async (req: express.Requ
 
   const startTime = Date.now();
 
-  // Attempt 1: Try secure child_process execution for Node.js, Python, and Shell using Linux namespace sandbox
+  // Attempt 1: Try secure child_process execution for Node.js, TSX, Python, and Shell using Linux namespace sandbox
   const langLower = (language || "").toLowerCase().trim();
   const rawExt = (filePath ? filePath.split(".").pop()?.toLowerCase() || "" : "").replace(/[^a-z0-9]/g, "");
-  let ext = "js";
-  let binary = "node";
+  let ext = "";
+  let binary = "";
 
   if (["py", "python"].includes(rawExt) || ["python", "py", "python3"].includes(langLower)) {
     binary = "python3";
@@ -2121,12 +2121,15 @@ app.post("/api/exec-code", execLimiter, requireSession, async (req: express.Requ
   } else if (["sh", "bash"].includes(rawExt) || ["bash", "sh", "shell"].includes(langLower)) {
     binary = "bash";
     ext = "sh";
-  } else {
+  } else if (["ts", "tsx"].includes(rawExt) || ["typescript", "ts", "tsx"].includes(langLower)) {
+    binary = "tsx";
+    ext = rawExt === "tsx" ? "tsx" : "ts";
+  } else if (["js", "mjs", "cjs", "jsx"].includes(rawExt) || ["javascript", "js", "jsx", "node"].includes(langLower)) {
     binary = "node";
-    ext = ["ts", "tsx", "mjs", "cjs", "js"].includes(rawExt) ? rawExt : "js";
+    ext = ["mjs", "cjs"].includes(rawExt) ? rawExt : "js";
   }
 
-  const tempFileName = `applet_exec_${Date.now()}_${crypto.randomBytes(6).toString("hex")}.${ext}`;
+  const tempFileName = `applet_exec_${Date.now()}_${crypto.randomBytes(6).toString("hex")}.${ext || rawExt || "txt"}`;
 
   if (binary) {
     try {

@@ -19,6 +19,7 @@ import {
   ChevronUp
 } from "lucide-react";
 import { VirtualFile } from "../types";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 export interface CodeIssue {
   id: string;
@@ -246,12 +247,8 @@ export const CodeHealthDoctorAgent: React.FC<CodeHealthDoctorAgentProps> = ({
         ? `Fix this specific issue: [${issue.title}] (Line ${issue.line}): ${issue.description}\nRecommendation: ${issue.recommendation}`
         : `Perform a comprehensive security, performance, and reliability refactor addressing all detected warnings and vulnerabilities.`;
 
-      const response = await fetch("/api/openrouter/chat", {
+      const response = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
-        },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -269,7 +266,7 @@ Return your response in clean Markdown with:
             }
           ]
         })
-      });
+      }, apiKey);
 
       if (response.ok) {
         const data = await response.json();
@@ -290,7 +287,8 @@ Return your response in clean Markdown with:
           onAddLog("edit", `AI Doctor generated fix for ${currentFile.path}`, currentFile.path);
         }
       } else {
-        setFixExplanation("Could not reach AI provider endpoint. Please check connection.");
+        const { message: errMsg } = await extractApiErrorMessage(response, "Could not reach AI provider endpoint.");
+        setFixExplanation(`⚠️ Auto-fix error: ${errMsg}`);
       }
     } catch (err: any) {
       setFixExplanation(`Auto-fix error: ${err?.message || "Operation failed"}`);

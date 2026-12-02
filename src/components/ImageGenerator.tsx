@@ -18,6 +18,7 @@ import {
   Info
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 export interface GeneratedImage {
   id: string;
@@ -89,6 +90,7 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const [gallery, setGallery] = useState<GeneratedImage[]>(() => {
     try {
@@ -121,26 +123,26 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
     setIsEnhancing(true);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: _parentLlmModel || "google/gemini-2.5-flash",
+            messages: [
+              {
+                role: "system",
+                content: "You are an expert AI image prompt engineer. Expand the user's idea into a highly descriptive, vivid, detailed single-paragraph image prompt optimized for Flux and Stable Diffusion. Do NOT include conversation or quotes, return ONLY the enhanced prompt string."
+              },
+              {
+                role: "user",
+                content: `Original idea: ${prompt}. Desired style: ${selectedStyle}`
+              }
+            ]
+          })
         },
-        body: JSON.stringify({
-          model: _parentLlmModel || "google/gemini-2.5-flash",
-          messages: [
-            {
-              role: "system",
-              content: "You are an expert AI image prompt engineer. Expand the user's idea into a highly descriptive, vivid, detailed single-paragraph image prompt optimized for Flux and Stable Diffusion. Do NOT include conversation or quotes, return ONLY the enhanced prompt string."
-            },
-            {
-              role: "user",
-              content: `Original idea: ${prompt}. Desired style: ${selectedStyle}`
-            }
-          ]
-        })
-      });
+        apiKey
+      );
 
       if (res.ok) {
         const data = await res.json();
@@ -149,9 +151,12 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
           setPrompt(expanded);
           if (onAddLog) onAddLog("image", `Prompt enhanced with AI: ${expanded.slice(0, 50)}...`);
         }
+      } else {
+        const { message } = await extractApiErrorMessage(res, "Prompt enhancement unavailable.");
+        setErrorMsg(message);
       }
     } catch (err: any) {
-      console.warn("Prompt enhancement failed:", err);
+      setErrorMsg(err?.message || "Prompt enhancement failed.");
     } finally {
       setIsEnhancing(false);
     }
@@ -174,21 +179,21 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
 
       let data: any = null;
       try {
-        const res = await fetch("/api/generate-image", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": apiKey ? `Bearer ${apiKey}` : ""
+        const res = await fetchWithAuth(
+          "/api/generate-image",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              prompt,
+              model: selectedModel,
+              style: selectedStyle,
+              aspect_ratio: selectedRatio,
+              width: targetRatio.width,
+              height: targetRatio.height
+            })
           },
-          body: JSON.stringify({
-            prompt,
-            model: selectedModel,
-            style: selectedStyle,
-            aspect_ratio: selectedRatio,
-            width: targetRatio.width,
-            height: targetRatio.height
-          })
-        });
+          apiKey
+        );
 
         if (res.ok) {
           data = await res.json();
@@ -333,10 +338,14 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
   };
 
   const handleClearGallery = () => {
-    if (confirm("Are you sure you want to clear your image generation history?")) {
-      setGallery([]);
-      localStorage.removeItem("openrouter_generated_images");
+    if (!confirmClear) {
+      setConfirmClear(true);
+      setTimeout(() => setConfirmClear(false), 3500);
+      return;
     }
+    setConfirmClear(false);
+    setGallery([]);
+    localStorage.removeItem("openrouter_generated_images");
   };
 
   return (
@@ -370,7 +379,7 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
             className="text-xs text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer font-medium"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Clear Gallery ({gallery.length})
+            {confirmClear ? "Confirm Clear All?" : `Clear Gallery (${gallery.length})`}
           </button>
         )}
       </div>

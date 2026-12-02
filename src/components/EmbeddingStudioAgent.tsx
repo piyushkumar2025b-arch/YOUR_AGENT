@@ -20,7 +20,7 @@ import {
   l2Normalize,
   rankBySimilarity
 } from "../utils/embeddingMath";
-import { getAuthHeaders } from "../utils/apiAuth";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface EmbeddingStudioAgentProps {
   theme: "light" | "dark";
@@ -118,15 +118,6 @@ export const EmbeddingStudioAgent: React.FC<EmbeddingStudioAgentProps> = ({
     const isGemini = currentModelInfo?.provider === "Google Gemini";
     const endpoint = isGemini ? "/api/gemini/embed" : "/api/openrouter/embeddings";
 
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...getAuthHeaders()
-    };
-
-    if (!isGemini && apiKey && apiKey.trim()) {
-      headers["Authorization"] = `Bearer ${apiKey.trim()}`;
-    }
-
     const payload = isGemini
       ? {
           texts: cleanTexts,
@@ -139,16 +130,21 @@ export const EmbeddingStudioAgent: React.FC<EmbeddingStudioAgentProps> = ({
           input: cleanTexts
         };
 
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload)
-    });
+    const res = await fetchWithAuth(
+      endpoint,
+      {
+        method: "POST",
+        body: JSON.stringify(payload)
+      },
+      !isGemini ? apiKey : undefined
+    );
+
+    if (!res.ok) {
+      const { message } = await extractApiErrorMessage(res, `Embedding request failed (${res.status})`);
+      throw new Error(message);
+    }
 
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || `Embedding request failed (${res.status})`);
-    }
     if (!Array.isArray(data.embeddings) || data.embeddings.length === 0) {
       throw new Error("Embedding service returned an empty vector payload.");
     }
@@ -285,10 +281,11 @@ export const EmbeddingStudioAgent: React.FC<EmbeddingStudioAgentProps> = ({
       <div className={`rounded-2xl border p-5 space-y-4 ${cardClass}`}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-1.5 min-w-0">
-            <label className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+            <label htmlFor="embedding-model-select" className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
               Embedding Model
             </label>
             <select
+              id="embedding-model-select"
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
               className={`w-full min-w-0 truncate rounded-xl border px-3 py-2 text-xs font-medium focus:outline-none cursor-pointer ${inputClass}`}
@@ -302,10 +299,11 @@ export const EmbeddingStudioAgent: React.FC<EmbeddingStudioAgentProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+            <label htmlFor="embedding-task-select" className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
               Task Type (Gemini)
             </label>
             <select
+              id="embedding-task-select"
               value={taskType}
               onChange={(e) => setTaskType(e.target.value)}
               disabled={currentModelInfo?.provider !== "Google Gemini"}
@@ -320,10 +318,11 @@ export const EmbeddingStudioAgent: React.FC<EmbeddingStudioAgentProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+            <label htmlFor="embedding-dim-select" className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
               Output Dimensions (Matryoshka)
             </label>
             <select
+              id="embedding-dim-select"
               value={outputDim}
               onChange={(e) => setOutputDim(Number(e.target.value))}
               disabled={currentModelInfo?.provider !== "Google Gemini"}
@@ -340,7 +339,7 @@ export const EmbeddingStudioAgent: React.FC<EmbeddingStudioAgentProps> = ({
         {currentModelInfo && (
           <div className={`rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${subCardClass}`}>
             <span>{currentModelInfo.description}</span>
-            <span className="font-mono text-[11px] text-indigo-400">
+            <span className={`font-mono text-[11px] ${isDark ? "text-indigo-400" : "text-indigo-600 font-semibold"}`}>
               Max {currentModelInfo.maxInputTokens.toLocaleString()} tokens • Native {currentModelInfo.dimensions}d{currentModelInfo.multimodal ? " • Multimodal" : ""}
             </span>
           </div>
@@ -512,7 +511,7 @@ export const EmbeddingStudioAgent: React.FC<EmbeddingStudioAgentProps> = ({
         <div className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono ${subCardClass}`}>
           <span>
             Cosine Similarity:{" "}
-            <strong className="text-emerald-400">
+            <strong className={isDark ? "text-emerald-400" : "text-emerald-700"}>
               {parsedVectorMath.similarity.toFixed(6)} ({(parsedVectorMath.similarity * 100).toFixed(2)}%)
             </strong>
           </span>

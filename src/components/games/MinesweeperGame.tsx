@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { RotateCcw, Trophy, Flag, Bomb, Sparkles, Brain, ShieldAlert } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../../utils/apiAuth";
 
 interface Cell {
   r: number;
@@ -173,9 +174,8 @@ export const MinesweeperGame: React.FC<MinesweeperProps> = ({ apiKey, selectedMo
   const getAiScanHint = async () => {
     setIsAiScanning(true);
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: apiKey ? `Bearer ${apiKey}` : "" },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -189,16 +189,16 @@ export const MinesweeperGame: React.FC<MinesweeperProps> = ({ apiKey, selectedMo
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        setAiAdvice(data.choices?.[0]?.message?.content || "Focus on corners and single-number edges to deduct guaranteed safe cells!");
-      } else {
-        setAiAdvice("Tip: If a 1 touches only 1 unopened square, that square is guaranteed to hold a mine!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI scanner unavailable");
+        throw new Error(errMsg);
       }
-    } catch {
-      setAiAdvice("Tip: Numbers tell you exactly how many mines exist in the surrounding 8 tiles.");
+      const data = await res.json();
+      setAiAdvice(data.choices?.[0]?.message?.content || "Focus on corners and single-number edges to deduct guaranteed safe cells!");
+    } catch (e: any) {
+      setAiAdvice(`⚠️ Scanner Error: ${e?.message || "Could not reach AI assistant."}`);
     } finally {
       setIsAiScanning(false);
     }

@@ -27,6 +27,7 @@ import {
   Flame,
   ArrowUpRight
 } from "lucide-react";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface CompetitiveCodingAgentProps {
   theme: "light" | "dark";
@@ -252,12 +253,8 @@ export const CompetitiveCodingAgent: React.FC<CompetitiveCodingAgentProps> = ({ 
     setSolutionOutput(null);
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel || "google/gemini-2.5-flash",
           messages: [
@@ -274,135 +271,30 @@ export const CompetitiveCodingAgent: React.FC<CompetitiveCodingAgentProps> = ({ 
           max_tokens: 65536,
           top_p: 0.95
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const json = await res.json();
-        const text = json.choices?.[0]?.message?.content || "";
-        
-        // Extract code block if present
-        const codeMatch = text.match(/```(?:\w+)?\n([\s\S]*?)```/);
-        const codeOnly = codeMatch ? codeMatch[1] : text;
-
-        setSolutionOutput({
-          explanation: text.replace(/```[\s\S]*?```/g, "").slice(0, 500) || "Optimal Competitive Programming Solution:",
-          complexity: "Time: O(N) | Space: O(N)",
-          code: codeOnly.trim()
-        });
-      } else {
-        throw new Error("API call failed");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI solver request failed");
+        throw new Error(errMsg);
       }
-    } catch {
-      // High performance fallback solution generator per language
-      const fallbackCodeMap: Record<string, string> = {
-        cpp: `#include <bits/stdc++.h>
-using namespace std;
 
-// Fast I/O for CP
-void solve() {
-    int n;
-    if (!(cin >> n)) return;
-    vector<long long> a(n);
-    for (int i = 0; i < n; i++) cin >> a[i];
-    
-    // O(N) Monotonic Queue / Hash Map approach
-    unordered_map<long long, int> mp;
-    long long maxVal = LLONG_MIN;
-    for (int i = 0; i < n; i++) {
-        mp[a[i]]++;
-        maxVal = max(maxVal, a[i]);
-    }
-    
-    cout << "Optimal Peak Value: " << maxVal << "\\n";
-}
+      const json = await res.json();
+      const text = json.choices?.[0]?.message?.content || "";
+      if (!text.trim()) throw new Error("Empty solution returned by AI provider.");
 
-int main() {
-    ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
-    int t = 1;
-    while (t--) solve();
-    return 0;
-}`,
-        python: `import sys
-
-def solve():
-    input_data = sys.stdin.read().split()
-    if not input_data:
-        return
-    n = int(input_data[0])
-    nums = [int(x) for x in input_data[1:n+1]]
-    
-    # Hash Map for O(N) linear time lookup
-    seen = {}
-    max_val = float('-inf')
-    for idx, num in enumerate(nums):
-        seen[num] = idx
-        if num > max_val:
-            max_val = num
-            
-    print("Optimal Peak Value:", max_val)
-
-if __name__ == "__main__":
-    solve()`,
-        java: `import java.io.*;
-import java.util.*;
-
-public class Solution {
-    public static void main(String[] args) throws IOException {
-        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-        String line = br.readLine();
-        if (line == null) return;
-        String[] parts = line.trim().split("\\s+");
-        int n = Integer.parseInt(parts[0]);
-        long maxVal = Long.MIN_VALUE;
-        for (int i = 1; i <= n; i++) {
-            long val = Long.parseLong(parts[i]);
-            maxVal = Math.max(maxVal, val);
-        }
-        System.out.println("Optimal Peak Value: " + maxVal);
-    }
-}`,
-        js: `function solve(nums, target) {
-    // Hash Map O(N) Lookup
-    const map = new Map();
-    for (let i = 0; i < nums.length; i++) {
-        const complement = target - nums[i];
-        if (map.has(complement)) {
-            return [map.get(complement), i];
-        }
-        map.set(nums[i], i);
-    }
-    return [];
-}`,
-        rust: `use std::io::{self, Read};
-use std::cmp::max;
-
-fn main() {
-    let mut buffer = String::new();
-    io::stdin().read_to_string(&mut buffer).unwrap();
-    let mut iter = buffer.split_whitespace();
-    if let Some(n_str) = iter.next() {
-        let n: usize = n_str.parse().unwrap_or(0);
-        let mut max_val = i64::MIN;
-        for _ in 0..n {
-            if let Some(val_str) = iter.next() {
-                let val: i64 = val_str.parse().unwrap_or(0);
-                max_val = max(max_val, val);
-            }
-        }
-        println!("Optimal Peak Value: {}", max_val);
-    }
-}`
-      };
+      const codeMatch = text.match(/```(?:\w+)?\n([\s\S]*?)```/);
+      const codeOnly = codeMatch ? codeMatch[1] : text;
 
       setSolutionOutput({
-        explanation: `### Optimal Algorithm Breakdown for ${selectedLang.toUpperCase()}
-
-1. **Algorithm Approach**: Uses a Hash Map / Monotonic Queue to achieve single-pass $O(N)$ linear time complexity.
-2. **Space Optimization**: Aux space $O(N)$ for state tracking, avoiding nested loop quadratic bounds.
-3. **Corner Cases Guarded**: Handles integer overflow, empty array inputs, and single-element bounds.`,
-        complexity: "Time: O(N) | Space: O(N)",
-        code: fallbackCodeMap[selectedLang] || fallbackCodeMap["cpp"]
+        explanation: text.replace(/```[\s\S]*?```/g, "").slice(0, 700) || "Optimal Competitive Programming Solution:",
+        complexity: "See explanation breakdown",
+        code: codeOnly.trim()
+      });
+    } catch (err: any) {
+      setSolutionOutput({
+        explanation: `⚠️ AI Solver Error: ${err?.message || "Failed to generate solution. Check your API key or model selection."}`,
+        complexity: "Error",
+        code: `// Generation failed: ${err?.message || "Unknown error"}`
       });
     } finally {
       setAiSolving(false);

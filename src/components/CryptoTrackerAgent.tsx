@@ -15,6 +15,7 @@ import {
   Coins
 } from "lucide-react";
 import { Spinner, ErrorCard, EmptyCard } from "./ApiStateCards";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface CryptoTrackerAgentProps {
   apiKey?: string;
@@ -142,12 +143,8 @@ export const CryptoTrackerAgent: React.FC<CryptoTrackerAgentProps> = ({
       const changeVal = (selectedToken.price_change_percentage_24h ?? 0).toFixed(2);
       const mcapStr = (selectedToken.market_cap ?? 0).toLocaleString();
 
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -161,19 +158,22 @@ export const CryptoTrackerAgent: React.FC<CryptoTrackerAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.choices?.[0]?.message?.content || "";
-        setAiCryptoAnalysis(text.trim());
-        if (onAddLog) onAddLog("success", "AI Crypto Market Sentiment generated!");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "Crypto sentiment analysis failed");
+        throw new Error(errMsg);
       }
+
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content?.trim() || "";
+      if (!text) throw new Error("Empty sentiment response returned");
+      setAiCryptoAnalysis(text);
+      if (onAddLog) onAddLog("success", "AI Crypto Market Sentiment generated!");
     } catch (e: any) {
       if (e?.name === "AbortError") return;
-      setAiCryptoAnalysis(`• **On-Chain Momentum**: Accumulation phase with positive net exchange outflows.
-• **Volume & Liquidity**: High institutional liquidity supporting key support floor at current levels.
-• **Macro Risk**: Low volatility index favors steady upward consolidation.`);
+      if (onAddLog) onAddLog("error", e?.message || "Crypto sentiment failed");
+      setAiCryptoAnalysis(`⚠️ Sentiment Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsAnalyzing(false);
     }

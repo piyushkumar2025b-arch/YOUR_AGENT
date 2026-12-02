@@ -284,11 +284,7 @@ export const StudyAgent: React.FC<StudyAgentProps> = ({
 
   const toggleVoiceInput = () => {
     if (!recognitionRef.current) {
-      try {
-        if (typeof window !== "undefined" && typeof window.alert === "function") {
-          window.alert("Speech recognition is not supported in this browser. Please try Chrome or Edge.");
-        }
-      } catch {}
+      onAddLog("error", "Speech recognition is not supported in this browser. Try Chrome or Edge.");
       return;
     }
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { fetchWithAuth } from "../utils/apiAuth";
 import {
   Activity,
   Play,
@@ -195,7 +196,8 @@ export default function LoadStressBenchmarkStudioAgent({
         signal.addEventListener("abort", onGlobalAbort, { once: true });
 
         try {
-          const res = await fetch(fetchUrl, {
+          const fetcher = fetchUrl.startsWith("/api/") ? fetchWithAuth : fetch;
+          const res = await fetcher(fetchUrl, {
             method: httpMethod,
             headers: headersObj,
             body: httpMethod !== "GET" ? requestBody : undefined,

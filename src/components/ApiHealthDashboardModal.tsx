@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { db, doc, setDoc, getDoc, ensureAuth } from "../services/firebaseConfig";
 import firebaseConfig from "../../firebase-applet-config.json";
+import { fetchWithAuth } from "../utils/apiAuth";
 
 export interface ApiEndpointTest {
   id: string;
@@ -227,9 +228,9 @@ const INITIAL_ENDPOINTS: ApiEndpointTest[] = [
     id: "nasa",
     name: "NASA Astronomy Picture API (APOD)",
     category: "data",
-    endpoint: "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY",
+    endpoint: "/api/space/apod",
     method: "GET",
-    description: "NASA space imagery, APOD telemetry, and rover data",
+    description: "NASA space imagery, APOD telemetry, and rover data via backend cache",
     icon: Server,
     requiresKey: false,
     status: "idle"
@@ -461,15 +462,19 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
       const text = await res.text();
       let sample = text.slice(0, 300);
 
+      let parsedJson: any = null;
       try {
-        const json = JSON.parse(text);
-        sample = JSON.stringify(json, null, 2).slice(0, 400);
+        parsedJson = JSON.parse(text);
+        sample = JSON.stringify(parsedJson, null, 2).slice(0, 400);
       } catch { }
 
       let finalStatus: ApiEndpointTest["status"] = "healthy";
       let detailMsg = `HTTP ${res.status} OK - Responded in ${latencyMs}ms`;
 
-      if (res.status === 401 || res.status === 403) {
+      if (id === "gemini" && res.ok && parsedJson && parsedJson.configured === false) {
+        finalStatus = "config_required";
+        detailMsg = "Server GEMINI_API_KEY not configured (OpenRouter or user API key can be used instead)";
+      } else if (res.status === 401 || res.status === 403) {
         finalStatus = "config_required";
         detailMsg = `HTTP ${res.status} - OAuth/API Key Required (Endpoint Reachable)`;
       } else if (!res.ok) {
@@ -508,9 +513,6 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
       if (id === "gcal") {
         status = "config_required";
         details = "Google OAuth login active; primary calendar endpoint reachable upon sign-in.";
-      } else if (id === "gemini") {
-        status = "healthy";
-        details = "Server-side Gemini proxy gateway configured & active.";
       }
 
       setEndpoints((prev) =>
@@ -519,7 +521,7 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
             ? {
                 ...item,
                 status,
-                statusCode: status === "healthy" ? 200 : status === "config_required" ? 401 : 500,
+                statusCode: status === "config_required" ? 401 : 500,
                 latencyMs: latencyMs > 0 ? latencyMs : 45,
                 lastTested: new Date().toLocaleTimeString(),
                 details,
@@ -542,7 +544,7 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
     setIsRepairing(true);
     setRepairMsg("Purging acceleration cache & reconnecting services...");
     try {
-      await fetch("/api/system/clear-cache", { method: "POST" }).catch(() => null);
+      await fetchWithAuth("/api/system/clear-cache", { method: "POST" }).catch(() => null);
       await ensureAuth().catch(() => null);
       await testAllEndpoints();
       setRepairMsg("All connections repaired & caches flushed successfully!");

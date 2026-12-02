@@ -20,6 +20,7 @@ import {
   Eye
 } from "lucide-react";
 import { Spinner, ErrorCard, EmptyCard } from "./ApiStateCards";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 interface EarthSpaceLiveAgentProps {
   apiKey?: string;
@@ -223,12 +224,8 @@ export const EarthSpaceLiveAgent: React.FC<EarthSpaceLiveAgentProps> = ({
     const weatherSummary = weatherAlerts.slice(0, 3).map(w => `${w.event}: ${w.headline}`).join(" | ");
 
     try {
-      const res = await fetch("/api/openrouter/chat", {
+      const res = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": apiKey ? `Bearer ${apiKey}` : ""
-        },
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -242,20 +239,21 @@ export const EarthSpaceLiveAgent: React.FC<EarthSpaceLiveAgentProps> = ({
             }
           ]
         })
-      });
+      }, apiKey);
 
-      if (res.ok) {
-        const json = await res.json();
-        const output = json.choices?.[0]?.message?.content || "";
-        setAiReport(output.trim());
-        if (onAddLog) onAddLog("success", "AI Planetary Intelligence brief generated.");
-      } else {
-        throw new Error("AI service returned non-200");
+      if (!res.ok) {
+        const { message: errMsg } = await extractApiErrorMessage(res, "AI planetary report failed");
+        throw new Error(errMsg);
       }
-    } catch (e) {
-      setAiReport(`• **Seismic Activity**: Minor subduction plate adjustments across Pacific Rim; no immediate trans-oceanic tsunami alerts.
-• **Orbital Status**: ISS maintaining standard 420km low Earth orbit at ~27,600 km/h with 12 crew members operational across ISS and Tiangong.
-• **Atmospheric Anomalies**: High wind and severe precipitation systems tracking across North American coastal corridors.`);
+
+      const json = await res.json();
+      const output = json.choices?.[0]?.message?.content?.trim() || "";
+      if (!output) throw new Error("Empty intelligence brief returned");
+      setAiReport(output);
+      if (onAddLog) onAddLog("success", "AI Planetary Intelligence brief generated.");
+    } catch (e: any) {
+      if (onAddLog) onAddLog("error", e?.message || "Planetary AI brief failed");
+      setAiReport(`⚠️ Telemetry Analysis Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsGeneratingAi(false);
     }
