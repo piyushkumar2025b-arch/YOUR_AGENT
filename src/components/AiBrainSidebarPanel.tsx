@@ -89,23 +89,24 @@ export const AiBrainSidebarPanel: React.FC<AiBrainSidebarPanelProps> = React.mem
 
   return (
     <aside
-      className={`border-r flex flex-col h-full min-h-0 overflow-hidden shrink-0 select-none ${
-        isDark ? "border-zinc-800 bg-[#141416] text-white" : "border-slate-200 bg-slate-50/50 text-slate-900"
+      className={`fixed top-12 bottom-0 left-0 z-40 shadow-2xl md:static md:top-auto md:bottom-auto md:z-auto md:shadow-none border-r flex flex-col md:h-full min-h-0 overflow-hidden shrink-0 select-none w-[85vw] sm:w-auto max-w-[85vw] md:max-w-[650px] ${
+        isDark ? "border-zinc-800 bg-[#141416] text-white" : "border-slate-200 bg-slate-50 text-slate-900"
       }`}
-      style={{ width: `${sidebarWidth}px`, minWidth: "240px", maxWidth: "650px" }}
+      style={{ width: `min(85vw, ${sidebarWidth}px)`, minWidth: "240px" }}
     >
       {/* COMPACT AI BRAIN CONTROLS HEADER */}
       <div className={`p-3 border-b shadow-xs space-y-2 shrink-0 transition-all duration-200 ${
         isDark ? "border-zinc-800 bg-[#121214]" : "border-slate-200/80 bg-white"
       }`}>
         {/* Main Controls Row */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 flex-1 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden">
             <Bot className="w-4 h-4 text-indigo-500 shrink-0" />
             <select
+              aria-label="Select AI Model"
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
-              className={`flex-1 border rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer truncate ${
+              className={`w-full min-w-0 border rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer truncate ${
                 isDark ? "bg-zinc-900 border-zinc-800 text-zinc-200" : "bg-slate-50 border-slate-200 text-slate-700"
               }`}
             >
@@ -119,7 +120,8 @@ export const AiBrainSidebarPanel: React.FC<AiBrainSidebarPanelProps> = React.mem
 
           <button
             onClick={() => setShowKey(!showKey)}
-            className={`p-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
+            aria-label="Configure Custom OpenRouter API Key"
+            className={`p-1.5 rounded-lg border text-xs transition-colors cursor-pointer shrink-0 ${
               showKey
                 ? "bg-indigo-600 text-white border-indigo-500"
                 : isDark
@@ -134,7 +136,8 @@ export const AiBrainSidebarPanel: React.FC<AiBrainSidebarPanelProps> = React.mem
           {onClose && (
             <button
               onClick={onClose}
-              className={`p-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
+              aria-label="Collapse AI Sidebar"
+              className={`p-1.5 rounded-lg border text-xs transition-colors cursor-pointer shrink-0 ${
                 isDark
                   ? "border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800"
                   : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
@@ -147,7 +150,7 @@ export const AiBrainSidebarPanel: React.FC<AiBrainSidebarPanelProps> = React.mem
         </div>
 
         {/* Quick Selectors for Favorite Models */}
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <button
             onClick={() => setSelectedModel("google/gemini-2.5-flash")}
             className={`text-[10px] px-2 py-0.5 rounded-md border transition-all cursor-pointer ${
@@ -182,9 +185,9 @@ export const AiBrainSidebarPanel: React.FC<AiBrainSidebarPanelProps> = React.mem
 
         {/* Optional Collapsible OpenRouter API Key Input */}
         {showKey && (
-          <div className="pt-2 border-t border-zinc-800/60 space-y-2">
+          <div className={`pt-2 border-t space-y-2 ${isDark ? "border-zinc-800/60" : "border-slate-200"}`}>
             <div className="flex items-center justify-between text-[10px]">
-              <span className="font-bold text-zinc-400 uppercase tracking-wider">Custom API Key</span>
+              <span className={`font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Custom API Key</span>
               <button
                 onClick={handleTestKeyConnection}
                 className="text-indigo-400 hover:text-indigo-300 font-bold cursor-pointer flex items-center gap-1"

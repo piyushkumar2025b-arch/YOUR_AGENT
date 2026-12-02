@@ -68,7 +68,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
   }, [buildFileTree, filteredFiles, filteredEmptyFolders]);
 
   return (
-    <div className={`w-[230px] border-r flex flex-col h-full shrink-0 ${
+    <div className={`hidden md:flex w-[225px] border-r flex-col h-full shrink-0 ${
       isDark ? "border-zinc-800 bg-[#18181b] text-zinc-200" : "border-slate-200 bg-white text-slate-800"
     }`}>
       {/* Explorer Header */}

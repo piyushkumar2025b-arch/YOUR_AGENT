@@ -83,7 +83,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
       // Prepare standard voice summary of workspace
       const tsFiles = files.filter((f) => f.path.endsWith(".ts") || f.path.endsWith(".tsx"));
       setVoiceSpeechScript(
-        `Workspace overview: This project contains ${files.length} active files, including ${tsFiles.length} TypeScript source modules. The architecture is powered by Google Gemini 2.5 reasoning and Firebase Cloud Firestore for real-time document synchronization. All systems and API bridges are fully operational.`
+        `Workspace overview: This project contains ${files.length} active files, including ${tsFiles.length} TypeScript source modules. The architecture is powered by Google Gemini 4 reasoning and Firebase Cloud Firestore for real-time document synchronization. All systems and API bridges are fully operational.`
       );
     }
   }, [isOpen, files]);
@@ -120,7 +120,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
   // 2. Google Docs Export Handler
   const handleExportDocs = () => {
     setIsExporting(true);
-    const docContent = `# Project Architecture & Technical Specification\n\nGenerated: ${new Date().toLocaleString()}\n\n## 1. System Summary\n- Total Workspace Files: ${files.length}\n- Primary Stack: React 18, TypeScript, Tailwind CSS, Express, Cloud Firestore\n- AI Reasoning Engine: Google Gemini 2.5 Flash / Pro\n\n## 2. File Manifest\n${files.map((f) => `- **${f.path}** (${(f.content || "").split("\n").length} lines)`).join("\n")}\n\n## 3. Active TODOs & Refactoring Items\n${extractedTodos.map((t) => `- [${t.type}] \`${t.filePath}:${t.line}\` - ${t.text}`).join("\n")}\n`;
+    const docContent = `# Project Architecture & Technical Specification\n\nGenerated: ${new Date().toLocaleString()}\n\n## 1. System Summary\n- Total Workspace Files: ${files.length}\n- Primary Stack: React 18, TypeScript, Tailwind CSS, Express, Cloud Firestore\n- AI Reasoning Engine: Google Gemini 4 Hydrogen / 3.1 Flash Lite\n\n## 2. File Manifest\n${files.map((f) => `- **${f.path}** (${(f.content || "").split("\n").length} lines)`).join("\n")}\n\n## 3. Active TODOs & Refactoring Items\n${extractedTodos.map((t) => `- [${t.type}] \`${t.filePath}:${t.line}\` - ${t.text}`).join("\n")}\n`;
 
     const res = downloadDocFallback(`Project_Architecture_Spec_${Date.now()}.md`, docContent);
     setExportNotice(res);
@@ -189,7 +189,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
       }
 
       setGeneratedCode(data.code || "// No code returned");
-      setVisionModelUsed(data.modelUsed || "Gemini 2.5 Flash");
+      setVisionModelUsed(data.modelUsed || "Gemini 4 Hydrogen");
     } catch (err: any) {
       setGeneratedCode(`// Generation notice: ${err?.message}\n// Please verify your GEMINI_API_KEY.`);
     } finally {

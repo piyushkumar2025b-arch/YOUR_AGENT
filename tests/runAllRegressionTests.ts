@@ -828,6 +828,29 @@ async function runTests() {
     assert(false, "Crypto live vs fallback indicators test", err.message);
   }
 
+  // 8.6 Embedding Models Catalog & Gemini Embed Validation
+  try {
+    const embedCatalogRes = await fetchApi("/api/embeddings/models");
+    assert(embedCatalogRes.status === 200, "GET /api/embeddings/models returns 200", `status: ${embedCatalogRes.status}`);
+    assert(Array.isArray(embedCatalogRes.data.models) && embedCatalogRes.data.models.some((m: any) => m.id === "gemini-embedding-2"), "Embedding catalog includes gemini-embedding-2");
+
+    const emptyEmbedRes = await fetchApi("/api/gemini/embed", {
+      method: "POST",
+      headers: authHeaders,
+      body: { text: "   " }
+    });
+    assert(emptyEmbedRes.status === 400, "POST /api/gemini/embed rejects empty text with 400", `status: ${emptyEmbedRes.status}`);
+
+    const tooManyRes = await fetchApi("/api/gemini/embed", {
+      method: "POST",
+      headers: authHeaders,
+      body: { texts: Array.from({ length: 40 }, (_, i) => `item-${i}`) }
+    });
+    assert(tooManyRes.status === 400, "POST /api/gemini/embed rejects batch > 32 items with 400", `status: ${tooManyRes.status}`);
+  } catch (err: any) {
+    assert(false, "Embedding models and validation tests", err.message);
+  }
+
   // -------------------------------------------------------------
   // Summary of Results
   // -------------------------------------------------------------

@@ -71,13 +71,24 @@ const INITIAL_ENDPOINTS: ApiEndpointTest[] = [
   },
   {
     id: "gemini",
-    name: "Google Gemini 2.5 Server API",
+    name: "Google Gemini 4 Server API",
     category: "ai",
     endpoint: "/api/gemini/health",
     method: "GET",
-    description: "Server-side Gemini 2.5 Flash & Pro reasoning endpoint",
+    description: "Server-side @google/genai SDK (Gemini 4 Hydrogen, Gemini 3.1 Flash Lite & Embedding 2)",
     icon: Zap,
     requiresKey: true,
+    status: "idle"
+  },
+  {
+    id: "embeddings",
+    name: "Embedding Models Catalog API",
+    category: "ai",
+    endpoint: "/api/embeddings/models",
+    method: "GET",
+    description: "Active semantic embedding catalog (gemini-embedding-2, OpenAI, Qwen, BGE-M3)",
+    icon: Database,
+    requiresKey: false,
     status: "idle"
   },
   {

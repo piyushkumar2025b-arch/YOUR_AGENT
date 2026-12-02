@@ -80,6 +80,7 @@ const GitBranchGraphStudioAgent = safeLazy(() => import("./GitBranchGraphStudioA
 const JsonSchemaValidatorStudioAgent = safeLazy(() => import("./JsonSchemaValidatorStudioAgent"), "JsonSchemaValidatorStudioAgent");
 const LoadStressBenchmarkStudioAgent = safeLazy(() => import("./LoadStressBenchmarkStudioAgent"), "LoadStressBenchmarkStudioAgent");
 const SeoMetaOpenGraphStudioAgent = safeLazy(() => import("./SeoMetaOpenGraphStudioAgent"), "SeoMetaOpenGraphStudioAgent");
+const EmbeddingStudioAgent = safeLazy(() => import("./EmbeddingStudioAgent"), "EmbeddingStudioAgent");
 
 interface AppTabViewsRouterProps {
   activeTab: string;
@@ -1460,6 +1461,21 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
                 return [...prev, { path, content, language: ext, isFolder: false, isUserCreated: true }];
               });
               addAgentAction("create", `Created or updated ${path} in workspace`);
+            }}
+            onAddLog={(type, msg) => addAgentAction(type as any, msg)}
+          />
+        </div>
+      )}
+      {/* VIEW: EMBEDDINGS & SEMANTIC VECTOR STUDIO */}
+      {activeTab === "embedding-studio" && (
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <EmbeddingStudioAgent
+            theme={safeTheme}
+            files={files}
+            apiKey={apiKey}
+            onSelectFile={(path) => {
+              setSelectedFilePath(path);
+              setActiveTab("editor");
             }}
             onAddLog={(type, msg) => addAgentAction(type as any, msg)}
           />

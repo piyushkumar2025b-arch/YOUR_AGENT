@@ -60,8 +60,17 @@ try {
 
 export const db: Firestore = (firestoreInstance || (getApps().length > 0 ? getFirestore(app) : null)) as Firestore;
 
+export const isFirebaseConfigured = Boolean(
+  activeFirebaseConfig.apiKey &&
+  !activeFirebaseConfig.apiKey.includes("Placeholder") &&
+  !activeFirebaseConfig.apiKey.includes("YOUR_") &&
+  activeFirebaseConfig.projectId &&
+  !activeFirebaseConfig.projectId.includes("Placeholder")
+);
+
 // Connection validator per SKILL.md critical constraint (BUG-P2-016)
 export async function validateFirestoreConnection(): Promise<boolean> {
+  if (!isFirebaseConfigured || !db) return false;
   try {
     await getDocFromServer(doc(db, "test", "connection"));
     return true;
@@ -75,8 +84,8 @@ export async function validateFirestoreConnection(): Promise<boolean> {
   }
 }
 
-// Call validation non-blockingly on boot
-if (typeof window !== "undefined") {
+// Call validation non-blockingly on boot only when real Firebase credentials exist
+if (typeof window !== "undefined" && isFirebaseConfigured) {
   validateFirestoreConnection().catch(() => {});
 }
 
@@ -85,27 +94,41 @@ export const auth = getAuth(app);
 
 let anonymousAttempted = false;
 let anonymousSupported = true;
+let pendingAuthPromise: Promise<User | null> | null = null;
 
 // Authenticate gracefully so Firestore rules can verify session if enabled
 export async function ensureAuth(): Promise<User | null> {
+  if (!isFirebaseConfigured) return null;
   if (auth.currentUser) return auth.currentUser;
   if (anonymousAttempted && !anonymousSupported) return null;
+  if (pendingAuthPromise) return pendingAuthPromise;
 
-  try {
-    anonymousAttempted = true;
-    const cred = await signInAnonymously(auth);
-    anonymousSupported = true;
-    return cred.user;
-  } catch (err: any) {
-    if (err?.code === "auth/admin-restricted-operation" || err?.code === "auth/operation-not-allowed") {
-      anonymousSupported = false;
+  pendingAuthPromise = (async () => {
+    try {
+      anonymousAttempted = true;
+      const cred = await signInAnonymously(auth);
+      anonymousSupported = true;
+      return cred.user;
+    } catch (err: any) {
+      if (
+        err?.code === "auth/admin-restricted-operation" ||
+        err?.code === "auth/operation-not-allowed" ||
+        err?.code === "auth/api-key-not-valid" ||
+        err?.code === "auth/invalid-api-key"
+      ) {
+        anonymousSupported = false;
+      }
+      // Allow retry on temporary network drop
+      if (err?.code === "auth/network-request-failed") {
+        anonymousAttempted = false;
+      }
+      return null;
+    } finally {
+      pendingAuthPromise = null;
     }
-    // Allow retry on temporary network drop
-    if (err?.code === "auth/network-request-failed") {
-      anonymousAttempted = false;
-    }
-    return null;
-  }
+  })();
+
+  return pendingAuthPromise;
 }
 
 export { collection, doc, setDoc, getDoc, getDocs, onSnapshot, query, where, orderBy, limit, serverTimestamp, getDocFromServer };

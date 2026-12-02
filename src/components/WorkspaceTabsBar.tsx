@@ -69,7 +69,8 @@ import {
   GitBranch,
   FileJson,
   Radio,
-  GitFork
+  GitFork,
+  Layers
 } from "lucide-react";
 
 export type ToolCategory = "core" | "music" | "ai" | "web" | "dev" | "media" | "new";
@@ -118,6 +119,7 @@ export const REAL_WORKSPACE_TABS: TabItem[] = [
   { id: "nasa-agent", label: "NASA Space API", icon: Rocket, category: "web", description: "Astronomy picture of the day, Mars rover & deep space exploration" },
 
   // AI & Reasoning
+  { id: "embedding-studio", label: "Embeddings Studio", icon: Layers, category: "ai", description: "Gemini Embedding 2 & OpenRouter semantic vector generation, similarity & workspace search", badge: "New", badgeColor: "bg-indigo-500/20 text-indigo-300" },
   { id: "chat", label: "Just Chat AI", icon: Brain, category: "ai", description: "Distraction-free conversational reasoning & brainstorming workspace" },
   { id: "deep-research", label: "Deep Research", icon: Bot, category: "ai", description: "Multi-source research agent with citations & factual analysis" },
   { id: "study", label: "Study Agent", icon: GraduationCap, category: "ai", description: "Interactive study planner, flashcards generator & syllabus tutor" },
@@ -339,7 +341,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
           {/* Horizontally Scrollable Real Feature Tabs Row */}
           <div
             ref={scrollContainerRef}
-            className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto scrollbar-none py-1 scroll-smooth"
+            className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto scrollbar-none py-1 pr-2 scroll-smooth"
           >
             {displayedBarTabs.map((tab) => {
               const Icon = tab.icon;
@@ -400,7 +402,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
           {/* Scroll Right Button */}
           <button
             onClick={() => handleScroll("right")}
-            className={`p-1 ml-1 rounded-md border shrink-0 transition-colors cursor-pointer z-10 ${
+            className={`p-1 ml-1.5 rounded-md border shrink-0 transition-colors cursor-pointer z-10 ${
               isDark ? "border-zinc-800 bg-zinc-900/90 text-zinc-400 hover:text-white" : "border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900"
             }`}
             title="Scroll Real Features Right"

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from "react";
 import { 
   Sparkles, 
   Download, 
@@ -157,11 +157,19 @@ export default function App() {
   const [selectedFilePath, setSelectedFilePath] = useState<string>("index.html");
   const activeFile = files.find(f => f.path === selectedFilePath);
   const activeBadge = activeFile ? getFileBadgeAndIcon(activeFile.path) : null;
-  const [activeTab, setActiveTab] = useState<"editor" | "preview" | "actions" | "gmail" | "music" | "music-studio" | "piano" | "drums" | "youtube" | "calculator" | "chat" | "photos" | "map" | "story" | "dictionary" | "gaming" | "settings" | "agents" | "skills" | "github" | "search" | "supabase" | "firebase" | "study" | "cp" | "share" | "trending-repos" | "weather" | "live-quiz" | "media-downloader" | "doc-previewer" | "photo-editor" | "jokes" | "api-hub" | "deep-research" | "code-analyzer" | "image-studio" | "voice-synth" | "translator" | "content-creator" | "currency-agent" | "qrcode-agent" | "wiki-agent" | "nasa-agent" | "ipgeo-agent" | "crypto-agent" | "mockdata-agent" | "animal-agent" | "opentrivia-agent" | "countries-agent" | "universities-agent" | "advice-agent" | "picsum-agent" | "books-agent" | "airquality-agent" | "calendar-agent" | "english-agent" | "news-agent">("editor");
+  const [activeTab, setActiveTab] = useState<"editor" | "preview" | "actions" | "gmail" | "music" | "music-studio" | "piano" | "drums" | "youtube" | "calculator" | "chat" | "photos" | "map" | "story" | "dictionary" | "gaming" | "settings" | "agents" | "skills" | "github" | "search" | "supabase" | "firebase" | "study" | "cp" | "share" | "trending-repos" | "weather" | "live-quiz" | "media-downloader" | "doc-previewer" | "photo-editor" | "jokes" | "api-hub" | "deep-research" | "code-analyzer" | "image-studio" | "voice-synth" | "translator" | "content-creator" | "currency-agent" | "qrcode-agent" | "wiki-agent" | "nasa-agent" | "ipgeo-agent" | "crypto-agent" | "mockdata-agent" | "animal-agent" | "opentrivia-agent" | "countries-agent" | "universities-agent" | "advice-agent" | "picsum-agent" | "books-agent" | "airquality-agent" | "calendar-agent" | "english-agent" | "news-agent" | "embedding-studio">("editor");
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const cached = localStorage.getItem("vibecoder_theme");
     return cached === "light" ? "light" : "dark";
   });
+
+  useEffect(() => {
+    localStorage.setItem("vibecoder_theme", theme);
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    }
+  }, [theme]);
+
   const [isApiDashboardOpen, setIsApiDashboardOpen] = useState<boolean>(false);
   const [showGoogleServicesModal, setShowGoogleServicesModal] = useState<boolean>(false);
   const [isThemeSelectorOpen, setIsThemeSelectorOpen] = useState<boolean>(false);
@@ -176,12 +184,29 @@ export default function App() {
   // Resizable split screens & Adjustable Layout Sliders
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => {
     const cached = localStorage.getItem("app_sidebar_open");
-    return cached !== null ? cached === "true" : true;
+    if (cached !== null) return cached === "true";
+    return typeof window !== "undefined" ? window.innerWidth >= 768 : true;
   });
 
   useEffect(() => {
     localStorage.setItem("app_sidebar_open", String(isSidebarOpen));
   }, [isSidebarOpen]);
+
+  // Auto-collapse sidebar when crossing below mobile md breakpoint so workspace stays full-width
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const handleMq = (e: MediaQueryListEvent | MediaQueryList) => {
+      if (e.matches) {
+        setIsSidebarOpen(false);
+      }
+    };
+    if (mq.matches) {
+      setIsSidebarOpen(false);
+    }
+    mq.addEventListener("change", handleMq);
+    return () => mq.removeEventListener("change", handleMq);
+  }, []);
 
   // Global keyboard shortcut: Ctrl+B / Cmd+B toggles sidebar
   useEffect(() => {
@@ -1044,20 +1069,26 @@ export default function App() {
       }
     };
 
+    const isDarkTheme = theme !== "light";
+
     return (
       <div key={node.path} className="select-none">
         <div 
           style={{ paddingLeft: `${depth * 8 + 8}px` }}
-          className={`group py-1.5 pr-2 flex items-center justify-between cursor-pointer transition-all border-l-2 rounded-r-md ${
+          className={`group py-1.5 pr-2 flex items-center justify-between cursor-pointer transition-colors border-l-2 rounded-r-md ${
             isSelected 
-              ? "bg-indigo-50/80 text-indigo-700 border-indigo-500 font-medium neon-border-selected" 
-              : "border-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 hover:border-indigo-300 glow-indigo-hover"
+              ? (isDarkTheme
+                  ? "bg-indigo-500/15 text-indigo-300 border-indigo-400 font-medium"
+                  : "bg-indigo-50/90 text-indigo-700 border-indigo-500 font-medium")
+              : (isDarkTheme
+                  ? "border-transparent text-zinc-300 hover:bg-zinc-800/80 hover:text-white hover:border-indigo-400/60"
+                  : "border-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 hover:border-indigo-300")
           }`}
           onClick={handleNodeClick}
         >
-          <div className="flex items-center gap-1.5 truncate pr-1">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-1">
             {isFolder ? (
-              <button onClick={handleToggle} className="p-0.5 rounded hover:bg-slate-200/60 text-slate-400 cursor-pointer">
+              <button onClick={handleToggle} className={`p-0.5 rounded cursor-pointer shrink-0 ${isDarkTheme ? "hover:bg-zinc-700 text-zinc-400" : "hover:bg-slate-200/60 text-slate-400"}`}>
                 {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
               </button>
             ) : (
@@ -1066,12 +1097,12 @@ export default function App() {
             
             {isFolder ? (
               isExpanded ? (
-                <FolderOpen className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                <FolderOpen className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
               ) : (
                 <Folder className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
               )
             ) : (
-              <FileCode className={`w-3.5 h-3.5 shrink-0 ${badgeInfo?.iconColor || (isSelected ? "text-indigo-500" : "text-slate-400")}`} />
+              <FileCode className={`w-3.5 h-3.5 shrink-0 ${badgeInfo?.iconColor || (isSelected ? "text-indigo-400" : "text-slate-400")}`} />
             )}
 
             <span className="text-xs font-mono truncate">{node.name}</span>
@@ -1083,13 +1114,13 @@ export default function App() {
             )}
 
             {!isFolder && files.find(f => f.path === node.path)?.isUserCreated && (
-              <span className="ml-0.5 px-1 py-0.2 text-[8px] font-bold rounded bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 uppercase shrink-0 select-none">
+              <span className="ml-0.5 px-1 py-0.2 text-[8px] font-bold rounded bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 uppercase shrink-0 select-none">
                 Mine
               </span>
             )}
           </div>
 
-          <div className="flex gap-0.5 items-center opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          <div className="hidden group-hover:flex gap-0.5 items-center shrink-0">
             {isFolder ? (
               <>
                 <button
@@ -1841,6 +1872,7 @@ export default function App() {
       handleNextTrackRef.current();
     };
     const handleError = (e: Event) => {
+      if (!audio.src) return;
       consecutiveAudioErrors.current += 1;
       if (consecutiveAudioErrors.current >= 3) {
         console.warn("3 consecutive audio errors — stopping auto-advance to prevent infinite loop.");
@@ -1880,18 +1912,18 @@ export default function App() {
     }
   }, [musicVolume, isMusicMuted]);
 
-  // Track synchronization and state recovery
+  // Track synchronization and state recovery (only load audio src when actively playing)
   useEffect(() => {
     if (currentTrackIndex !== null && musicTracks[currentTrackIndex] && audioRef.current) {
       const track = musicTracks[currentTrackIndex];
       const audio = audioRef.current;
-      if (!audio.src || !audio.src.includes(track.audioUrl)) {
-        audio.src = track.audioUrl;
-      }
       audio.volume = isMusicMuted ? 0 : musicVolume;
       if (isMusicPlaying) {
+        if (!audio.src || !audio.src.includes(track.audioUrl)) {
+          audio.src = track.audioUrl;
+        }
         audio.play().catch(e => console.log("Audio play deferred:", e));
-      } else {
+      } else if (audio.src) {
         audio.pause();
       }
     }
@@ -3464,7 +3496,13 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
     }
 
     return (
-      <>
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-[#060709] text-zinc-300 font-mono text-xs">
+            Loading Studio Landing...
+          </div>
+        }
+      >
         <LandingPage
           apiKey={apiKey}
           onSaveApiKey={(key) => {
@@ -3487,7 +3525,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
             onClose={() => setIsSecurityShieldOpen(false)}
           />
         )}
-      </>
+      </Suspense>
     );
   }
 
@@ -3615,6 +3653,11 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
         {/* LEFT SIDEBAR - CONNECTOR & AGENT CHAT */}
         {isSidebarOpen && (
           <>
+            <div
+              className="fixed inset-0 top-12 bg-black/50 z-30 md:hidden"
+              onClick={() => setIsSidebarOpen(false)}
+              aria-hidden="true"
+            />
             <AiBrainSidebarPanel
               onClose={() => setIsSidebarOpen(false)}
               theme={theme}
@@ -3649,19 +3692,21 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
             />
 
             {/* VERTICAL DRAG HANDLE BETWEEN SIDEBAR & MAIN */}
-            <VerticalResizeSliderHandle
-              currentWidth={sidebarWidth}
-              onWidthChange={setSidebarWidth}
-              minWidth={240}
-              maxWidth={650}
-              label="Chat Sidebar Width"
-              theme={theme}
-            />
+            <div className="hidden md:flex shrink-0">
+              <VerticalResizeSliderHandle
+                currentWidth={sidebarWidth}
+                onWidthChange={setSidebarWidth}
+                minWidth={240}
+                maxWidth={650}
+                label="Chat Sidebar Width"
+                theme={theme}
+              />
+            </div>
           </>
         )}
 
         {/* RIGHT AREA - IDE WORKSPACE */}
-        <main className="flex-1 flex flex-col h-full bg-slate-50/30 overflow-hidden min-w-0">
+        <main className={`flex-1 flex flex-col h-full overflow-hidden min-w-0 ${theme === "dark" ? "bg-[#0e0e11]" : "bg-slate-50/30"}`}>
           
           {/* WORKSPACE MODE TAB SELECTOR */}
           <WorkspaceTabsBar

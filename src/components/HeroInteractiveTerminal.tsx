@@ -28,10 +28,12 @@ export const HeroInteractiveTerminal: React.FC<{
     }
   ]);
   const [isExecuting, setIsExecuting] = useState<boolean>(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const logBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (logs.length > 2 && logBoxRef.current) {
+      logBoxRef.current.scrollTop = logBoxRef.current.scrollHeight;
+    }
   }, [logs]);
 
   const handleRunCommand = (cmdToRun?: string) => {
@@ -148,7 +150,7 @@ export const HeroInteractiveTerminal: React.FC<{
       </div>
 
       {/* Terminal Output Area */}
-      <div className="p-4 h-64 overflow-y-auto space-y-2 text-zinc-300 custom-scrollbar">
+      <div ref={logBoxRef} className="p-4 h-64 overflow-y-auto space-y-2 text-zinc-300 custom-scrollbar">
         {logs.map((log) => (
           <div key={log.id} className="leading-relaxed">
             <span className="text-zinc-600 mr-2 text-[10px]">{log.timestamp}</span>
@@ -172,7 +174,6 @@ export const HeroInteractiveTerminal: React.FC<{
             <span>Processing command...</span>
           </div>
         )}
-        <div ref={bottomRef} />
       </div>
 
       {/* Quick Command Buttons */}

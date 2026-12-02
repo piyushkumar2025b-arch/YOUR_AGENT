@@ -271,13 +271,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div 
-      className="min-h-screen flex flex-col relative overflow-x-hidden transition-colors duration-300 bg-[#060709] text-zinc-100 font-sans"
+      className="min-h-screen flex flex-col relative overflow-x-clip transition-colors duration-300 bg-[#060709] text-zinc-100 font-sans"
     >
       {/* TOP SCROLL PROGRESS BAR (Isolated GPU-accelerated) */}
       <TopScrollProgressBar />
 
-      {/* PHYSICS INTERACTIVE DOT GRID CANVAS (Cursor deflection theme) */}
-      <DotInteractiveCanvas theme="dark" className="opacity-75" />
+      {/* PHYSICS INTERACTIVE DOT GRID CANVAS (Viewport-bound so canvas stays crisp & lightweight) */}
+      <DotInteractiveCanvas theme="dark" className="!fixed opacity-75" />
 
       {/* AMBIENT GLOW ORBS (Pure CSS Radial Gradients - zero blur re-compositing lag) */}
       <div 

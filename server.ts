@@ -40,6 +40,18 @@ import {
   getMockStore
 } from "./src/services/mockServerStoreService.ts";
 import { withSharedStorageLock } from "./src/services/sharedStorageLockService.ts";
+import {
+  generateGeminiChat,
+  streamGeminiChat,
+  generateGeminiVision,
+  generateGeminiEmbeddings,
+  isGeminiConfigured
+} from "./src/services/geminiServerService.ts";
+import {
+  EMBEDDING_MODELS_CATALOG,
+  GEMINI_ACTIVE_TEXT_MODELS,
+  GEMINI_EMBEDDING_MODEL
+} from "./src/utils/embeddingMath.ts";
 
 const app = express();
 app.disable("x-powered-by");
@@ -422,7 +434,7 @@ app.use((req, res, next) => {
   // BUG-027: Rely on modern CSP frame-ancestors for framing policy to prevent legacy SAMEORIGIN conflicts
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https:; style-src 'self' 'unsafe-inline' https:; connect-src 'self' https: wss: ws: blob:; img-src 'self' data: blob: https:; font-src 'self' data: https:; frame-src 'self' blob: data: https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://*.google.com https://*.googleusercontent.com https://*.run.app;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https:; style-src 'self' 'unsafe-inline' https:; connect-src 'self' https: wss: ws: blob:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob:; font-src 'self' data: https:; frame-src 'self' blob: data: https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://*.google.com https://*.googleusercontent.com https://*.run.app;"
   );
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self)");
@@ -1551,9 +1563,9 @@ function computeTokenSaverKey(prefix: string, messages: any[], temperature: numb
   return `${prefix}:${(temperature ?? 0).toFixed(2)}:${maxTokens}:${hashedSummary}`;
 }
 
-// Helper for Gemini direct API calls with multi-model fallback and zero-token-waste caching
+// Helper for Gemini direct API calls via @google/genai SDK with zero-token-waste caching
 async function callGeminiDirect(messages: any[], temperature: number = 0.4, maxTokens: number = 4096) {
-  if (!process.env.GEMINI_API_KEY) {
+  if (!isGeminiConfigured()) {
     throw new Error("GEMINI_API_KEY is not set.");
   }
 
@@ -1562,7 +1574,7 @@ async function callGeminiDirect(messages: any[], temperature: number = 0.4, maxT
   // Zero-Token-Waste Check: Return cached response if identical prompt was processed recently
   const cacheKey = computeTokenSaverKey("gemini", messages, temperature, maxTokens);
   const cached = tokenSaverCache.get(cacheKey);
-  if (cached && (Date.now() - cached.timestamp) < 600000) { // 10 minutes TTL
+  if (cached && (Date.now() - cached.timestamp) < 600000) {
     totalSystemCacheHits++;
     totalSystemTokensSaved += cached.tokensSaved;
     return {
@@ -1571,198 +1583,27 @@ async function callGeminiDirect(messages: any[], temperature: number = 0.4, maxT
     };
   }
 
-  const systemMessage = messages.find((m: any) => m.role === "system");
-  const chatMessages = messages.filter((m: any) => m.role !== "system");
+  const { replyText, modelUsed, tokensSaved } = await generateGeminiChat(messages, maxTokens);
+  totalSystemTokensSaved += tokensSaved;
 
-  // Keep system message + recent high-signal chat history (last 8 turns) to maximize efficiency and eliminate token waste
-  const recentChatMessages = chatMessages.slice(-8);
+  tokenCacheSet(cacheKey, {
+    replyText,
+    modelUsed,
+    timestamp: Date.now(),
+    tokensSaved: Math.max(500, Math.round(replyText.length / 4))
+  });
 
-  // Sanitize contents for Gemini API: condense older turns, collapse whitespace, eliminate redundancy
-  const formattedContents: any[] = [];
-  let totalCharsBefore = 0;
-  let totalCharsAfter = 0;
-
-  for (let i = 0; i < recentChatMessages.length; i++) {
-    const msg = recentChatMessages[i];
-    const isLatestTurn = (i >= recentChatMessages.length - 2);
-    const role = msg.role === "assistant" || msg.role === "model" ? "model" : "user";
-    let textContent = typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content);
-    if (!textContent || !textContent.trim()) continue;
-
-    totalCharsBefore += textContent.length;
-
-    // Collapse consecutive newlines and excessive whitespace
-    textContent = textContent.replace(/\n{3,}/g, "\n\n").replace(/[ \t]{4,}/g, "  ").trim();
-
-    // Distill older turns to core intent; preserve latest prompt in full
-    if (!isLatestTurn && textContent.length > 1200) {
-      textContent = textContent.slice(0, 700) + "\n\n[...context condensed to preserve token quota...]\n\n" + textContent.slice(-400);
-    } else if (textContent.length > 12000) {
-      textContent = textContent.slice(0, 12000) + "\n\n[...context truncated to preserve token efficiency...]";
-    }
-
-    totalCharsAfter += textContent.length;
-
-    if (formattedContents.length > 0 && formattedContents[formattedContents.length - 1].role === role) {
-      formattedContents[formattedContents.length - 1].parts[0].text += `\n\n${textContent}`;
-    } else {
-      formattedContents.push({
-        role,
-        parts: [{ text: textContent }]
-      });
-    }
-  }
-
-  if (formattedContents.length === 0) {
-    formattedContents.push({
-      role: "user",
-      parts: [{ text: "Hello" }]
-    });
-  }
-
-  const tokensSavedThisCall = Math.max(0, Math.round((totalCharsBefore - totalCharsAfter) / 4));
-  totalSystemTokensSaved += tokensSavedThisCall;
-
-  // Adaptive Output Token Sizing: Don't burn tokens with excessive caps
-  const requestedMaxTokens = maxTokens && maxTokens > 0 ? Math.min(maxTokens, 4096) : 2560;
-
-  const requestBody: any = {
-    contents: formattedContents,
-    generationConfig: {
-      temperature: temperature ?? 0.3,
-      maxOutputTokens: requestedMaxTokens,
-      topP: 0.95
-    },
-  };
-
-  const highQualityDirectives = "CRITICAL QUALITY DIRECTIVES:\n- High-Density & Precision: Provide clean, production-grade solutions without unnecessary conversational filler.\n- Complete Implementation: Never truncate or leave code placeholders like '// ... rest of code'. Include all imports and types.\n- Token Efficiency: Output concise, high-value code.";
-
-  if (systemMessage) {
-    const sysText = typeof systemMessage.content === "string" ? systemMessage.content : JSON.stringify(systemMessage.content);
-    if (sysText) {
-      requestBody.systemInstruction = {
-        parts: [{ text: `${sysText.replace(/\n{3,}/g, "\n\n")}\n\n${highQualityDirectives}` }]
-      };
-    }
-  } else {
-    requestBody.systemInstruction = {
-      parts: [{ text: highQualityDirectives }]
-    };
-  }
-
-  // Model candidate list (prioritize modern high-speed models available in Gemini REST API)
-  const candidates = [
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash"
-  ];
-
-  for (const candidate of candidates) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${candidate}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(requestBody),
-          signal: AbortSignal.timeout(25000)
-        }
-      );
-
-      if (response.ok) {
-        const geminiData = await response.json();
-        const replyText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (replyText) {
-          const result = { replyText, modelUsed: `Gemini Direct (${candidate})` };
-          // Cache successful response to guarantee zero token waste on repeated queries
-          tokenCacheSet(cacheKey, {
-            replyText,
-            modelUsed: result.modelUsed,
-            timestamp: Date.now(),
-            tokensSaved: Math.max(500, Math.round(replyText.length / 4))
-          });
-          return result;
-        }
-      } else {
-        console.log(`[Gemini API] Candidate ${candidate} returned status ${response.status}. Switching next candidate...`);
-      }
-    } catch (err: any) {
-      console.log(`[Gemini API] Candidate ${candidate} attempt skipped:`, err.message || "Timeout");
-    }
-  }
-
-  throw new Error("Gemini direct API candidates exhausted or rate limited.");
+  return { replyText, modelUsed };
 }
 
 async function streamGeminiDirect(
   messages: any[],
   res: any,
   req: any,
-  temperature: number = 0.4,
+  _temperature: number = 0.4,
   maxTokens: number = 4096
 ): Promise<boolean> {
-  if (!process.env.GEMINI_API_KEY) return false;
-
-  const systemMessage = messages.find((m: any) => m.role === "system");
-  const chatMessages = messages.filter((m: any) => m.role !== "system");
-  const recentChatMessages = chatMessages.slice(-8);
-  const formattedContents: any[] = [];
-
-  for (let i = 0; i < recentChatMessages.length; i++) {
-    const msg = recentChatMessages[i];
-    const isLatestTurn = (i >= recentChatMessages.length - 2);
-    const role = msg.role === "assistant" || msg.role === "model" ? "model" : "user";
-    let textContent = typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content);
-    if (!textContent || !textContent.trim()) continue;
-    textContent = textContent.replace(/\n{3,}/g, "\n\n").replace(/[ \t]{4,}/g, "  ").trim();
-    if (!isLatestTurn && textContent.length > 1200) {
-      textContent = textContent.slice(0, 700) + "\n\n[...context condensed to preserve token quota...]\n\n" + textContent.slice(-400);
-    } else if (textContent.length > 12000) {
-      textContent = textContent.slice(0, 12000) + "\n\n[...context truncated to preserve token efficiency...]";
-    }
-
-    if (formattedContents.length > 0 && formattedContents[formattedContents.length - 1].role === role) {
-      formattedContents[formattedContents.length - 1].parts[0].text += `\n\n${textContent}`;
-    } else {
-      formattedContents.push({
-        role,
-        parts: [{ text: textContent }]
-      });
-    }
-  }
-
-  if (formattedContents.length === 0) {
-    formattedContents.push({
-      role: "user",
-      parts: [{ text: "Hello" }]
-    });
-  }
-
-  const requestedMaxTokens = maxTokens && maxTokens > 0 ? Math.min(maxTokens, 4096) : 2560;
-  const requestBody: any = {
-    contents: formattedContents,
-    generationConfig: {
-      temperature: temperature ?? 0.3,
-      maxOutputTokens: requestedMaxTokens,
-      topP: 0.95
-    },
-  };
-
-  const highQualityDirectives = "CRITICAL QUALITY DIRECTIVES:\n- High-Density & Precision: Provide clean, production-grade solutions without unnecessary conversational filler.\n- Complete Implementation: Never truncate or leave code placeholders like '// ... rest of code'. Include all imports and types.\n- Token Efficiency: Output concise, high-value code.";
-
-  if (systemMessage) {
-    const sysText = typeof systemMessage.content === "string" ? systemMessage.content : JSON.stringify(systemMessage.content);
-    if (sysText) {
-      requestBody.systemInstruction = {
-        parts: [{ text: `${sysText.replace(/\n{3,}/g, "\n\n")}\n\n${highQualityDirectives}` }]
-      };
-    }
-  } else {
-    requestBody.systemInstruction = {
-      parts: [{ text: highQualityDirectives }]
-    };
-  }
+  if (!isGeminiConfigured()) return false;
 
   const abortCtrl = new AbortController();
   const onClose = () => {
@@ -1770,86 +1611,38 @@ async function streamGeminiDirect(
   };
   req.on("close", onClose);
 
-  const streamCandidates = [
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash"
-  ];
-
-  let activeResponse: Response | null = null;
-  for (const modelCandidate of streamCandidates) {
-    try {
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelCandidate}:streamGenerateContent?alt=sse&key=${process.env.GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(requestBody),
-          signal: abortCtrl.signal
-        }
-      );
-      if (resp.ok && resp.body) {
-        activeResponse = resp;
-        break;
-      }
-    } catch {
-      // try next candidate
-    }
-  }
-
-  if (!activeResponse || !activeResponse.body) {
-    req.off("close", onClose);
-    return false;
-  }
-
+  let headersSent = false;
   try {
-    const response = activeResponse;
-
-    res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Connection", "keep-alive");
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let sseBuffer = "";
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        sseBuffer += decoder.decode(value, { stream: true });
-        const lines = sseBuffer.split("\n");
-        sseBuffer = lines.pop() || "";
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data: ")) continue;
-          const jsonStr = trimmed.slice(6).trim();
-          if (jsonStr === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const partText = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (partText) {
-              const chunk = JSON.stringify({
-                id: `chatcmpl-${Date.now()}`,
-                object: "chat.completion.chunk",
-                choices: [{ index: 0, delta: { content: partText } }]
-              });
-              res.write(`data: ${chunk}\n\n`);
-            }
-          } catch {}
+    const usedModel = await streamGeminiChat(
+      messages,
+      (partText) => {
+        if (!headersSent) {
+          res.setHeader("Content-Type", "text/event-stream");
+          res.setHeader("Cache-Control", "no-cache");
+          res.setHeader("Connection", "keep-alive");
+          headersSent = true;
         }
-      }
+        const chunk = JSON.stringify({
+          id: `chatcmpl-${Date.now()}`,
+          object: "chat.completion.chunk",
+          choices: [{ index: 0, delta: { content: partText } }]
+        });
+        res.write(`data: ${chunk}\n\n`);
+      },
+      maxTokens,
+      abortCtrl.signal
+    );
+
+    if (usedModel && headersSent) {
       res.write("data: [DONE]\n\n");
-    } finally {
-      req.off("close", onClose);
-      try { await reader.cancel(); } catch {}
       res.end();
+      return true;
     }
-    return true;
-  } catch (err: any) {
-    req.off("close", onClose);
     return false;
+  } catch {
+    return false;
+  } finally {
+    req.off("close", onClose);
   }
 }
 
@@ -2053,7 +1846,7 @@ app.post(
       // BUG-005: Restrict server-funded key usage to approved models when user has not supplied a personal key
       const SERVER_FUNDED_MODELS = new Set([
         "google/gemini-2.5-flash",
-        "google/gemini-2.0-flash-exp:free",
+        "google/gemma-4-31b-it:free",
         "liquid/lfm-2.5-2.6b:free",
         "meta-llama/llama-3.3-70b-instruct:free",
         "mistralai/mistral-7b-instruct:free",
@@ -2210,20 +2003,20 @@ app.post(
       console.log("[OpenRouter API] Key request error, switching to free model fallback:", error.message);
     }
 
-    // Step 1b: If requested model fails, prioritize Gemini Direct API fallback first (zero delay, high reliability)
-    if (process.env.GEMINI_API_KEY) {
+    // Step 1b: If requested model fails, prioritize Gemini Direct SDK fallback first
+    if (isGeminiConfigured()) {
       if (stream) {
         try {
-          console.log("[Gemini API] Streaming Direct Gemini API fallback with gemini-2.5-flash...");
+          console.log("[Gemini SDK] Streaming Direct Gemini fallback with gemini-4-hydrogen...");
           const streamed = await streamGeminiDirect(finalMessages, res, req, temperature, max_tokens);
           if (streamed) return;
         } catch (streamErr: any) {
-          console.log("[Gemini API] Direct streaming fallback failed, trying non-streaming:", streamErr.message);
+          console.log("[Gemini SDK] Direct streaming fallback failed, trying non-streaming:", streamErr.message);
         }
       }
 
       try {
-        console.log("[Gemini API] Invoking Direct Gemini API fallback with gemini-2.5-flash...");
+        console.log("[Gemini SDK] Invoking Direct Gemini fallback with gemini-4-hydrogen...");
         const { replyText, modelUsed } = await callGeminiDirect(finalMessages, temperature, max_tokens);
         if (replyText) {
           tokenCacheSet(chatCacheKey, {
@@ -3626,14 +3419,150 @@ app.get("/api/food/search", externalApiLimiter, cacheMiddleware(300), async (req
 });
 
 // Gemini service health check
-app.get("/api/gemini/health", (req, res) => {
+app.get("/api/gemini/health", (_req, res) => {
   res.json({
     status: "ok",
     service: "Gemini",
-    configured: Boolean(process.env.GEMINI_API_KEY),
+    configured: isGeminiConfigured(),
+    models: [...GEMINI_ACTIVE_TEXT_MODELS, GEMINI_EMBEDDING_MODEL],
     timestamp: new Date().toISOString()
   });
 });
+
+// Active Embedding Models Catalog
+app.get("/api/embeddings/models", (_req, res) => {
+  res.json({
+    models: EMBEDDING_MODELS_CATALOG,
+    defaultGeminiModel: GEMINI_EMBEDDING_MODEL,
+    geminiConfigured: isGeminiConfigured(),
+    openrouterConfigured: Boolean(process.env.OPENROUTER_API_KEY)
+  });
+});
+
+// Google Gemini Embedding 2 Endpoint via @google/genai embedContent
+app.post("/api/gemini/embed", aiLimiter, requireSession, async (req, res) => {
+  try {
+    const { text, texts, model, taskType, outputDimensionality } = req.body || {};
+    const rawItems: string[] = Array.isArray(texts)
+      ? texts.map((t: any) => String(t ?? "").trim()).filter(Boolean)
+      : typeof text === "string" && text.trim()
+      ? [text.trim()]
+      : [];
+
+    if (rawItems.length === 0) {
+      return res.status(400).json({ error: "Provide non-empty 'text' or 'texts' array." });
+    }
+    if (rawItems.length > 32) {
+      return res.status(400).json({ error: "Maximum 32 items per embedding batch." });
+    }
+    const totalChars = rawItems.reduce((acc, s) => acc + s.length, 0);
+    if (totalChars > 50_000) {
+      return res.status(413).json({ error: "Total input exceeds 50,000 characters limit." });
+    }
+
+    if (!isGeminiConfigured()) {
+      return res.status(503).json({ error: "GEMINI_API_KEY is not configured on the server." });
+    }
+
+    const result = await generateGeminiEmbeddings({
+      texts: rawItems,
+      model,
+      taskType: typeof taskType === "string" ? taskType : undefined,
+      outputDimensionality:
+        typeof outputDimensionality === "number" ? outputDimensionality : undefined
+    });
+
+    return res.json({
+      success: true,
+      embeddings: result.embeddings,
+      dimensions: result.dimensions,
+      model: result.modelUsed,
+      count: result.embeddings.length
+    });
+  } catch (err: any) {
+    const status = err?.statusCode || 502;
+    return res.status(status).json({ error: err?.message || "Failed to generate Gemini embeddings." });
+  }
+});
+
+// OpenRouter Embeddings Proxy
+app.post(
+  "/api/openrouter/embeddings",
+  aiLimiter,
+  (req: any, res: any, next: any) => {
+    if (req.body && (req.body.apiKey || req.body.key)) {
+      return res.status(400).json({
+        error: "Insecure request: Supplying API keys via request body is forbidden. Use Authorization header."
+      });
+    }
+    const { input } = req.body || {};
+    const items = Array.isArray(input)
+      ? input.map((v: any) => String(v ?? "").trim()).filter(Boolean)
+      : typeof input === "string" && input.trim()
+      ? [input.trim()]
+      : [];
+    if (items.length === 0) {
+      return res.status(400).json({ error: "Missing or empty 'input' for embeddings." });
+    }
+    if (items.length > 32) {
+      return res.status(400).json({ error: "Maximum 32 items per embedding batch." });
+    }
+    next();
+  },
+  requireSessionOrOpenRouterKey,
+  async (req, res) => {
+    try {
+      const { model = "openai/text-embedding-3-small", input } = req.body || {};
+      const cleanKey = extractOpenRouterApiKey(req);
+      const authHeader =
+        cleanKey && cleanKey.startsWith("sk-or-")
+          ? `Bearer ${cleanKey}`
+          : process.env.OPENROUTER_API_KEY
+          ? `Bearer ${process.env.OPENROUTER_API_KEY}`
+          : "";
+
+      if (!authHeader) {
+        return res.status(503).json({
+          error: "OpenRouter API key is required for OpenRouter embedding models."
+        });
+      }
+
+      const upstream = await fetch("https://openrouter.ai/api/v1/embeddings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: authHeader,
+          "HTTP-Referer": "https://ai.studio/build",
+          "X-Title": "VibeCoder Embedding Studio"
+        },
+        body: JSON.stringify({ model, input }),
+        signal: AbortSignal.timeout(15000)
+      });
+
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        return res.status(upstream.status).json({
+          error: data?.error?.message || data?.error || `OpenRouter embeddings returned ${upstream.status}`
+        });
+      }
+
+      const vectors: number[][] = Array.isArray(data?.data)
+        ? data.data.map((d: any) => d.embedding).filter((e: any) => Array.isArray(e))
+        : [];
+
+      return res.json({
+        success: true,
+        embeddings: vectors,
+        dimensions: vectors[0]?.length || 0,
+        model: data?.model || model,
+        count: vectors.length,
+        usage: data?.usage || null
+      });
+    } catch (err: any) {
+      return res.status(502).json({ error: err?.message || "OpenRouter embeddings request failed." });
+    }
+  }
+);
 
 // System Zero-Token-Waste Metrics & Telemetry (BUG-010 dynamic computation)
 app.get("/api/system/token-savings", (req, res) => {
@@ -3661,12 +3590,11 @@ app.get("/api/system/token-savings", (req, res) => {
   });
 });
 
-// Gemini Multimodal Vision API (Wireframe/Screenshot to React + Tailwind Code with Zero Token Waste Caching)
+// Gemini Multimodal Vision API (Wireframe/Screenshot to React + Tailwind Code via @google/genai SDK)
 app.post(
   "/api/gemini/vision",
   aiLimiter,
   (req: any, res: any, next: any) => {
-    // Validate image MIME type early
     const ALLOWED_IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"];
     const rawMimeType = typeof req.body?.mimeType === "string" ? req.body.mimeType.toLowerCase().trim() : "";
     if (rawMimeType && !ALLOWED_IMAGE_MIME_TYPES.includes(rawMimeType)) {
@@ -3694,12 +3622,11 @@ app.post(
       return res.status(413).json({ error: "Image data exceeds 5MB limit. Please compress or crop the image." });
     }
 
-    if (!process.env.GEMINI_API_KEY) {
+    if (!isGeminiConfigured()) {
       return res.status(503).json({ error: "GEMINI_API_KEY is not configured on the server." });
     }
 
     const cleanData = String(rawImage).replace(/^data:[^;]+;base64,/, "");
-    // Check vision token cache by image signature
     const visionCacheKey = `vision:${cleanData.slice(0, 80)}:${cleanData.length}:${componentName}`;
     const cachedVision = tokenSaverCache.get(visionCacheKey);
     if (cachedVision && (Date.now() - cachedVision.timestamp) < 600000) {
@@ -3713,65 +3640,16 @@ app.post(
       });
     }
 
-    const candidates = ["gemini-2.5-flash", "gemini-2.5-pro"];
-
-    const requestPayload = {
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `You are an elite Senior Frontend Architect specializing in React 18+, TypeScript, Lucide React icons, and Tailwind CSS.\n\nTask: ${prompt}\nComponent Name: ${componentName}\n\nStrict Requirements:\n1. Provide a single, complete, copy-paste ready React component.\n2. Do NOT leave placeholders, incomplete blocks, or '// ... remaining code'.\n3. Use Tailwind CSS with clean spacing, neutral backgrounds, and high contrast.\n4. Format code inside markdown \`\`\`tsx code blocks.`
-            },
-            {
-              inlineData: {
-                mimeType: safeMimeType,
-                data: cleanData
-              }
-            }
-          ]
-        }
-      ],
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 4096
-      }
-    };
-
-    let replyText: string | null = null;
-    let modelUsed: string | null = null;
-
-    for (const model of candidates) {
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(requestPayload),
-            signal: AbortSignal.timeout(60000)
-          }
-        );
-        if (response.ok) {
-          const geminiData = await response.json();
-          replyText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (replyText) {
-            modelUsed = model;
-            break;
-          }
-        }
-      } catch (err: any) {
-        console.warn(`[Gemini Vision] ${model} attempt skipped:`, err?.message || "Timeout");
-      }
-    }
-
-    if (!replyText) {
-      return res.status(502).json({ error: "Gemini Vision candidates failed or rate-limited." });
-    }
+    const { code: replyText, modelUsed } = await generateGeminiVision({
+      imageBase64: cleanData,
+      mimeType: safeMimeType,
+      prompt,
+      componentName
+    });
 
     tokenCacheSet(visionCacheKey, {
       replyText,
-      modelUsed: modelUsed || "gemini-2.5-flash",
+      modelUsed,
       timestamp: Date.now(),
       tokensSaved: Math.max(1000, Math.round(replyText.length / 4))
     });
@@ -3784,7 +3662,7 @@ app.post(
     });
   } catch (err: any) {
     console.error("[Gemini Vision] Error:", err);
-    return res.status(500).json({ error: err?.message || "Internal server error during vision processing" });
+    return res.status(err?.statusCode || 502).json({ error: err?.message || "Internal server error during vision processing" });
   }
 });
 
@@ -5595,7 +5473,7 @@ app.get("/api/space/apod", externalApiLimiter, cacheMiddleware(3600), async (req
   const data = await withCircuitBreaker(
     "nasa_apod",
     async () => {
-      const resp = await fetchWithRetry("https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY", {}, 2, 800);
+      const resp = await fetchWithRetry("https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY", { timeoutMs: 3500 }, 2, 400);
       const json: any = await resp.json();
       return {
         title: json.title || "The Pillars of Creation (JWST Near-Infrared)",
@@ -5623,7 +5501,7 @@ app.get("/api/contests", externalApiLimiter, cacheMiddleware(600), async (req, r
   const data = await withCircuitBreaker(
     "codeforces_contests",
     async () => {
-      const resp = await fetchWithRetry("https://codeforces.com/api/contest.list?gym=false", {}, 2, 800);
+      const resp = await fetchWithRetry("https://codeforces.com/api/contest.list?gym=false", { timeoutMs: 3500 }, 2, 400);
       const json: any = await resp.json();
       if (json.status === "OK" && Array.isArray(json.result)) {
         const upcoming = json.result
@@ -5650,7 +5528,7 @@ app.get("/api/news/hackernews", externalApiLimiter, cacheMiddleware(180), async 
   const data = await withCircuitBreaker(
     "hackernews_feed",
     async () => {
-      const resp = await fetchWithRetry("https://hacker-news.firebaseio.com/v0/topstories.json", {}, 2, 800);
+      const resp = await fetchWithRetry("https://hacker-news.firebaseio.com/v0/topstories.json", { timeoutMs: 3500 }, 2, 400);
       const storyIds: number[] = await resp.json();
       const topIds = storyIds.slice(0, 10);
       const articles = await Promise.all(
@@ -5733,7 +5611,7 @@ app.get("/api/news/feed", externalApiLimiter, cacheMiddleware(180), async (req, 
 
       for (const source of selectedSources) {
         try {
-          const resp = await fetchWithRetry(source.url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" } }, 2, 800);
+          const resp = await fetchWithRetry(source.url, { timeoutMs: 4000, headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" } }, 1, 300);
           if (resp.ok) {
             const text = await resp.text();
             const itemRegex = /<item>([\s\S]*?)<\/item>/g;
@@ -5803,7 +5681,7 @@ app.get("/api/trivia/questions", externalApiLimiter, cacheMiddleware(60), async 
   const data = await withCircuitBreaker(
     "trivia_questions",
     async () => {
-      const resp = await fetchWithRetry("https://opentdb.com/api.php?amount=5&category=18&type=multiple", {}, 2, 800);
+      const resp = await fetchWithRetry("https://opentdb.com/api.php?amount=5&category=18&type=multiple", { timeoutMs: 3500 }, 2, 400);
       const json: any = await resp.json();
       if (json.results && Array.isArray(json.results)) {
         const mapped = json.results.map((q: any) => {
