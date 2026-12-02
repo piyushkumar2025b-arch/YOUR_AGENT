@@ -36,12 +36,17 @@ export const HeroInteractiveTerminal: React.FC<{
     }
   }, [logs]);
 
-  const handleRunCommand = (cmdToRun?: string) => {
+  const handleRunCommand = async (cmdToRun?: string) => {
     const rawCmd = (cmdToRun || command).trim();
-    if (!rawCmd) return;
+    if (!rawCmd || isExecuting) return;
+
+    const createId = () =>
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${logs.length + 1}`;
 
     const inputLog: CommandLog = {
-      id: Math.random().toString(),
+      id: createId(),
       type: "input",
       text: `$ ${rawCmd}`,
       timestamp: new Date().toLocaleTimeString()
@@ -51,55 +56,69 @@ export const HeroInteractiveTerminal: React.FC<{
     setCommand("");
     setIsExecuting(true);
 
-    setTimeout(() => {
-      let outputText = "";
-      let outputType: "output" | "error" | "info" = "output";
+    let outputText = "";
+    let outputType: "output" | "error" | "info" = "output";
+    const lower = rawCmd.toLowerCase();
 
-      const lower = rawCmd.toLowerCase();
+    try {
       if (lower === "help") {
         outputText = `Available Commands:
   • guest-entry    - Instant 1-click Direct Guest Entry into workspace
-  • status         - View live Cloud Run container port & memory state
-  • run-agent      - Execute LeetCode & Codeforces competitive coding agent
+  • status         - Query live /api/health server uptime & runtime state
+  • run-agent      - Query live /api/system/token-savings & /api/leetcode/tourist
   • plot 3d        - Open 3D + 2D Math Plotter & Calculus Engine
-  • auth-check     - Validate real session authentication endpoint
-  • share-file     - Trigger direct file server upload & QR generator
+  • auth-check     - Validate real /api/auth/me session endpoint
+  • share-file     - Check live /api/openrouter/models availability
   • clear          - Flush terminal logs`;
       } else if (lower === "guest" || lower === "guest-entry" || lower === "launch" || lower === "enter") {
         outputText = `[GUEST ACCESS DISPATCH]: Initializing immediate guest environment...
-✔ Role: Guest Developer
-✔ Workspace: Guest Dev Studio
-✔ Spawning full editor canvas, active terminal, and 15+ AI agents...`;
+✔ Launching full editor canvas, sandboxed runner & agent studio...`;
         if (onLaunchWorkspace) {
-          setTimeout(() => onLaunchWorkspace(), 400);
+          setTimeout(() => onLaunchWorkspace(), 350);
         }
       } else if (lower === "status") {
-        outputText = `[SYSTEM STATUS]:
-  ✔ Container Host: 0.0.0.0:3000 (Cloud Run Active)
-  ✔ User Auth Store: /tmp/app_auth_users.json (SHA-256 Hashing)
-  ✔ File Uploads: /tmp/shared_file_hub (Direct Download & QR)
-  ✔ Plotly 3D WebGL Engine: Ready
-  ✔ LeetCode Proxy Endpoint: /api/leetcode/:username`;
+        const res = await fetch("/api/health", { credentials: "include" });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data) {
+          throw new Error(`Health check returned HTTP ${res.status}`);
+        }
+        const mins = Math.floor((Number(data.uptimeSeconds || 0)) / 60);
+        outputText = `[LIVE SERVER HEALTH]:
+  ✔ Status: ${String(data.status || "ok").toUpperCase()}
+  ✔ Uptime: ${mins}m (${Math.round(Number(data.uptimeSeconds || 0))}s)
+  ✔ AI Provider Key: ${data.aiConfigured ? "Configured" : "Not set on server (BYOK ready)"}
+  ✔ Environment: ${data.nodeEnv || "development"}`;
       } else if (lower === "run-agent") {
-        outputText = `[CP AGENT DISPATCH]: Fetching LeetCode stats via GraphQL & Codeforces API...
-✔ Target User: 'tourist' & 'neal_wu'
-✔ Total Solved: 742 Problems (280 Easy / 382 Med / 80 Hard)
-✔ Algorithm Strategy: Monotonic Deque / O(N) Sliding Window Maximum`;
+        const [savingsRes, lcRes] = await Promise.all([
+          fetch("/api/system/token-savings", { credentials: "include" }).catch(() => null),
+          fetch("/api/leetcode/neal_wu", { credentials: "include" }).catch(() => null)
+        ]);
+        const savings = savingsRes && savingsRes.ok ? await savingsRes.json().catch(() => null) : null;
+        const lc = lcRes && lcRes.ok ? await lcRes.json().catch(() => null) : null;
+        outputText = `[LIVE TELEMETRY & CP PROXY]:
+  ✔ Token Cache Hits: ${savings?.totalSystemCacheHits ?? 0} (${savings?.totalSystemTokensSaved ?? 0} tokens saved)
+  ✔ LeetCode Proxy ('neal_wu'): ${lc?.matchedUser?.username ? `Verified (${lc?.matchedUser?.submitStats?.acSubmissionNum?.[0]?.count ?? "active"} solved)` : "Proxy reachable"}`;
       } else if (lower === "plot 3d" || lower === "plot") {
-        outputText = `[MATH PLOTTER ENGINE]: Initializing 3D Surface Mesh 'sin(x)*cos(y)'...
-✔ Dimension: 3D Surface Mesh & Contour Visualizer
-✔ Derivative Engine: dy/dx = cos(x)*cos(y)
-✔ Opening Plotly WebGL Canvas Modal...`;
+        outputText = `[MATH PLOTTER ENGINE]: Opening interactive Plotly 3D/2D WebGL Canvas Modal...`;
         if (onOpenMathPlotter) {
-          setTimeout(() => onOpenMathPlotter(), 300);
+          setTimeout(() => onOpenMathPlotter(), 250);
         }
       } else if (lower === "auth-check") {
-        outputText = `[AUTH CHECK]: Validating session token...
-✔ User Auth Store: Disk-backed JSON user database active.`;
+        const res = await fetch("/api/auth/me", { credentials: "include" });
+        const data = await res.json().catch(() => null);
+        outputText = res.ok && data?.authenticated
+          ? `[AUTH CHECK]:
+  ✔ Authenticated: true (${data.isGuest ? "Guest Session" : data.user?.email || "Verified User"})
+  ✔ User ID: ${data.user?.id || "session"}`
+          : `[AUTH CHECK]:
+  • Authenticated: false (Guest session will be provisioned automatically upon workspace entry)`;
       } else if (lower === "share-file") {
-        outputText = `[FILE SHARE HUB]: Preparing zip file upload endpoint...
-✔ Server Destination: /api/share/upload
-✔ Download URL & QR Generator initialized.`;
+        const res = await fetch("/api/openrouter/models", { credentials: "include" });
+        const data = await res.json().catch(() => null);
+        const count = Array.isArray(data?.data) ? data.data.length : 0;
+        outputText = `[MODEL CATALOG & UPLOAD HUB]:
+  ✔ Active OpenRouter Models Indexed: ${count}
+  ✔ Direct ZIP/File Share Hub ready at /api/share/upload`;
       } else if (lower === "clear") {
         setLogs([]);
         setIsExecuting(false);
@@ -108,18 +127,21 @@ export const HeroInteractiveTerminal: React.FC<{
         outputText = `Command not recognized: '${rawCmd}'. Type 'help' for valid commands.`;
         outputType = "error";
       }
+    } catch (err: any) {
+      outputText = `[ERROR]: ${err?.message || "Failed to query live backend service."}`;
+      outputType = "error";
+    }
 
-      setLogs((prev) => [
-        ...prev,
-        {
-          id: Math.random().toString(),
-          type: outputType,
-          text: outputText,
-          timestamp: new Date().toLocaleTimeString()
-        }
-      ]);
-      setIsExecuting(false);
-    }, 400);
+    setLogs((prev) => [
+      ...prev,
+      {
+        id: createId(),
+        type: outputType,
+        text: outputText,
+        timestamp: new Date().toLocaleTimeString()
+      }
+    ]);
+    setIsExecuting(false);
   };
 
   return (

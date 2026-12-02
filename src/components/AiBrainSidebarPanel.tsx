@@ -89,7 +89,7 @@ export const AiBrainSidebarPanel: React.FC<AiBrainSidebarPanelProps> = React.mem
 
   return (
     <aside
-      className={`fixed top-12 bottom-0 left-0 z-40 shadow-2xl md:static md:top-auto md:bottom-auto md:z-auto md:shadow-none border-r flex flex-col md:h-full min-h-0 overflow-hidden shrink-0 select-none w-[85vw] sm:w-auto max-w-[85vw] md:max-w-[650px] ${
+      className={`fixed top-[46px] bottom-14 left-0 z-40 shadow-2xl md:static md:top-auto md:bottom-auto md:z-auto md:shadow-none border-r flex flex-col md:h-full min-h-0 overflow-hidden shrink-0 select-none w-[85vw] sm:w-auto max-w-[85vw] md:max-w-[650px] ${
         isDark ? "border-zinc-800 bg-[#141416] text-white" : "border-slate-200 bg-slate-50 text-slate-900"
       }`}
       style={{ width: `min(85vw, ${sidebarWidth}px)`, minWidth: "240px" }}

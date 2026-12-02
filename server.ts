@@ -52,6 +52,7 @@ import {
   GEMINI_ACTIVE_TEXT_MODELS,
   GEMINI_EMBEDDING_MODEL
 } from "./src/utils/embeddingMath.ts";
+import { extractChatAssistantText } from "./src/utils/chatResponse.ts";
 
 const app = express();
 app.disable("x-powered-by");
@@ -1680,9 +1681,11 @@ async function streamGeminiDirect(
 
   const abortCtrl = new AbortController();
   const onClose = () => {
-    try { abortCtrl.abort(); } catch {}
+    if (!res.writableEnded) {
+      try { abortCtrl.abort(); } catch {}
+    }
   };
-  req.on("close", onClose);
+  res.on("close", onClose);
 
   let headersSent = false;
   try {
@@ -1715,7 +1718,7 @@ async function streamGeminiDirect(
   } catch {
     return false;
   } finally {
-    req.off("close", onClose);
+    res.off("close", onClose);
   }
 }
 
@@ -1763,7 +1766,7 @@ async function callOpenRouterFreeModel(apiKey: string | undefined, messages: any
   let attempts = 0;
   let lastErrorReason = "";
   for (const freeModel of sortedFreeModels) {
-    if (attempts >= 3) break;
+    if (attempts >= 4) break;
     attempts++;
     try {
       const headers: Record<string, string> = {
@@ -1782,15 +1785,20 @@ async function callOpenRouterFreeModel(apiKey: string | undefined, messages: any
           temperature: temperature ?? 0.3,
           max_tokens: safeMaxTokens,
         }),
-        signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(8000)
       });
 
       if (response.ok) {
-        const responseData = await response.json();
-        const content = responseData.choices?.[0]?.message?.content;
-        if (content) {
-          modelHealthRegistry.set(freeModel, { failures: 0, lastFailureTime: 0, cooldownUntil: 0 });
-          return { replyText: content, modelUsed: `OpenRouter Free (${freeModel})`, isRealOutput: true, lastErrorReason: "" };
+        const responseData = await response.json().catch(() => null);
+        if (responseData?.error) {
+          lastErrorReason = responseData.error?.message || `OpenRouter error on ${freeModel}`;
+        } else {
+          const content = extractChatAssistantText(responseData);
+          if (content) {
+            modelHealthRegistry.set(freeModel, { failures: 0, lastFailureTime: 0, cooldownUntil: 0 });
+            return { replyText: content, modelUsed: `OpenRouter Free (${freeModel})`, isRealOutput: true, lastErrorReason: "" };
+          }
+          lastErrorReason = `OpenRouter free model ${freeModel} returned an empty message`;
         }
       } else {
         lastErrorReason = `OpenRouter free model ${freeModel} returned HTTP ${response.status}`;
@@ -2083,9 +2091,11 @@ app.post(
         openRouterPayload.stream = true;
         const abortCtrl = new AbortController();
         const onClose = () => {
-          try { abortCtrl.abort(); } catch {}
+          if (!res.writableEnded) {
+            try { abortCtrl.abort(); } catch {}
+          }
         };
-        req.on("close", onClose);
+        res.on("close", onClose);
         const timeoutSignal = AbortSignal.timeout(25000);
         const combinedSignal = typeof AbortSignal.any === "function"
           ? AbortSignal.any([abortCtrl.signal, timeoutSignal])
@@ -2104,7 +2114,8 @@ app.post(
             signal: combinedSignal
           });
 
-          if (streamResponse.ok && streamResponse.body) {
+          const contentType = streamResponse.headers.get("content-type") || "";
+          if (streamResponse.ok && streamResponse.body && !contentType.includes("application/json")) {
             res.setHeader("Content-Type", "text/event-stream");
             res.setHeader("Cache-Control", "no-cache");
             res.setHeader("Connection", "keep-alive");
@@ -2113,17 +2124,19 @@ app.post(
               while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
-                res.write(value);
+                if (!res.writableEnded) {
+                  res.write(value);
+                }
               }
             } finally {
-              req.off("close", onClose);
+              res.off("close", onClose);
               try { await reader.cancel(); } catch {}
-              res.end();
+              if (!res.writableEnded) res.end();
             }
             return;
           }
 
-          req.off("close", onClose);
+          res.off("close", onClose);
           const errBody = await streamResponse.json().catch(() => null);
           const errDetail = errBody?.error?.message || `HTTP ${streamResponse.status}`;
           failureReasons.push(`OpenRouter (${step1Model}): ${errDetail}`);
@@ -2132,8 +2145,8 @@ app.post(
           }
           console.log(`[OpenRouter API] Stream '${step1Model}' returned status ${streamResponse.status}: ${errDetail}. Switching to fallback providers...`);
         } catch (streamErr: any) {
-          req.off("close", onClose);
-          if (abortCtrl.signal.aborted) {
+          res.off("close", onClose);
+          if (abortCtrl.signal.aborted && !timeoutSignal.aborted) {
             return;
           }
           failureReasons.push(`OpenRouter (${step1Model}): ${streamErr?.message || "Stream error"}`);
@@ -2153,15 +2166,18 @@ app.post(
         });
 
         const responseData = await response.json().catch(() => null);
+        const extractedReply = responseData && !responseData.error ? extractChatAssistantText(responseData) : "";
 
-        if (response.ok && responseData?.choices?.[0]?.message?.content) {
-          const reply = responseData.choices[0].message.content;
+        if (response.ok && extractedReply) {
           tokenCacheSet(chatCacheKey, {
-            replyText: reply,
+            replyText: extractedReply,
             modelUsed: step1Model,
             timestamp: Date.now(),
-            tokensSaved: Math.max(500, Math.round(reply.length / 4))
+            tokensSaved: Math.max(500, Math.round(extractedReply.length / 4))
           });
+          if (responseData?.choices?.[0]?.message && !responseData.choices[0].message.content) {
+            responseData.choices[0].message.content = extractedReply;
+          }
           return res.json(responseData);
         }
 

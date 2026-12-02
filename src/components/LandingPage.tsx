@@ -102,6 +102,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       const endpoint = isSignUp ? "/api/auth/signup" : "/api/auth/login";
       const res = await fetch(endpoint, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: emailInput.trim(),
@@ -128,11 +129,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   // OAuth popup reference for secure origin & source verification
   const githubPopupRef = useRef<Window | null>(null);
-
-  // Prevent default right click menu
-  const handleContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault();
-  };
 
   // Listen for message events from OAuth callback popups
   useEffect(() => {
@@ -188,7 +184,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     setIsAuthLoading(true);
     setAuthError(null);
     try {
-      const res = await fetch("/api/auth/github/url");
+      const res = await fetch("/api/auth/github/url", { credentials: "include" });
       if (!res.ok) {
         throw new Error("Unable to reach authentication service.");
       }
@@ -228,6 +224,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     try {
       const res = await fetch("/api/swarm/plan", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ task: trimmedTask })
       });
@@ -686,7 +683,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* FEATURE SHOWCASE 1: SWARM NETWORKS */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-3xl bg-zinc-900/90 border border-zinc-800/90 shadow-2xl relative overflow-hidden group">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center p-5 sm:p-8 rounded-3xl bg-zinc-900/90 border border-zinc-800/90 shadow-2xl relative overflow-hidden group">
             <div className="lg:col-span-6 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-mono font-bold">
                 <Bot className="w-3.5 h-3.5 text-cyan-400" />
@@ -735,7 +732,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* FEATURE SHOWCASE 2: DATABASE & CLOUD SYNC */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-8 rounded-3xl bg-zinc-900/90 border border-zinc-800/90 shadow-2xl relative overflow-hidden group">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center p-5 sm:p-8 rounded-3xl bg-zinc-900/90 border border-zinc-800/90 shadow-2xl relative overflow-hidden group">
             
             <div className="lg:col-span-6 lg:order-2 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-mono font-bold">

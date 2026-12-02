@@ -550,7 +550,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search all 78 workspace tools, APIs & developer labs..."
+                  placeholder={`Search all ${WORKSPACE_TABS.length} workspace tools, APIs & developer labs...`}
                   aria-label="Search workspace tools and developer labs"
                   className={`w-full text-xs pl-10 pr-9 py-2.5 rounded-xl border focus:outline-none transition-all ${
                     isDark

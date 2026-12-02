@@ -228,7 +228,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
       category: "Dev Tools",
       title: "Open SEO & Social Previews Studio",
       description: "Interactive Google SERP, Twitter Cards & OpenGraph live feed simulator & sitemaps",
-      keys: ["Ctrl", "Alt", "M"],
+      keys: ["Ctrl", "Alt", "U"],
       action: () => {
         onSelectTab("seo-studio");
         triggerHudToast("🌐 Opened SEO & Social Previews Studio");
@@ -349,7 +349,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
       category: "Dev Tools",
       title: "Open GraphQL Explorer & Playground",
       description: "Test GraphQL queries, mutations, variables & schema introspection",
-      keys: ["Ctrl", "Alt", "G"],
+      keys: ["Ctrl", "Alt", "Q"],
       action: () => {
         onSelectTab("graphql-studio");
         triggerHudToast("🚀 Opened GraphQL Explorer");
@@ -495,11 +495,11 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         return;
       }
 
-      // 5. Ctrl+B or Cmd+B -> Toggle Sliders Bar
-      if (isCmdOrCtrl && (e.key === "b" || e.key === "B")) {
+      // 5. Ctrl+Shift+L or Cmd+Shift+L -> Toggle Layout Sliders Bar
+      if (isCmdOrCtrl && e.shiftKey && (e.key === "l" || e.key === "L")) {
         e.preventDefault();
         onToggleSlidersBar();
-        triggerHudToast("⚡ Ctrl+B: Toggled Layout & Border Sliders");
+        triggerHudToast("⚡ Ctrl+Shift+L: Toggled Layout & Border Sliders");
         return;
       }
 
@@ -512,7 +512,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
       }
 
       // 7. Alt+T -> Toggle Theme
-      if (e.altKey && (e.key === "t" || e.key === "T")) {
+      if (e.altKey && !isCmdOrCtrl && !e.shiftKey && (e.key === "t" || e.key === "T")) {
         e.preventDefault();
         onToggleTheme();
         triggerHudToast(`⚡ Alt+T: Theme switched to ${theme === "dark" ? "Light" : "Dark"} Mode`);
@@ -543,7 +543,20 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         return;
       }
 
-      // 11. Esc -> Close Modals
+      // 11. Ctrl+Alt+<key> -> Launch wired Dev Tool
+      if (isCmdOrCtrl && e.altKey && !e.shiftKey && e.key.length === 1) {
+        const upperKey = e.key.toUpperCase();
+        const match = shortcutList.find(
+          (s) => s.keys.length === 3 && s.keys[0] === "Ctrl" && s.keys[1] === "Alt" && s.keys[2].toUpperCase() === upperKey
+        );
+        if (match?.action) {
+          e.preventDefault();
+          match.action();
+          return;
+        }
+      }
+
+      // 12. Esc -> Close Modals
       if (e.key === "Escape") {
         if (isOpenCommandPalette) onCloseCommandPalette();
         if (isOpenHelpModal) onCloseHelpModal();
@@ -732,8 +745,8 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             }`}
           >
             {/* Search Input Box */}
-            <div className="p-4 border-b border-zinc-800/60 flex items-center gap-3">
-              <Search className="w-5 h-5 text-indigo-400 shrink-0" />
+            <div className={`p-4 border-b flex items-center gap-3 ${theme === "dark" ? "border-zinc-800/70" : "border-slate-200"}`}>
+              <Search className="w-5 h-5 text-indigo-500 shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -744,26 +757,33 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                 }}
                 onKeyDown={handlePaletteKeyDown}
                 placeholder="Search files or run developer actions (e.g. App.tsx, Run, Save)..."
-                className="w-full bg-transparent border-none text-sm focus:outline-none placeholder-slate-400 font-mono"
+                className={`w-full bg-transparent border-none text-sm focus:outline-none font-mono ${
+                  theme === "dark" ? "text-white placeholder-zinc-500" : "text-slate-900 placeholder-slate-400"
+                }`}
               />
               <button
                 onClick={onCloseCommandPalette}
-                className="p-1 rounded-lg hover:bg-zinc-800 text-slate-400 hover:text-white transition-colors"
+                aria-label="Close Command Palette"
+                className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                  theme === "dark" ? "hover:bg-zinc-800 text-zinc-400 hover:text-white" : "hover:bg-slate-100 text-slate-500 hover:text-slate-900"
+                }`}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Filter Tabs */}
-            <div className="px-4 py-2 border-b border-zinc-800/40 flex items-center justify-between bg-zinc-900/40 text-xs">
+            <div className={`px-4 py-2 border-b flex items-center justify-between text-xs ${
+              theme === "dark" ? "border-zinc-800/50 bg-zinc-900/40" : "border-slate-200 bg-slate-50"
+            }`}>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setActiveFilterTab("all")}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     activeFilterTab === "all"
                       ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
+                      : (theme === "dark" ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
                   }`}
                 >
                   All ({paletteResults.length})
@@ -771,10 +791,10 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveFilterTab("files")}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     activeFilterTab === "files"
                       ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
+                      : (theme === "dark" ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
                   }`}
                 >
                   Files ({files.length})
@@ -782,17 +802,19 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveFilterTab("actions")}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
                     activeFilterTab === "actions"
                       ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
+                      : (theme === "dark" ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
                   }`}
                 >
                   Actions ({shortcutList.length})
                 </button>
               </div>
 
-              <div className="hidden sm:flex items-center gap-2 text-[10px] text-slate-400 font-mono">
+              <div className={`hidden sm:flex items-center gap-2 text-[10px] font-mono ${
+                theme === "dark" ? "text-zinc-400" : "text-slate-500"
+              }`}>
                 <span>↑↓ navigate</span>
                 <span>↵ select</span>
                 <span>esc close</span>
@@ -802,7 +824,9 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             {/* Results List */}
             <div ref={listRef} className="max-h-96 overflow-y-auto p-2 space-y-1">
               {paletteResults.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 text-xs font-mono">
+                <div className={`p-8 text-center text-xs font-mono ${
+                  theme === "dark" ? "text-zinc-400" : "text-slate-500"
+                }`}>
                   No files or actions match "{searchQuery}"
                 </div>
               ) : (
@@ -817,30 +841,40 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                         isSelected
                           ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30"
                           : theme === "dark"
-                          ? "hover:bg-zinc-800/80 text-slate-200"
+                          ? "hover:bg-zinc-800/80 text-zinc-200"
                           : "hover:bg-slate-100 text-slate-800"
                       }`}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`p-2 rounded-lg ${
-                            isSelected ? "bg-white/20 text-white" : "bg-zinc-800 text-indigo-400"
+                          className={`p-2 rounded-lg shrink-0 ${
+                            isSelected
+                              ? "bg-white/20 text-white"
+                              : theme === "dark"
+                              ? "bg-zinc-800 text-indigo-400"
+                              : "bg-indigo-50 text-indigo-600"
                           }`}
                         >
                           {item.icon}
                         </div>
-                        <div>
-                          <div className="text-xs font-bold font-mono flex items-center gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold font-mono flex items-center gap-2 truncate">
                             {item.title}
                             {item.type === "file" && item.title === selectedFilePath && (
-                              <span className="px-1.5 py-0.2 text-[9px] rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                              <span className={`px-1.5 py-0.2 text-[9px] rounded font-bold ${
+                                isSelected
+                                  ? "bg-white/20 text-white"
+                                  : theme === "dark"
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "bg-emerald-100 text-emerald-700"
+                              }`}>
                                 ACTIVE
                               </span>
                             )}
                           </div>
                           <div
-                            className={`text-[11px] ${
-                              isSelected ? "text-indigo-100" : "text-slate-400"
+                            className={`text-[11px] truncate ${
+                              isSelected ? "text-indigo-100" : (theme === "dark" ? "text-zinc-400" : "text-slate-600")
                             }`}
                           >
                             {item.subtitle}
@@ -849,14 +883,16 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                       </div>
 
                       {item.type === "action" && item.keys && (
-                        <div className="flex items-center gap-1">
+                        <div className="hidden sm:flex items-center gap-1 shrink-0 ml-2">
                           {item.keys.map((k) => (
                             <kbd
                               key={k}
                               className={`px-2 py-0.5 text-[10px] font-mono rounded font-bold border ${
                                 isSelected
                                   ? "bg-indigo-700 border-indigo-500 text-white"
-                                  : "bg-zinc-800 border-zinc-700 text-slate-300"
+                                  : theme === "dark"
+                                  ? "bg-zinc-800 border-zinc-700 text-zinc-300"
+                                  : "bg-slate-100 border-slate-300 text-slate-700"
                               }`}
                             >
                               {k}
@@ -871,9 +907,13 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             </div>
 
             {/* Footer Tip */}
-            <div className="px-4 py-2.5 bg-zinc-900/60 border-t border-zinc-800/50 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+            <div className={`px-4 py-2.5 border-t flex items-center justify-between text-[11px] font-mono ${
+              theme === "dark"
+                ? "bg-zinc-900/60 border-zinc-800/60 text-zinc-400"
+                : "bg-slate-50 border-slate-200 text-slate-600"
+            }`}>
               <span className="flex items-center gap-1.5">
-                <Command className="w-3.5 h-3.5 text-indigo-400" /> Quick Developer Command Palette
+                <Command className="w-3.5 h-3.5 text-indigo-500" /> Quick Developer Command Palette
               </span>
               <button
                 type="button"
@@ -881,7 +921,9 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                   onCloseCommandPalette();
                   onOpenHelpModal();
                 }}
-                className="hover:text-white underline cursor-pointer flex items-center gap-1"
+                className={`underline cursor-pointer flex items-center gap-1 ${
+                  theme === "dark" ? "hover:text-white" : "hover:text-slate-900"
+                }`}
               >
                 View Cheat Sheet (Ctrl+/)
               </button>
@@ -901,19 +943,25 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             }`}
           >
             {/* Modal Header */}
-            <div className="p-5 border-b border-zinc-800/70 flex items-center justify-between bg-zinc-900/50">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white shadow-lg">
+            <div className={`p-5 border-b flex items-center justify-between gap-3 ${
+              theme === "dark" ? "border-zinc-800/70 bg-zinc-900/50" : "border-slate-200 bg-slate-50"
+            }`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white shadow-lg shrink-0">
                   <Keyboard className="w-5 h-5 animate-pulse" />
                 </div>
-                <div>
-                  <h2 className="text-base font-black uppercase tracking-wider flex items-center gap-2">
-                    Developer Keyboard Shortcuts System
-                    <span className="px-2 py-0.5 text-[10px] rounded-full bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 font-bold font-mono">
-                      11 Hotkeys Active
+                <div className="min-w-0">
+                  <h2 className="text-base font-black uppercase tracking-wider flex flex-wrap items-center gap-2">
+                    <span>Developer Keyboard Shortcuts</span>
+                    <span className={`px-2 py-0.5 text-[10px] rounded-full border font-bold font-mono ${
+                      theme === "dark"
+                        ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/30"
+                        : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                    }`}>
+                      {shortcutList.length} Shortcuts Wired
                     </span>
                   </h2>
-                  <p className="text-xs text-slate-400">
+                  <p className={`text-xs ${theme === "dark" ? "text-zinc-400" : "text-slate-600"}`}>
                     Boost coding speed with instant keyboard navigation, command palette & save triggers.
                   </p>
                 </div>
@@ -921,14 +969,19 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
 
               <button
                 onClick={onCloseHelpModal}
-                className="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-slate-400 hover:text-white cursor-pointer transition-colors"
+                aria-label="Close Keyboard Shortcuts Modal"
+                className={`p-2 rounded-xl cursor-pointer transition-colors shrink-0 ${
+                  theme === "dark"
+                    ? "bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white"
+                    : "bg-slate-200/70 hover:bg-slate-300 text-slate-600 hover:text-slate-900"
+                }`}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Body Categorized List */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
               {(
                 [
                   "Files & Navigation",
@@ -943,7 +996,9 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
 
                 return (
                   <div key={category} className="space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-2 border-b border-zinc-800/40 pb-1.5">
+                    <h3 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b pb-1.5 ${
+                      theme === "dark" ? "text-indigo-400 border-zinc-800/50" : "text-indigo-700 border-slate-200"
+                    }`}>
                       <Zap className="w-3.5 h-3.5" /> {category}
                     </h3>
 
@@ -951,20 +1006,40 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                       {categoryShortcuts.map((item) => (
                         <div
                           key={item.id}
-                          className="p-3 rounded-2xl bg-zinc-900/60 border border-zinc-800/70 hover:border-indigo-500/40 transition-all flex items-center justify-between"
+                          onClick={() => {
+                            if (item.action) {
+                              onCloseHelpModal();
+                              item.action();
+                            }
+                          }}
+                          className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                            theme === "dark"
+                              ? "bg-zinc-900/60 border-zinc-800/70 hover:border-indigo-500/40"
+                              : "bg-slate-50 border-slate-200 hover:border-indigo-400"
+                          }`}
                         >
-                          <div>
-                            <div className="text-xs font-bold font-mono text-slate-200">
+                          <div className="min-w-0">
+                            <div className={`text-xs font-bold font-mono truncate ${
+                              theme === "dark" ? "text-zinc-200" : "text-slate-900"
+                            }`}>
                               {item.title}
                             </div>
-                            <div className="text-[11px] text-slate-400">{item.description}</div>
+                            <div className={`text-[11px] line-clamp-2 ${
+                              theme === "dark" ? "text-zinc-400" : "text-slate-600"
+                            }`}>
+                              {item.description}
+                            </div>
                           </div>
 
-                          <div className="flex items-center gap-1 shrink-0 ml-3">
+                          <div className="flex items-center gap-1 shrink-0 ml-2">
                             {item.keys.map((k) => (
                               <kbd
                                 key={k}
-                                className="px-2.5 py-1 text-xs font-mono font-bold rounded-lg bg-zinc-800 border border-zinc-700 text-indigo-300 shadow-sm"
+                                className={`px-2 py-1 text-[11px] font-mono font-bold rounded-lg border shadow-xs ${
+                                  theme === "dark"
+                                    ? "bg-zinc-800 border-zinc-700 text-indigo-300"
+                                    : "bg-white border-slate-300 text-indigo-700"
+                                }`}
                               >
                                 {k}
                               </kbd>
@@ -979,9 +1054,13 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             </div>
 
             {/* Footer with Quick Button to Launch Command Palette */}
-            <div className="p-4 border-t border-zinc-800/60 bg-zinc-900/40 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span className="text-slate-400 font-mono">
-                Press <kbd className="px-2 py-0.5 bg-zinc-800 border border-zinc-700 rounded text-indigo-400 font-bold">Esc</kbd> anytime to dismiss overlays.
+            <div className={`p-4 border-t flex flex-wrap items-center justify-between gap-3 text-xs ${
+              theme === "dark" ? "border-zinc-800/60 bg-zinc-900/40" : "border-slate-200 bg-slate-50"
+            }`}>
+              <span className={`font-mono ${theme === "dark" ? "text-zinc-400" : "text-slate-600"}`}>
+                Press <kbd className={`px-2 py-0.5 border rounded font-bold ${
+                  theme === "dark" ? "bg-zinc-800 border-zinc-700 text-indigo-400" : "bg-white border-slate-300 text-indigo-700"
+                }`}>Esc</kbd> anytime to dismiss overlays.
               </span>
 
               <button

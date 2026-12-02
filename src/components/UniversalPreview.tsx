@@ -8,6 +8,7 @@ import {
 import { VirtualFile } from "../types";
 import { TsxComponentPreviewer } from "./TsxComponentPreviewer";
 import { UniversalFileInspector } from "./UniversalFileInspector";
+import { buildLocalhostPreviewHtml } from "../utils/previewBundler";
 
 interface UniversalPreviewProps {
   files: VirtualFile[];
@@ -230,179 +231,8 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
     setIframeKey(prev => prev + 1);
   };
 
-  // Build complete multi-file HTML + CSS + JS bundle supporting HTML/CSS/Tailwind/JS/JSX/TSX/Three.js/Chart.js/React
-  const generateLocalhostBundle = (): string => {
-    const htmlFile = files.find(f => f.path.toLowerCase().endsWith(".html") || f.path.toLowerCase() === "index.html");
-    const cssFiles = files.filter(f => f.path.toLowerCase().endsWith(".css"));
-    const jsFiles = files.filter(f => 
-      f.path.toLowerCase().endsWith(".js") || 
-      f.path.toLowerCase().endsWith(".jsx") || 
-      f.path.toLowerCase().endsWith(".ts") || 
-      f.path.toLowerCase().endsWith(".tsx")
-    );
-
-    // Extract all CSS contents
-    const combinedCSS = cssFiles.map(f => `/* File: ${f.path} */\n${f.content}`).join("\n\n");
-
-    // Extract all JS/React scripts & transform ES imports/exports for in-browser Babel execution
-    const transformCodeForBrowser = (code: string) => {
-      let cleaned = code;
-      cleaned = cleaned.replace(/import\s+type\s+[^;]+;/g, "");
-      cleaned = cleaned.replace(/import\s+React\s*,\s*\{([^}]+)\}\s*from\s*["']react["'];?/g, "const {$1} = React;");
-      cleaned = cleaned.replace(/import\s*\{([^}]+)\}\s*from\s*["']react["'];?/g, "const {$1} = React;");
-      cleaned = cleaned.replace(/import\s+React\s+from\s*["']react["'];?/g, "const React = window.React;");
-      cleaned = cleaned.replace(/import\s*\{([^}]+)\}\s*from\s*["']lucide-react["'];?/g, (match, icons) => {
-        const iconList = icons.split(",").map((i: string) => i.trim()).filter(Boolean);
-        return iconList.map((iconName: string) => `const ${iconName} = (props) => React.createElement('span', { className: 'inline-flex items-center justify-center ' + (props.className || '') }, React.createElement('i', { 'data-lucide': '${iconName.toLowerCase()}' }));`).join("\n");
-      });
-      cleaned = cleaned.replace(/import\s*\{([^}]+)\}\s*from\s*["'](?:motion\/react|framer-motion)["'];?/g, "const { motion, AnimatePresence } = window.Motion || { motion: { div: 'div', button: 'button', span: 'span', section: 'section' }, AnimatePresence: ({children}) => children };");
-      cleaned = cleaned.replace(/import\s+[^;]+from\s*["'][^"']+["'];?/g, "// Import statement processed for UMD runtime");
-      cleaned = cleaned.replace(/export\s+default\s+function\s+([A-Za-z0-9_]+)/g, "function $1\nwindow.App = $1;");
-      cleaned = cleaned.replace(/export\s+default\s+([A-Za-z0-9_]+);?/g, "window.App = $1;");
-      cleaned = cleaned.replace(/export\s+const\s+/g, "const ");
-      cleaned = cleaned.replace(/export\s+function\s+/g, "function ");
-      cleaned = cleaned.replace(/export\s+class\s+/g, "class ");
-      cleaned = cleaned.replace(/export\s+interface\s+/g, "interface ");
-      cleaned = cleaned.replace(/export\s+type\s+/g, "type ");
-      return cleaned;
-    };
-
-    const combinedJS = jsFiles.map(f => `// File: ${f.path}\n${transformCodeForBrowser(f.content)}`).join("\n\n");
-
-    // Base HTML template
-    let bodyContent = "";
-    if (htmlFile) {
-      bodyContent = htmlFile.content;
-      if (bodyContent.includes("<body")) {
-        const bodyMatch = bodyContent.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-        if (bodyMatch) bodyContent = bodyMatch[1];
-      }
-    } else {
-      bodyContent = `
-        <div id="root"></div>
-        <div id="app"></div>
-      `;
-    }
-
-    return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Localhost 3000 Universal Runtime</title>
-  
-  <!-- 1. TAILWIND CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- 2. REACT & REACT-DOM 18 CDNs -->
-  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-  
-  <!-- 3. BABEL STANDALONE (Transpiles JSX, TSX, ES6 live) -->
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  
-  <!-- 4. THREE.JS 3D CANVAS LIBRARY -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-  <!-- 5. CHART.JS & CANVAS-CONFETTI & AXIOS -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-  
-  <!-- 6. LUCIDE ICONS UMD -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <style>
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      background-color: #f8fafc;
-    }
-    ${combinedCSS}
-  </style>
-
-  <script>
-    // Intercept console logs and postMessage to parent IDE
-    (function() {
-      const origLog = console.log;
-      const origWarn = console.warn;
-      const origError = console.error;
-      const origInfo = console.info;
-
-      function sendLog(type, args) {
-        try {
-          const msg = Array.from(args).map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)).join(' ');
-          window.parent.postMessage({
-            source: 'workspace-iframe-console',
-            logType: type,
-            message: msg
-          }, '*');
-        } catch(e) {}
-      }
-
-      console.log = function(...args) { origLog.apply(console, args); sendLog('log', args); };
-      console.warn = function(...args) { origWarn.apply(console, args); sendLog('warn', args); };
-      console.error = function(...args) { origError.apply(console, args); sendLog('error', args); };
-      console.info = function(...args) { origInfo.apply(console, args); sendLog('info', args); };
-
-      window.onerror = function(msg, url, line) {
-        sendLog('error', ['Uncaught Error:', msg, 'at line', line]);
-      };
-    })();
-  </script>
-</head>
-<body>
-  ${bodyContent}
-
-  <!-- Injected Multi-File Workspace Engine -->
-  <script type="text/babel" data-presets="react,typescript">
-    try {
-      ${combinedJS}
-
-      // Auto-mount React component if defined
-      if (window.App && typeof window.App === 'function') {
-        const rootEl = document.getElementById('root') || document.getElementById('app') || document.body;
-        if (rootEl && window.ReactDOM && window.ReactDOM.createRoot) {
-          window.ReactDOM.createRoot(rootEl).render(React.createElement(window.App));
-        }
-      }
-
-      // Auto initialize Lucide icons
-      if (window.lucide) {
-        window.lucide.createIcons();
-      }
-    } catch(err) {
-      const errMsg = (err && err.message) || String(err);
-      console.warn("Workspace Execution Error:", errMsg);
-      const rootEl = document.getElementById('root') || document.body;
-      const errBox = document.createElement('div');
-      errBox.style.padding = '16px';
-      errBox.style.margin = '16px';
-      errBox.style.background = '#fef2f2';
-      errBox.style.border = '1px solid #fca5a5';
-      errBox.style.borderRadius = '12px';
-      errBox.style.color = '#991b1b';
-      errBox.style.fontFamily = 'monospace';
-      errBox.style.fontSize = '12px';
-      errBox.textContent = '';
-      const strongEl = document.createElement('strong');
-      strongEl.textContent = 'Runtime Render Exception:';
-      const preEl = document.createElement('pre');
-      preEl.style.whiteSpace = 'pre-wrap';
-      preEl.style.marginTop = '6px';
-      preEl.textContent = errMsg;
-      errBox.appendChild(strongEl);
-      errBox.appendChild(preEl);
-      rootEl.prepend(errBox);
-    }
-  </script>
-</body>
-</html>
-    `;
-  };
+  // Build complete multi-file HTML + CSS + JS bundle via pure bundler (strips local script/link tags to avoid srcdoc CORS errors)
+  const generateLocalhostBundle = (): string => buildLocalhostPreviewHtml(files);
 
   // Test mock API server endpoints
   const handleTestApiEndpoint = () => {
@@ -656,6 +486,7 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
               <button
                 onClick={() => {
                   const bundleCode = generateLocalhostBundle();
+                  const serializedBundle = JSON.stringify(bundleCode).replace(/</g, "\\u003c");
                   const sandboxedWrapper = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -668,14 +499,27 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
   </style>
 </head>
 <body>
-  <iframe sandbox="allow-scripts allow-modals allow-forms" srcdoc="${bundleCode.replace(/"/g, '&quot;')}"></iframe>
+  <iframe id="sandbox-frame" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+  <script>
+    document.getElementById("sandbox-frame").srcdoc = ${serializedBundle};
+  </script>
 </body>
 </html>`;
-                  const previewBlob = new Blob([sandboxedWrapper], { type: 'text/html' });
+                  const previewBlob = new Blob([sandboxedWrapper], { type: "text/html" });
                   const previewUrl = URL.createObjectURL(previewBlob);
                   const win = window.open(previewUrl, "_blank", "noopener,noreferrer");
                   if (win) {
                     setTimeout(() => URL.revokeObjectURL(previewUrl), 60000);
+                  } else {
+                    URL.revokeObjectURL(previewUrl);
+                    setConsoleLogs(prev => [
+                      ...prev,
+                      {
+                        type: "warn",
+                        text: "Popup blocked by browser. Allow popups to open Sandboxed Preview in a new tab.",
+                        time: new Date().toLocaleTimeString()
+                      }
+                    ]);
                   }
                 }}
                 className={`p-1.5 rounded-md transition-all cursor-pointer ${

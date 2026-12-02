@@ -34,42 +34,44 @@ export async function ensureSessionToken(): Promise<string> {
   inFlightSessionPromise = (async () => {
     const origin = typeof window !== "undefined" && window.location ? "" : "http://127.0.0.1:3000";
 
-    // 1. BUG-AUTH-001: First attempt to recover existing authenticated session from server cookie
     try {
-      const meRes = await fetch(`${origin}/api/auth/me`, {
-        method: "GET",
-        credentials: "include"
-      });
-      if (meRes.ok) {
-        const meData = await meRes.json().catch(() => null);
-        if (meData?.authenticated && meData?.token) {
-          setAuthToken(meData.token);
-          return meData.token;
+      // 1. BUG-AUTH-001: First attempt to recover existing authenticated session from server cookie
+      try {
+        const meRes = await fetch(`${origin}/api/auth/me`, {
+          method: "GET",
+          credentials: "include"
+        });
+        if (meRes.ok) {
+          const meData = await meRes.json().catch(() => null);
+          if (meData?.authenticated && meData?.token) {
+            setAuthToken(meData.token);
+            return meData.token;
+          }
         }
+      } catch {
+        // Ignore network errors when probing /api/auth/me
       }
-    } catch {
-      // Ignore network errors when probing /api/auth/me
-    }
 
-    // 2. Only mint a guest session if no authenticated session exists
-    try {
-      const res = await fetch(`${origin}/api/auth/guest-session`, {
-        method: "POST",
-        credentials: "include"
-      });
-      if (res.ok) {
-        const data = await res.json().catch(() => null);
-        if (data?.token) {
-          setAuthToken(data.token);
-          return data.token;
+      // 2. Only mint a guest session if no authenticated session exists
+      try {
+        const res = await fetch(`${origin}/api/auth/guest-session`, {
+          method: "POST",
+          credentials: "include"
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data?.token) {
+            setAuthToken(data.token);
+            return data.token;
+          }
         }
+      } catch (err) {
+        console.debug("Failed to acquire guest session token:", err);
       }
-    } catch (err) {
-      console.debug("Failed to acquire guest session token:", err);
+      return inMemorySessionToken;
     } finally {
       inFlightSessionPromise = null;
     }
-    return inMemorySessionToken;
   })();
 
   return inFlightSessionPromise;

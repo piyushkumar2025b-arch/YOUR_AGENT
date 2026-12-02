@@ -638,6 +638,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                     onJumpToLine={handleJumpToLineInternal}
                     editorTextareaRef={editorTextareaRef}
                     gutterRef={editorGutterRef}
+                    theme="dark"
                   />
                 );
               })()}

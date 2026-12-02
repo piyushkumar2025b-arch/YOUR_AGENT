@@ -24,6 +24,12 @@ import {
   Sparkles
 } from "lucide-react";
 import { fetchWithAuth } from "../utils/apiAuth";
+import {
+  HttpBodyType,
+  isSameOriginApiUrl,
+  compileHttpHeaders,
+  parseHttpRequestBody
+} from "../utils/httpRequestUtils";
 
 interface ApiClientStudioAgentProps {
   apiKey?: string;
@@ -123,7 +129,7 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
   const [apiKeyValue, setApiKeyValue] = useState<string>("");
 
   // Body
-  const [bodyType, setBodyType] = useState<"json" | "raw">("json");
+  const [bodyType, setBodyType] = useState<HttpBodyType>("json");
   const [bodyContent, setBodyContent] = useState<string>("{\n  \n}");
 
   // Response state
@@ -172,9 +178,14 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
     }
   };
 
+  const nextRowId = () =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
   // Add param row
   const addParamRow = () => {
-    const updated = [...params, { id: Math.random().toString(), key: "", value: "", enabled: true }];
+    const updated = [...params, { id: nextRowId(), key: "", value: "", enabled: true }];
     setParams(updated);
   };
 
@@ -196,7 +207,7 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
 
   // Add header row
   const addHeaderRow = () => {
-    setHeaders([...headers, { id: Math.random().toString(), key: "", value: "", enabled: true }]);
+    setHeaders([...headers, { id: nextRowId(), key: "", value: "", enabled: true }]);
   };
 
   // Remove header row
@@ -223,96 +234,147 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
   const loadPreset = (preset: typeof PRESET_REQUESTS[0]) => {
     setMethod(preset.method);
     setUrl(preset.url);
-    if (preset.headers && preset.headers.length > 0) {
-      setHeaders(preset.headers);
+    setHeaders(
+      preset.headers && preset.headers.length > 0
+        ? preset.headers.map(h => ({ ...h, id: nextRowId() }))
+        : []
+    );
+
+    const queryIdx = preset.url.indexOf("?");
+    if (queryIdx !== -1) {
+      const sp = new URLSearchParams(preset.url.slice(queryIdx + 1));
+      const parsedParams: KeyValuePair[] = [];
+      sp.forEach((v, k) => {
+        parsedParams.push({ id: nextRowId(), key: k, value: v, enabled: true });
+      });
+      setParams(parsedParams);
+    } else {
+      setParams([]);
     }
+
     if (preset.body) {
       setBodyContent(preset.body);
       setBodyType("json");
+    } else {
+      setBodyContent("");
+      setBodyType("none");
     }
   };
 
   // Execute Request
   const executeRequest = async () => {
-    if (!url.trim()) return;
+    const trimmedUrl = url.trim();
+    if (!trimmedUrl) return;
     setIsLoading(true);
     setRequestError(null);
     setResponseStatus(null);
     setResponseData(null);
 
-    const compiledHeaders: Record<string, string> = {};
-    headers.filter(h => h.enabled && h.key.trim()).forEach(h => {
-      compiledHeaders[h.key.trim()] = h.value;
+    const compiledHeaders = compileHttpHeaders(headers, {
+      authType,
+      bearerToken,
+      basicUser,
+      basicPass,
+      apiKeyHeader,
+      apiKeyValue
     });
-
-    // Apply Auth
-    if (authType === "bearer" && bearerToken.trim()) {
-      compiledHeaders["Authorization"] = `Bearer ${bearerToken.trim()}`;
-    } else if (authType === "basic" && (basicUser || basicPass)) {
-      compiledHeaders["Authorization"] = `Basic ${btoa(`${basicUser}:${basicPass}`)}`;
-    } else if (authType === "apikey" && apiKeyHeader.trim() && apiKeyValue.trim()) {
-      compiledHeaders[apiKeyHeader.trim()] = apiKeyValue.trim();
-    }
-
-    let parsedBody: any = undefined;
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && bodyContent.trim()) {
-      if (bodyType === "json") {
-        try {
-          parsedBody = JSON.parse(bodyContent);
-        } catch {
-          parsedBody = bodyContent;
-        }
-      } else {
-        parsedBody = bodyContent;
-      }
-    }
+    const parsedBody = parseHttpRequestBody(method, bodyContent, bodyType);
 
     try {
-      const res = await fetchWithAuth(
-        "/api/http-client/execute",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            url: url.trim(),
-            method,
-            headers: compiledHeaders,
-            body: parsedBody
-          })
-        },
-        apiKey
-      );
+      let resultStatus: number;
+      let resultStatusText: string;
+      let resultTimeMs: number;
+      let resultSizeBytes: number;
+      let resultHeaders: Record<string, string> = {};
+      let resultData: any;
 
-      const result = await res.json();
+      if (isSameOriginApiUrl(trimmedUrl)) {
+        const startedAt = performance.now();
+        const fetchOpts: RequestInit = {
+          method,
+          headers: compiledHeaders
+        };
+        if (parsedBody !== undefined) {
+          fetchOpts.body = typeof parsedBody === "string" ? parsedBody : JSON.stringify(parsedBody);
+          if (!compiledHeaders["Content-Type"] && !compiledHeaders["content-type"]) {
+            compiledHeaders["Content-Type"] = "application/json";
+          }
+        }
+        const directRes = await fetchWithAuth(trimmedUrl, fetchOpts, apiKey);
+        const rawText = await directRes.text();
+        resultTimeMs = Math.round(performance.now() - startedAt);
+        resultStatus = directRes.status;
+        resultStatusText = directRes.statusText || (directRes.ok ? "OK" : "Error");
+        resultSizeBytes = new Blob([rawText]).size;
+        directRes.headers.forEach((val, key) => {
+          resultHeaders[key] = val;
+        });
+        const contentType = (directRes.headers.get("content-type") || "").toLowerCase();
+        if (contentType.includes("application/json")) {
+          try {
+            resultData = JSON.parse(rawText);
+          } catch {
+            resultData = rawText;
+          }
+        } else {
+          resultData = rawText;
+        }
+      } else {
+        const res = await fetchWithAuth(
+          "/api/http-client/execute",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url: trimmedUrl,
+              method,
+              headers: compiledHeaders,
+              body: parsedBody
+            })
+          },
+          apiKey
+        );
 
-      if (!res.ok && !result.status) {
-        setRequestError(result.error || `HTTP ${res.status}`);
-        return;
+        const result = await res.json();
+        if (!res.ok && !result.status) {
+          setRequestError(result.error || `HTTP ${res.status}`);
+          return;
+        }
+        if (result.status === 502 && result.error) {
+          setRequestError(result.error);
+          return;
+        }
+        resultStatus = result.status;
+        resultStatusText = result.statusText || "";
+        resultTimeMs = result.timeMs;
+        resultSizeBytes = result.sizeBytes;
+        resultHeaders = result.headers || {};
+        resultData = result.data;
       }
 
-      setResponseStatus(result.status);
-      setResponseStatusText(result.statusText || "");
-      setResponseTimeMs(result.timeMs);
-      setResponseSizeBytes(result.sizeBytes);
-      setResponseHeaders(result.headers || {});
-      setResponseData(result.data);
+      setResponseStatus(resultStatus);
+      setResponseStatusText(resultStatusText);
+      setResponseTimeMs(resultTimeMs);
+      setResponseSizeBytes(resultSizeBytes);
+      setResponseHeaders(resultHeaders);
+      setResponseData(resultData);
 
       // Save to history
       const newHistoryItem: SavedRequest = {
-        id: Math.random().toString(),
-        name: `${method} ${url.split("?")[0]}`,
+        id: nextRowId(),
+        name: `${method} ${trimmedUrl.split("?")[0]}`,
         method,
-        url,
+        url: trimmedUrl,
         timestamp: Date.now()
       };
-      const updatedHistory = [newHistoryItem, ...history.filter(h => h.url !== url)].slice(0, 20);
+      const updatedHistory = [newHistoryItem, ...history.filter(h => h.url !== trimmedUrl)].slice(0, 20);
       setHistory(updatedHistory);
       try {
         localStorage.setItem("remix_api_client_history", JSON.stringify(updatedHistory));
       } catch {}
 
       if (onAddLog) {
-        onAddLog("api_test", `${method} ${url} -> ${result.status} (${result.timeMs}ms)`);
+        onAddLog("api_test", `${method} ${trimmedUrl} -> ${resultStatus} (${resultTimeMs}ms)`);
       }
     } catch (err: any) {
       setRequestError(err?.message || "Failed to execute request.");
@@ -404,34 +466,35 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
       isDark ? "bg-[#0c0d12] text-zinc-200" : "bg-slate-50 text-slate-800"
     }`}>
       {/* Top Header Bar */}
-      <div className={`px-4 py-2.5 flex items-center justify-between border-b shrink-0 ${
+      <div className={`px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b shrink-0 ${
         isDark ? "bg-[#11131a] border-zinc-800/80" : "bg-white border-slate-200"
       }`}>
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-indigo-400 border border-indigo-500/30">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1.5 rounded-lg bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
             <Zap className="w-4 h-4 text-indigo-400" />
           </div>
-          <div>
-            <h1 className="text-xs font-bold tracking-wide flex items-center gap-2">
+          <div className="min-w-0">
+            <h1 className="text-xs font-bold tracking-wide flex items-center gap-2 flex-wrap">
               REST & API Studio
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                 HTTP Client
               </span>
             </h1>
-            <p className="text-[10px] text-zinc-500">Test backend endpoints, inspect responses & generate client code</p>
+            <p className="text-[10px] text-zinc-500 truncate">Test backend endpoints, inspect responses & generate client code</p>
           </div>
         </div>
 
         {/* Quick presets selector */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-w-full">
           <span className="text-[11px] text-zinc-400 hidden sm:inline">Presets:</span>
           <select
+            aria-label="Example API Request Presets"
             onChange={(e) => {
               const preset = PRESET_REQUESTS.find(p => p.name === e.target.value);
               if (preset) loadPreset(preset);
             }}
             defaultValue=""
-            className={`text-xs px-2.5 py-1 rounded-md border outline-none cursor-pointer ${
+            className={`text-xs px-2.5 py-1.5 rounded-md border outline-none cursor-pointer max-w-[200px] sm:max-w-none ${
               isDark ? "bg-zinc-900 border-zinc-700 text-zinc-200" : "bg-slate-100 border-slate-300 text-slate-700"
             }`}
           >
@@ -446,15 +509,16 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
       {/* Main Container - Split View */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
         {/* Left Column: Request Builder */}
-        <div className={`flex-1 flex flex-col min-w-0 border-r overflow-hidden ${
+        <div className={`flex-1 flex flex-col min-w-0 lg:border-r border-b lg:border-b-0 overflow-hidden ${
           isDark ? "border-zinc-800" : "border-slate-200"
         }`}>
           {/* Method and URL Bar */}
-          <div className="p-3 border-b shrink-0 flex items-center gap-2">
+          <div className="p-3 border-b shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-2">
             <select
+              aria-label="HTTP Method"
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className={`font-mono text-xs font-bold px-3 py-2 rounded-lg border outline-none cursor-pointer ${
+              className={`font-mono text-xs font-bold px-2.5 sm:px-3 py-2 rounded-lg border outline-none cursor-pointer shrink-0 ${
                 getMethodColor(method)
               } ${isDark ? "bg-[#14161f] border-zinc-700" : "bg-white border-slate-300"}`}
             >
@@ -467,9 +531,10 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
               <option value="OPTIONS">OPTIONS</option>
             </select>
 
-            <div className="flex-1 relative">
+            <div className="flex-1 min-w-[160px] relative">
               <input
                 type="text"
+                aria-label="Request URL"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 onKeyDown={(e) => {
@@ -511,17 +576,17 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
           </div>
 
           {/* Request Sub-Tabs */}
-          <div className={`flex items-center px-3 border-b shrink-0 gap-1 ${
+          <div className={`flex items-center px-3 border-b shrink-0 gap-1 overflow-x-auto scrollbar-none ${
             isDark ? "bg-[#10121a] border-zinc-800/80" : "bg-slate-100/70 border-slate-200"
           }`}>
             {(["params", "headers", "body", "auth", "snippets"] as const).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-3 py-2 text-xs font-medium capitalize border-b-2 transition-all cursor-pointer ${
+                className={`px-3 py-2 text-xs font-medium capitalize border-b-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === tab
                     ? "border-indigo-500 text-indigo-400 font-bold"
-                    : "border-transparent text-zinc-400 hover:text-zinc-200"
+                    : (isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-600 hover:text-slate-900")
                 }`}
               >
                 {tab === "params" && `Params (${params.filter(p => p.enabled && p.key).length})`}

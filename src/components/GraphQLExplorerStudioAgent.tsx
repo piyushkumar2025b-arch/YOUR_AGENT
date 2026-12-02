@@ -208,16 +208,23 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
         variables: Object.keys(parsedVariables).length > 0 ? parsedVariables : undefined
       };
 
-      const res = await fetchWithAuth("/api/http-client/execute", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: endpointUrl.trim(),
-          method: "POST",
-          headers: parsedHeaders,
-          body: JSON.stringify(payload)
-        })
-      });
+      const isLocalEndpoint = endpointUrl.trim().startsWith("/") && !endpointUrl.trim().startsWith("//");
+      const res = isLocalEndpoint
+        ? await fetchWithAuth(endpointUrl.trim(), {
+            method: "POST",
+            headers: parsedHeaders,
+            body: JSON.stringify(payload)
+          })
+        : await fetchWithAuth("/api/http-client/execute", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url: endpointUrl.trim(),
+              method: "POST",
+              headers: parsedHeaders,
+              body: JSON.stringify(payload)
+            })
+          });
 
       const data = await res.json();
       const elapsed = Math.round(performance.now() - startTime);

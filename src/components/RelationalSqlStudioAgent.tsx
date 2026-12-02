@@ -20,6 +20,12 @@ import {
 } from "lucide-react";
 import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 import { VirtualFile } from "../types";
+import {
+  buildWorkspaceSqlTables,
+  evaluateWhereCondition,
+  mergeJoinedRows,
+  type SqlTable
+} from "../utils/sqlEngine";
 
 interface RelationalSqlStudioAgentProps {
   files?: VirtualFile[];
@@ -27,13 +33,6 @@ interface RelationalSqlStudioAgentProps {
   selectedModel?: string;
   theme?: "light" | "dark" | string;
   onAddLog?: (type: string, message: string) => void;
-}
-
-// In-Memory Database Table Shape
-interface SqlTable {
-  name: string;
-  columns: { name: string; type: "INTEGER" | "TEXT" | "REAL" | "BOOLEAN"; isPk?: boolean }[];
-  rows: Record<string, any>[];
 }
 
 // Starter Datasets
@@ -171,54 +170,9 @@ export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> =
       ...STARTER_DATABASES
     };
     if (files && files.length > 0) {
-      const workspaceTables: SqlTable[] = [
-        {
-          name: "workspace_files",
-          columns: [
-            { name: "id", type: "INTEGER", isPk: true },
-            { name: "path", type: "TEXT" },
-            { name: "language", type: "TEXT" },
-            { name: "size_bytes", type: "INTEGER" },
-            { name: "is_user_created", type: "BOOLEAN" }
-          ],
-          rows: files.map((f, idx) => ({
-            id: idx + 1,
-            path: f.path,
-            language: f.language || f.path.split(".").pop() || "txt",
-            size_bytes: f.content ? f.content.length : 0,
-            is_user_created: Boolean(f.isUserCreated)
-          }))
-        }
-      ];
-
-      const pkgFile = files.find(f => f.path === "package.json");
-      if (pkgFile && pkgFile.content) {
-        try {
-          const pkgJson = JSON.parse(pkgFile.content);
-          const deps = { ...(pkgJson.dependencies || {}), ...(pkgJson.devDependencies || {}) };
-          const depRows = Object.entries(deps).map(([name, ver], idx) => ({
-            id: idx + 1,
-            name,
-            version: String(ver),
-            is_dev: Boolean(pkgJson.devDependencies?.[name])
-          }));
-
-          workspaceTables.push({
-            name: "package_dependencies",
-            columns: [
-              { name: "id", type: "INTEGER", isPk: true },
-              { name: "name", type: "TEXT" },
-              { name: "version", type: "TEXT" },
-              { name: "is_dev", type: "BOOLEAN" }
-            ],
-            rows: depRows
-          });
-        } catch {}
-      }
-
       list["workspace"] = {
         label: `Project Workspace Files (${files.length} files)`,
-        tables: workspaceTables
+        tables: buildWorkspaceSqlTables(files)
       };
     }
     return list;
@@ -230,54 +184,14 @@ export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> =
     if (!files || files.length === 0) {
       return JSON.parse(JSON.stringify(STARTER_DATABASES["ecommerce"].tables));
     }
-
-    const tables: SqlTable[] = [
-      {
-        name: "workspace_files",
-        columns: [
-          { name: "id", type: "INTEGER", isPk: true },
-          { name: "path", type: "TEXT" },
-          { name: "language", type: "TEXT" },
-          { name: "size_bytes", type: "INTEGER" },
-          { name: "is_user_created", type: "BOOLEAN" }
-        ],
-        rows: files.map((f, idx) => ({
-          id: idx + 1,
-          path: f.path,
-          language: f.language || f.path.split(".").pop() || "txt",
-          size_bytes: f.content ? f.content.length : 0,
-          is_user_created: Boolean(f.isUserCreated)
-        }))
-      }
-    ];
-
-    const pkgFile = files.find(f => f.path === "package.json");
-    if (pkgFile && pkgFile.content) {
-      try {
-        const pkgJson = JSON.parse(pkgFile.content);
-        const deps = { ...(pkgJson.dependencies || {}), ...(pkgJson.devDependencies || {}) };
-        const depRows = Object.entries(deps).map(([name, ver], idx) => ({
-          id: idx + 1,
-          name,
-          version: String(ver),
-          is_dev: Boolean(pkgJson.devDependencies?.[name])
-        }));
-
-        tables.push({
-          name: "package_dependencies",
-          columns: [
-            { name: "id", type: "INTEGER", isPk: true },
-            { name: "name", type: "TEXT" },
-            { name: "version", type: "TEXT" },
-            { name: "is_dev", type: "BOOLEAN" }
-          ],
-          rows: depRows
-        });
-      } catch {}
-    }
-
-    return tables;
+    return buildWorkspaceSqlTables(files);
   });
+
+  useEffect(() => {
+    if (activeDbKey === "workspace" && files && files.length > 0) {
+      setDatabase(buildWorkspaceSqlTables(files));
+    }
+  }, [files, activeDbKey]);
 
   const [sqlQuery, setSqlQuery] = useState<string>(() =>
     files && files.length > 0
@@ -381,7 +295,7 @@ export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> =
 
             if (matches.length > 0) {
               matches.forEach(mRow => {
-                combinedRows.push({ ...pRow, ...mRow });
+                combinedRows.push(mergeJoinedRows(pRow, mRow, primaryTable, joinedTable));
               });
             } else if (joinType === "LEFT") {
               combinedRows.push({ ...pRow });
@@ -396,7 +310,7 @@ export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> =
         if (whereMatch) {
           const condition = whereMatch[1].trim();
           combinedRows = combinedRows.filter(row => {
-            return evaluateSimpleCondition(condition, row);
+            return evaluateWhereCondition(condition, row);
           });
         }
 
@@ -467,8 +381,10 @@ export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> =
           newRow[col] = vals[idx] !== undefined ? vals[idx] : null;
         });
 
-        table.rows.push(newRow);
-        setDatabase([...database]);
+        const updatedRows = [...table.rows, newRow];
+        setDatabase(prev =>
+          prev.map(t => (t.name.toLowerCase() === tableName ? { ...t, rows: updatedRows } : t))
+        );
         setAffectedMessage(`1 row inserted into '${tableName}'.`);
         setQueryColumns(table.columns.map(c => c.name));
         setQueryRows([newRow]);
@@ -504,19 +420,24 @@ export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> =
         }
 
         let updatedCount = 0;
-        table.rows.forEach(row => {
-          if (!condition || evaluateSimpleCondition(condition, row)) {
+        const updatedRows = table.rows.map(row => {
+          if (!condition || evaluateWhereCondition(condition, row)) {
+            const nextRow = { ...row };
             assignments.forEach(a => {
-              row[a.col] = a.val;
+              nextRow[a.col] = a.val;
             });
             updatedCount++;
+            return nextRow;
           }
+          return row;
         });
 
-        setDatabase([...database]);
+        setDatabase(prev =>
+          prev.map(t => (t.name.toLowerCase() === tableName ? { ...t, rows: updatedRows } : t))
+        );
         setAffectedMessage(`Updated ${updatedCount} rows in '${tableName}'.`);
         setQueryColumns(table.columns.map(c => c.name));
-        setQueryRows(table.rows);
+        setQueryRows(updatedRows);
         setExecutionTimeMs(Math.round(performance.now() - startTime));
         return;
       }
@@ -588,14 +509,14 @@ export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> =
         if (!table) throw new Error(`Table '${tableName}' does not exist.`);
 
         const initialCount = table.rows.length;
-        if (condition) {
-          table.rows = table.rows.filter(row => !evaluateSimpleCondition(condition, row));
-        } else {
-          table.rows = [];
-        }
+        const remainingRows = condition
+          ? table.rows.filter(row => !evaluateWhereCondition(condition, row))
+          : [];
 
-        const deletedCount = initialCount - table.rows.length;
-        setDatabase([...database]);
+        const deletedCount = initialCount - remainingRows.length;
+        setDatabase(prev =>
+          prev.map(t => (t.name.toLowerCase() === tableName ? { ...t, rows: remainingRows } : t))
+        );
         setAffectedMessage(`${deletedCount} rows deleted from '${tableName}'.`);
         setQueryColumns([]);
         setQueryRows([]);
@@ -608,41 +529,6 @@ export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> =
       setQueryError(err?.message || "Failed to execute SQL statement.");
       setQueryColumns([]);
       setQueryRows([]);
-    }
-  };
-
-  // Helper condition evaluator for WHERE expressions
-  const evaluateSimpleCondition = (expr: string, row: Record<string, any>): boolean => {
-    try {
-      const match = expr.match(/([a-zA-Z0-9_]+)\s*(=|!=|>=|<=|>|<|LIKE)\s*(.+)/i);
-      if (!match) return true;
-
-      const col = match[1].trim();
-      const op = match[2].trim().toUpperCase();
-      let expectedRaw = match[3].trim().replace(/;$/, "");
-
-      let expected: any = expectedRaw;
-      if (/^['"].*['"]$/.test(expectedRaw)) {
-        expected = expectedRaw.slice(1, -1);
-      } else if (!isNaN(Number(expectedRaw))) {
-        expected = Number(expectedRaw);
-      }
-
-      const val = row[col];
-
-      if (op === "=") return String(val).toLowerCase() === String(expected).toLowerCase();
-      if (op === "!=") return String(val).toLowerCase() !== String(expected).toLowerCase();
-      if (op === ">") return Number(val) > Number(expected);
-      if (op === "<") return Number(val) < Number(expected);
-      if (op === ">=") return Number(val) >= Number(expected);
-      if (op === "<=") return Number(val) <= Number(expected);
-      if (op === "LIKE") {
-        const pattern = String(expected).replace(/%/g, ".*");
-        return new RegExp(`^${pattern}$`, "i").test(String(val));
-      }
-      return true;
-    } catch {
-      return true;
     }
   };
 

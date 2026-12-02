@@ -33,11 +33,37 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   apiKey,
   onApiKeyChange,
 }) => {
-  // Regulation & Data Usage Settings
-  const [dataAccessMode, setDataAccessMode] = useState<"full" | "permission">("permission");
-  const [enableTelemetry, setEnableTelemetry] = useState<boolean>(false);
-  const [enableLocalCache, setEnableLocalCache] = useState<boolean>(true);
-  const [enableContextSharing, setEnableContextSharing] = useState<boolean>(true);
+  const isDark = theme !== "light";
+
+  // Regulation & Data Usage Settings (persisted cleanly in localStorage)
+  const [dataAccessMode, setDataAccessMode] = useState<"full" | "permission">(() => {
+    try {
+      const saved = localStorage.getItem("vibecoder_settings_governance");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.dataAccessMode === "full" ? "full" : "permission";
+      }
+    } catch {}
+    return "permission";
+  });
+  const [enableTelemetry, setEnableTelemetry] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("vibecoder_settings_governance");
+      return saved ? Boolean(JSON.parse(saved).enableTelemetry) : false;
+    } catch { return false; }
+  });
+  const [enableLocalCache, setEnableLocalCache] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("vibecoder_settings_governance");
+      return saved ? JSON.parse(saved).enableLocalCache !== false : true;
+    } catch { return true; }
+  });
+  const [enableContextSharing, setEnableContextSharing] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("vibecoder_settings_governance");
+      return saved ? JSON.parse(saved).enableContextSharing !== false : true;
+    } catch { return true; }
+  });
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [confirmClearCache, setConfirmClearCache] = useState<boolean>(false);
 
@@ -146,17 +172,40 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
   // Connectors State
   const [hfToken, setHfToken] = useState<string>("");
-  const [webhookUrl, setWebhookUrl] = useState<string>("");
-  const [connectedServices, setConnectedServices] = useState<{ [key: string]: boolean }>({
-    openrouter: Boolean(apiKey),
-    github: true,
-    supabase: true,
-    huggingface: false,
-    webhook: false,
+  const [webhookUrl, setWebhookUrl] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("vibecoder_settings_governance");
+      return saved ? String(JSON.parse(saved).webhookUrl || "") : "";
+    } catch { return ""; }
   });
 
+  const persistGovernance = (overrides?: Partial<{
+    dataAccessMode: "full" | "permission";
+    enableTelemetry: boolean;
+    enableLocalCache: boolean;
+    enableContextSharing: boolean;
+    webhookUrl: string;
+  }>) => {
+    try {
+      const payload = {
+        dataAccessMode,
+        enableTelemetry,
+        enableLocalCache,
+        enableContextSharing,
+        webhookUrl,
+        ...overrides
+      };
+      localStorage.setItem("vibecoder_settings_governance", JSON.stringify(payload));
+    } catch {}
+  };
+
+  useEffect(() => {
+    persistGovernance();
+  }, [dataAccessMode, enableTelemetry, enableLocalCache, enableContextSharing, webhookUrl]);
+
   const handleSaveSettings = () => {
-    setSavedNotice("Settings & Data Regulations updated successfully!");
+    persistGovernance();
+    setSavedNotice("Settings & Data Governance preferences saved.");
     setTimeout(() => setSavedNotice(null), 3000);
   };
 
@@ -167,9 +216,19 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       return;
     }
     setConfirmClearCache(false);
-    localStorage.clear();
-    setSavedNotice("Local cache cleared!");
-    setTimeout(() => setSavedNotice(null), 3000);
+    try {
+      const transientKeys = [
+        "openrouter_models_cache",
+        "openrouter_models_cache_ts",
+        "remix_api_client_history",
+        "agent_workspace_files",
+        "agent_workspace_messages",
+        "agent_workspace_actions"
+      ];
+      transientKeys.forEach((k) => localStorage.removeItem(k));
+    } catch {}
+    setSavedNotice("Transient caches & request history cleared (active workspace files and credentials preserved).");
+    setTimeout(() => setSavedNotice(null), 3500);
   };
 
   return (
@@ -185,7 +244,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight">System Settings & Data Governance</h2>
-            <p className="text-xs text-slate-400">Configure layout sliders, data content regulations, and AI connectors</p>
+            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Configure layout sliders, data content regulations, and AI connectors</p>
           </div>
         </div>
 
@@ -198,8 +257,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       </div>
 
       {savedNotice && (
-        <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-2.5 text-emerald-400 text-xs font-semibold flex items-center gap-2 shrink-0">
-          <CheckCircle2 className="w-4 h-4" />
+        <div className={`border-b px-6 py-2.5 text-xs font-semibold flex items-center gap-2 shrink-0 ${
+          isDark
+            ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+            : "bg-emerald-50 border-emerald-200 text-emerald-700"
+        }`}>
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{savedNotice}</span>
         </div>
       )}
@@ -345,17 +408,17 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               onClick={() => setDataAccessMode("permission")}
               className={`p-4 rounded-xl border cursor-pointer transition-all ${
                 dataAccessMode === "permission"
-                  ? "border-emerald-500 bg-emerald-950/20 dark:bg-emerald-950/30 shadow-xs"
-                  : "border-slate-200 dark:border-zinc-800 hover:border-slate-300"
+                  ? (isDark ? "border-emerald-500 bg-emerald-950/30 shadow-xs" : "border-emerald-500 bg-emerald-50 shadow-xs")
+                  : (isDark ? "border-zinc-800 hover:border-zinc-700" : "border-slate-200 hover:border-slate-300")
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="flex items-center gap-2 font-bold text-xs text-emerald-500">
+                <span className={`flex items-center gap-2 font-bold text-xs ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>
                   <Lock className="w-4 h-4" /> Strict Permission-Based (Recommended)
                 </span>
                 {dataAccessMode === "permission" && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className={`text-xs leading-relaxed ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                 Code files are processed in isolated memory. AI models do NOT store, index, or train on your workspace data.
               </p>
             </div>
@@ -364,17 +427,17 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               onClick={() => setDataAccessMode("full")}
               className={`p-4 rounded-xl border cursor-pointer transition-all ${
                 dataAccessMode === "full"
-                  ? "border-amber-500 bg-amber-950/20 dark:bg-amber-950/30 shadow-xs"
-                  : "border-slate-200 dark:border-zinc-800 hover:border-slate-300"
+                  ? (isDark ? "border-amber-500 bg-amber-950/30 shadow-xs" : "border-amber-500 bg-amber-50 shadow-xs")
+                  : (isDark ? "border-zinc-800 hover:border-zinc-700" : "border-slate-200 hover:border-slate-300")
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="flex items-center gap-2 font-bold text-xs text-amber-500">
+                <span className={`flex items-center gap-2 font-bold text-xs ${isDark ? "text-amber-400" : "text-amber-700"}`}>
                   <Zap className="w-4 h-4" /> Full Access & Context Optimization
                 </span>
                 {dataAccessMode === "full" && <CheckCircle2 className="w-4 h-4 text-amber-500" />}
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className={`text-xs leading-relaxed ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                 Allows AI models full access to cross-file analysis and telemetry to provide higher quality contextual completions.
               </p>
             </div>
@@ -458,41 +521,45 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <div className="space-y-4">
             
             {/* Setup Guide Checklist Box */}
-            <div className="p-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-xs space-y-2">
-              <span className="font-bold text-indigo-400 flex items-center gap-1.5">
-                <Zap className="w-4 h-4 text-amber-400" /> Complete Setup Guide for Full Workspace Features:
+            <div className={`p-4 rounded-xl border text-xs space-y-2 ${
+              isDark ? "border-indigo-500/30 bg-indigo-500/10" : "border-indigo-200 bg-indigo-50/70"
+            }`}>
+              <span className={`font-bold flex items-center gap-1.5 ${isDark ? "text-indigo-400" : "text-indigo-700"}`}>
+                <Zap className="w-4 h-4 text-amber-500" /> Complete Setup Guide for Full Workspace Features:
               </span>
-              <ul className="space-y-1.5 font-mono text-[11px] text-slate-300">
+              <ul className={`space-y-1.5 font-mono text-[11px] ${isDark ? "text-zinc-300" : "text-slate-700"}`}>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-amber-400 font-bold shrink-0">1. OpenRouter Key:</span>
-                  <span>Get your key from <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline font-bold">openrouter.ai/keys</a> and paste below.</span>
+                  <span className={`font-bold shrink-0 ${isDark ? "text-amber-400" : "text-amber-700"}`}>1. OpenRouter Key:</span>
+                  <span>Get your key from <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline font-bold">openrouter.ai/keys</a> and paste below.</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-amber-400 font-bold shrink-0">2. GitHub Integration:</span>
-                  <span>Create a Personal Access Token at <a href="https://github.com/settings/tokens" target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline font-bold">github.com/settings/tokens</a> with <code className="text-emerald-400 font-bold">repo</code> scope for pushing code.</span>
+                  <span className={`font-bold shrink-0 ${isDark ? "text-amber-400" : "text-amber-700"}`}>2. GitHub Integration:</span>
+                  <span>Create a Personal Access Token at <a href="https://github.com/settings/tokens" target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline font-bold">github.com/settings/tokens</a> with <code className={`font-bold ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>repo</code> scope for pushing code.</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-amber-400 font-bold shrink-0">3. Supabase Cloud DB:</span>
-                  <span>Retrieve Project URL and Anon Key from <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline font-bold">supabase.com/dashboard</a> settings.</span>
+                  <span className={`font-bold shrink-0 ${isDark ? "text-amber-400" : "text-amber-700"}`}>3. Supabase Cloud DB:</span>
+                  <span>Retrieve Project URL and Anon Key from <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline font-bold">supabase.com/dashboard</a> settings.</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-amber-400 font-bold shrink-0">4. Google & Gmail:</span>
+                  <span className={`font-bold shrink-0 ${isDark ? "text-amber-400" : "text-amber-700"}`}>4. Google & Gmail:</span>
                   <span>Click "Connect Google Account" in the top bar to enable Gmail & Drive exports.</span>
                 </li>
               </ul>
             </div>
 
             {/* Network Speed Test Banner Card */}
-            <div className="p-4 rounded-xl border border-sky-500/30 bg-sky-950/20 flex flex-wrap items-center justify-between gap-3">
+            <div className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+              isDark ? "border-sky-500/30 bg-sky-950/20" : "border-sky-200 bg-sky-50"
+            }`}>
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                <div className="p-2.5 rounded-xl bg-sky-500/10 text-sky-500 border border-sky-500/20">
                   <Activity className="w-5 h-5 animate-pulse" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-white flex items-center gap-2">
+                  <h4 className={`text-xs font-bold flex items-center gap-2 ${isDark ? "text-white" : "text-slate-900"}`}>
                     Network Speed & Bandwidth Diagnostic Tool
                   </h4>
-                  <p className="text-[11px] text-zinc-400">Test download/upload speeds, latency ping (ms), and connection stability.</p>
+                  <p className={`text-[11px] ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Test download/upload speeds, latency ping (ms), and connection stability.</p>
                 </div>
               </div>
 
@@ -505,10 +572,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
 
             {/* Comprehensive API Keys Management Section */}
-            <div className="p-4 rounded-xl border border-indigo-500/30 bg-indigo-950/20 space-y-4">
-              <div className="flex flex-wrap items-center justify-between border-b border-zinc-800 pb-2 gap-2">
-                <span className="font-extrabold text-xs text-indigo-400 flex items-center gap-2">
-                  <Key className="w-4 h-4 text-amber-400" /> Comprehensive API Keys & Credentials Manager
+            <div className={`p-4 rounded-xl border space-y-4 ${
+              isDark ? "border-indigo-500/30 bg-indigo-950/20" : "border-indigo-200 bg-slate-50"
+            }`}>
+              <div className={`flex flex-wrap items-center justify-between border-b pb-2 gap-2 ${
+                isDark ? "border-zinc-800" : "border-slate-200"
+              }`}>
+                <span className={`font-extrabold text-xs flex items-center gap-2 ${isDark ? "text-indigo-400" : "text-indigo-700"}`}>
+                  <Key className="w-4 h-4 text-amber-500" /> Comprehensive API Keys & Credentials Manager
                 </span>
                 
                 <button
@@ -523,16 +594,20 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
               {/* Key Test Results Display */}
               {Object.keys(keyTestResults).length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] font-mono">
+                <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-xl border text-[11px] font-mono ${
+                  isDark ? "bg-zinc-950 border-zinc-800" : "bg-white border-slate-200"
+                }`}>
                   {Object.entries(keyTestResults).map(([keyName, res]) => (
-                    <div key={keyName} className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-between">
-                      <span className="font-bold text-zinc-300 uppercase">{keyName}:</span>
+                    <div key={keyName} className={`p-2 rounded-lg border flex items-center justify-between ${
+                      isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"
+                    }`}>
+                      <span className={`font-bold uppercase ${isDark ? "text-zinc-300" : "text-slate-700"}`}>{keyName}:</span>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         res.status === "ok"
-                          ? "bg-emerald-500/10 text-emerald-400"
+                          ? "bg-emerald-500/10 text-emerald-500"
                           : res.status === "error"
-                          ? "bg-rose-500/10 text-rose-400"
-                          : "bg-zinc-800 text-zinc-500"
+                          ? "bg-rose-500/10 text-rose-500"
+                          : (isDark ? "bg-zinc-800 text-zinc-400" : "bg-slate-200 text-slate-600")
                       }`}>
                         {res.msg} {res.latency > 0 && `(${res.latency}ms)`}
                       </span>
@@ -544,49 +619,57 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 {/* Gemini API Key */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-300 uppercase block">Google Gemini API Key</label>
+                  <label className={`text-[10px] font-bold uppercase block ${isDark ? "text-zinc-300" : "text-slate-700"}`}>Google Gemini API Key</label>
                   <input
                     type="password"
                     value={geminiKey}
                     onChange={(e) => setGeminiKey(e.target.value)}
                     placeholder="AIzaSy..."
-                    className="w-full p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white font-mono text-xs outline-none focus:border-indigo-500"
+                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-indigo-500 ${
+                      isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-slate-300 text-slate-900"
+                    }`}
                   />
                 </div>
 
                 {/* YouTube Data API Key */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-300 uppercase block">YouTube Data API Key</label>
+                  <label className={`text-[10px] font-bold uppercase block ${isDark ? "text-zinc-300" : "text-slate-700"}`}>YouTube Data API Key</label>
                   <input
                     type="password"
                     value={ytKey}
                     onChange={(e) => setYtKey(e.target.value)}
                     placeholder="AIzaSy..."
-                    className="w-full p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white font-mono text-xs outline-none focus:border-indigo-500"
+                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-indigo-500 ${
+                      isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-slate-300 text-slate-900"
+                    }`}
                   />
                 </div>
 
                 {/* Unsplash API Key */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-300 uppercase block">Unsplash Stock Photos API Key</label>
+                  <label className={`text-[10px] font-bold uppercase block ${isDark ? "text-zinc-300" : "text-slate-700"}`}>Unsplash Stock Photos API Key</label>
                   <input
                     type="password"
                     value={unsplashKey}
                     onChange={(e) => setUnsplashKey(e.target.value)}
                     placeholder="Client-ID..."
-                    className="w-full p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white font-mono text-xs outline-none focus:border-indigo-500"
+                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-indigo-500 ${
+                      isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-slate-300 text-slate-900"
+                    }`}
                   />
                 </div>
 
                 {/* OpenWeather / Air Quality Key */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-300 uppercase block">OpenWeather / AQI Key</label>
+                  <label className={`text-[10px] font-bold uppercase block ${isDark ? "text-zinc-300" : "text-slate-700"}`}>OpenWeather / AQI Key</label>
                   <input
                     type="password"
                     value={weatherKey}
                     onChange={(e) => setWeatherKey(e.target.value)}
                     placeholder="ow_..."
-                    className="w-full p-2 rounded-lg bg-zinc-900 border border-zinc-700 text-white font-mono text-xs outline-none focus:border-indigo-500"
+                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-indigo-500 ${
+                      isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-slate-300 text-slate-900"
+                    }`}
                   />
                 </div>
               </div>

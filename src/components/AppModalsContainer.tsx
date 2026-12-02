@@ -35,6 +35,7 @@ const GoogleWorkspaceModal = safeLazy(() => import("./GoogleWorkspaceModal"), "G
 
 interface AppModalsContainerProps {
   theme: "light" | "dark" | string;
+  currentUserId?: string;
   showGoogleServicesModal?: boolean;
   setShowGoogleServicesModal?: (show: boolean) => void;
   handleCreateFile?: (filePath: string, content: string) => void;
@@ -117,6 +118,7 @@ interface AppModalsContainerProps {
 
 export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(({
   theme,
+  currentUserId = "guest",
   showGoToLineModal,
   setShowGoToLineModal,
   gotoLineInput,
@@ -801,7 +803,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
       {/* FLOATING PERSISTENT MINI MUSIC PLAYER BAR */}
       {isMusicPlaying && activeTab !== "music" && currentTrackIndex !== null && musicTracks[currentTrackIndex] && (
-        <div className="fixed bottom-4 right-4 z-50 bg-[#121214]/95 text-white p-3 pr-4 rounded-2xl border border-violet-500/40 shadow-2xl backdrop-blur-md flex items-center gap-3.5 animate-in slide-in-from-bottom-5 max-w-md">
+        <div className="fixed bottom-16 md:bottom-4 right-3 md:right-4 z-50 bg-[#121214]/95 text-white p-3 pr-4 rounded-2xl border border-violet-500/40 shadow-2xl backdrop-blur-md flex items-center gap-3.5 animate-in slide-in-from-bottom-5 max-w-[calc(100vw-1.5rem)] sm:max-w-md">
           <div className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/10">
             <img
               src={musicTracks[currentTrackIndex].imageUrl}
@@ -890,44 +892,45 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
         </React.Suspense>
       )}
 
-      {/* GLOBAL KEYBOARD SHORTCUTS & COMMAND PALETTE SYSTEM */}
-      {(isShortcutsHelpOpen || isCommandPaletteOpen) && (
-        <React.Suspense fallback={null}>
-          <KeyboardShortcutsModal
-            files={files}
-            selectedFilePath={selectedFilePath}
-            onSelectFile={(path) => {
-              setSelectedFilePath(path);
-              setActiveTab("editor");
-            }}
-            onSaveActiveFile={() => {
-              localStorage.setItem("agent_workspace_files", JSON.stringify(files));
-              addAgentAction("info", `Saved workspace file ${selectedFilePath}`);
-            }}
-            activeTab={activeTab}
-            onSelectTab={setActiveTab}
-            theme={theme === "light" ? "light" : "dark"}
-            onToggleTheme={() => setTheme((prev: any) => (prev === "light" ? "dark" : "light"))}
-            onToggleTerminal={() => setShowTerminal((prev) => !prev)}
-            onToggleSlidersBar={() => setShowSlidersBar((prev) => !prev)}
-            onRunCode={() => setIsCodeRunnerOpen(true)}
-            onDownloadZip={handleDownloadZip}
-            isOpenHelpModal={isShortcutsHelpOpen}
-            onCloseHelpModal={() => setIsShortcutsHelpOpen(false)}
-            isOpenCommandPalette={isCommandPaletteOpen}
-            onCloseCommandPalette={() => setIsCommandPaletteOpen(false)}
-            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-            onOpenHelpModal={() => setIsShortcutsHelpOpen(true)}
-          />
-        </React.Suspense>
-      )}
+      {/* GLOBAL KEYBOARD SHORTCUTS & COMMAND PALETTE SYSTEM (Always mounted so global hotkeys work anytime) */}
+      <React.Suspense fallback={null}>
+        <KeyboardShortcutsModal
+          files={files}
+          selectedFilePath={selectedFilePath}
+          onSelectFile={(path) => {
+            setSelectedFilePath(path);
+            setActiveTab("editor");
+          }}
+          onSaveActiveFile={() => {
+            try {
+              localStorage.setItem(`agent_workspace_files:${currentUserId}`, JSON.stringify(files));
+              localStorage.removeItem("agent_workspace_files");
+            } catch {}
+            addAgentAction("info", `Saved workspace file ${selectedFilePath}`);
+          }}
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          theme={theme === "light" ? "light" : "dark"}
+          onToggleTheme={() => setTheme((prev: any) => (prev === "light" ? "dark" : "light"))}
+          onToggleTerminal={() => setShowTerminal((prev) => !prev)}
+          onToggleSlidersBar={() => setShowSlidersBar((prev) => !prev)}
+          onRunCode={() => setIsCodeRunnerOpen(true)}
+          onDownloadZip={handleDownloadZip}
+          isOpenHelpModal={isShortcutsHelpOpen}
+          onCloseHelpModal={() => setIsShortcutsHelpOpen(false)}
+          isOpenCommandPalette={isCommandPaletteOpen}
+          onCloseCommandPalette={() => setIsCommandPaletteOpen(false)}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          onOpenHelpModal={() => setIsShortcutsHelpOpen(true)}
+        />
+      </React.Suspense>
 
       {/* GLOBAL TOUCH & CLICK RIPPLE FX OVERLAY */}
       <TouchFXOverlay theme={theme === "light" ? "light" : "dark"} soundEnabled={false} />
 
       {/* SECURITY PROTECTION RIGHT-CLICK DISABLING TOAST ALERT */}
       {rightClickToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-zinc-900/95 text-white border border-rose-500/40 p-4 rounded-2xl shadow-2xl backdrop-blur-md flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-16 md:bottom-6 right-4 md:right-6 z-50 bg-zinc-900/95 text-white border border-rose-500/40 p-4 rounded-2xl shadow-2xl backdrop-blur-md flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-200 max-w-[calc(100vw-2rem)] sm:max-w-md">
           <div className="p-2.5 bg-rose-500/20 text-rose-400 rounded-xl border border-rose-500/30">
             <Lock className="w-5 h-5" />
           </div>

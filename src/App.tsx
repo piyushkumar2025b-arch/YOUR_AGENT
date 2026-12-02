@@ -120,6 +120,7 @@ import { TOP_REAL_CHARTS } from "./data/musicTracks";
 import { ensureSessionToken, getAuthHeaders, fetchWithAuth, setAuthToken, getAuthToken, extractApiErrorMessage } from "./utils/apiAuth";
 import { getOrFetchModels } from "./utils/modelsCache";
 import { safeLazy } from "./utils/lazyRetry";
+import { extractChatAssistantText, extractStreamDeltaText } from "./utils/chatResponse";
 import { SystemSecurityShieldModal } from "./components/SystemSecurityShieldModal";
 const LandingPage = safeLazy(() => import("./components/LandingPage"), "LandingPage");
 import {
@@ -237,6 +238,10 @@ export default function App() {
   }, []);
 
   const [sidebarWidth, setSidebarWidth] = useState<number>(340); // Pixel width (240px - 600px)
+  const sidebarWidthRef = useRef<number>(sidebarWidth);
+  useEffect(() => {
+    sidebarWidthRef.current = sidebarWidth;
+  }, [sidebarWidth]);
   const [editorWidth, setEditorWidth] = useState<number>(50); // Percentage split (20% - 80%)
   const [editorFontSize, setEditorFontSize] = useState<number>(13);
   const [brainBoardHeight, setBrainBoardHeight] = useState<number>(180);
@@ -460,46 +465,49 @@ export default function App() {
   const [workspaceLoadingMsg, setWorkspaceLoadingMsg] = useState<string>("Initializing Multi-Agent Environment...");
   const [currentAuthMode, setCurrentAuthMode] = useState<"google" | "github" | "guest" | "email">("guest");
 
-  // BUG-AUTH-001 & BUG-P1-003: Recover active authenticated account session and scope storage per user
-  useEffect(() => {
-    fetch("/api/auth/me", { credentials: "include" })
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => {
-        if (data?.authenticated && data?.token) {
-          setAuthToken(data.token);
-          const uid = data.user?.id || (data.isGuest ? "guest" : "user");
-          setCurrentUserId(uid);
+  const hydrateAuthenticatedAccount = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/me", { credentials: "include" });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (data?.authenticated && data?.token) {
+        setAuthToken(data.token);
+        const uid = data.user?.id || (data.isGuest ? "guest" : "user");
+        setCurrentUserId(uid);
 
-          // Restore scoped workspace files if present
-          try {
-            const userFiles = localStorage.getItem(`agent_workspace_files:${uid}`);
-            if (userFiles) {
-              const parsed = JSON.parse(userFiles);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                setFiles(parsed);
-                setSelectedFilePath(parsed[0].path || "index.html");
-              }
-            }
-            const userMsgs = localStorage.getItem(`agent_workspace_messages:${uid}`);
-            if (userMsgs) {
-              const parsed = JSON.parse(userMsgs);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                setMessages(parsed);
-              }
-            }
-          } catch {}
-
-          if (!data.isGuest && data.user?.email && data.user.email !== "guest@dev.local") {
-            const detectedMode = data.user?.id?.startsWith("usr_gh_") ? "github" : "email";
-            setCurrentAuthMode(detectedMode);
-            if (data.user.name) {
-              setWorkspaceTitle(data.user.name + "'s Dev Studio");
+        try {
+          const userFiles = localStorage.getItem(`agent_workspace_files:${uid}`);
+          if (userFiles) {
+            const parsed = JSON.parse(userFiles);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setFiles(parsed);
+              setSelectedFilePath(parsed[0].path || "index.html");
             }
           }
+          const userMsgs = localStorage.getItem(`agent_workspace_messages:${uid}`);
+          if (userMsgs) {
+            const parsed = JSON.parse(userMsgs);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setMessages(parsed);
+            }
+          }
+        } catch {}
+
+        if (!data.isGuest && data.user?.email && data.user.email !== "guest@dev.local") {
+          const detectedMode = data.user?.id?.startsWith("usr_gh_") ? "github" : "email";
+          setCurrentAuthMode(detectedMode);
+          if (data.user.name) {
+            setWorkspaceTitle(data.user.name + "'s Dev Studio");
+          }
         }
-      })
-      .catch(() => {});
+      }
+    } catch {}
   }, []);
+
+  // BUG-AUTH-001 & BUG-P1-003: Recover active authenticated account session and scope storage per user
+  useEffect(() => {
+    hydrateAuthenticatedAccount();
+  }, [hydrateAuthenticatedAccount]);
 
   const handleEnterWorkspace = (name: string, authType: "google" | "github" | "guest" | "email") => {
     const finalName = name.trim() || (authType === "guest" ? "Guest Dev Studio" : "My AI Developer Studio");
@@ -508,8 +516,10 @@ export default function App() {
     setIsWorkspaceLoading(true);
     setWorkspaceLoadingMsg(authType === "guest" ? "Initializing Instant Guest Workspace..." : "Initializing Multi-Agent Environment...");
 
-    // Ensure session auth token exists for sandbox & code execution
-    ensureSessionToken().catch(() => {});
+    // Ensure session auth token exists and immediately sync scoped user ID
+    ensureSessionToken()
+      .then(() => hydrateAuthenticatedAccount())
+      .catch(() => {});
 
     setTimeout(() => {
       setWorkspaceLoadingMsg(authType === "guest" ? "Activating Guest Sandbox & Terminal Node..." : `Mounting Workspace "${finalName}"...`);
@@ -863,9 +873,10 @@ export default function App() {
         setSidebarWidth(newWidth);
       }
       if (isResizingEditor.current) {
-        const availWidth = window.innerWidth - sidebarWidth - 230;
+        const currentSidebar = sidebarWidthRef.current;
+        const availWidth = window.innerWidth - currentSidebar - 230;
         if (availWidth > 300) {
-          const relX = e.clientX - sidebarWidth - 230;
+          const relX = e.clientX - currentSidebar - 230;
           const pct = Math.max(20, Math.min(80, Math.round((relX / availWidth) * 100)));
           setEditorWidth(pct);
         }
@@ -2829,12 +2840,19 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
               if (payload === "[DONE]") continue;
               try {
                 const parsedChunk = JSON.parse(payload);
-                const delta = parsedChunk.choices?.[0]?.delta?.content || "";
+                const { text: delta, errorMessage } = extractStreamDeltaText(parsedChunk);
+                if (errorMessage) {
+                  throw new Error(errorMessage);
+                }
                 if (delta) {
                   pendingText += delta;
                   flushUpdate(false);
                 }
-              } catch {}
+              } catch (chunkErr: any) {
+                if (chunkErr?.message && !chunkErr.message.includes("JSON")) {
+                  throw chunkErr;
+                }
+              }
             }
           }
         } finally {
@@ -2843,7 +2861,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
         assistantText = pendingText || "No text response generated.";
       } else {
         const data = await response.json();
-        assistantText = data.choices?.[0]?.message?.content || "No text response generated.";
+        assistantText = extractChatAssistantText(data) || "No text response generated.";
       }
 
       // Calculate Execution & Token Timing Statistics
@@ -2907,12 +2925,12 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
                 { role: "user", content: `[FILE READ RESULTS]\n\n${readResults}\n\nNow proceed and apply your changes.` }
               ],
               temperature: 0.1,
-              max_tokens: 65536
+              max_tokens: 16384
             })
           }, apiKey);
           if (loopRes.ok) {
             const loopData = await loopRes.json();
-            const loopText = loopData.choices?.[0]?.message?.content || "";
+            const loopText = extractChatAssistantText(loopData);
             if (loopText) {
               applyAgentActionsToWorkspace(loopText, "AI Agent");
               const loopParsed = parseAgentActions(loopText);
@@ -3890,6 +3908,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
       {/* ALL SYSTEM MODALS CONTAINER */}
       <AppModalsContainer
         theme={theme}
+        currentUserId={currentUserId}
         showGoToLineModal={showGoToLineModal}
         setShowGoToLineModal={setShowGoToLineModal}
         gotoLineInput={gotoLineInput}
