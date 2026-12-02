@@ -26,6 +26,7 @@ import {
   Shield,
   HelpCircle
 } from "lucide-react";
+import { ALL_CATALOG_METADATA } from "../utils/workspaceTabCatalog";
 
 export interface ShortcutItem {
   id: string;
@@ -604,7 +605,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         }
       }));
 
-    // 2. Filtered Actions
+    // 2. Filtered Actions & Workspace Tools
     const actionItems = shortcutList
       .filter((s) => {
         if (activeFilterTab === "files") return false;
@@ -628,8 +629,39 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         }
       }));
 
-    return [...fileItems, ...actionItems];
-  }, [files, searchQuery, activeFilterTab, shortcutList, onSelectFile, onCloseCommandPalette]);
+    const coveredTabIds = new Set(
+      shortcutList
+        .filter((s) => s.id.startsWith("tab-"))
+        .map((s) => s.id.replace(/^tab-/, ""))
+    );
+
+    const catalogItems = ALL_CATALOG_METADATA
+      .filter((t) => {
+        if (activeFilterTab === "files") return false;
+        if (coveredTabIds.has(t.id)) return false;
+        if (!query) return t.tier === "featured";
+        return (
+          t.label.toLowerCase().includes(query) ||
+          t.description.toLowerCase().includes(query) ||
+          t.id.toLowerCase().includes(query)
+        );
+      })
+      .map((t) => ({
+        type: "action" as const,
+        id: `catalog-${t.id}`,
+        title: `Open ${t.label}`,
+        subtitle: `${t.tier === "featured" ? "Featured" : t.tier === "lab" ? "Dev Lab" : "Tool"} — ${t.description}`,
+        keys: [] as string[],
+        icon: <Layers className="w-4 h-4 text-indigo-400" />,
+        action: () => {
+          onSelectTab(t.id);
+          triggerHudToast(`Opened ${t.label}`);
+          onCloseCommandPalette();
+        }
+      }));
+
+    return [...fileItems, ...actionItems, ...catalogItems];
+  }, [files, searchQuery, activeFilterTab, shortcutList, onSelectFile, onCloseCommandPalette, onSelectTab]);
 
   // Handle Keyboard Navigation inside Command Palette (ArrowUp, ArrowDown, Enter)
   const handlePaletteKeyDown = (e: React.KeyboardEvent) => {

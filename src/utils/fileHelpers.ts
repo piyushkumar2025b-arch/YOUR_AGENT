@@ -3,7 +3,7 @@ import { Model } from "../types";
 // Curated popular and active verified models
 export const popularModels: Model[] = [
   { id: "google/gemini-2.5-flash", name: "Google: Gemini 2.5 Flash (Fast & Recommended)" },
-  { id: "liquid/lfm-2.5-2.6b:free", name: "LiquidAI: LFM2.5-2.6B (Free)" },
+  { id: "liquid/lfm-3-1.7b:free", name: "LiquidAI: LFM3-1.7B (Free)" },
   { id: "nex-agi/nex-n2.5-mini:free", name: "Nex-AGI: Nex N2.5 Mini (Free)" },
   { id: "poolside/laguna-s-2.1:free", name: "Poolside: Laguna S 2.1 Agent (Free)" },
   { id: "cohere/north-mini-code:free", name: "Cohere: North Mini Code (Free)" },

@@ -57,7 +57,7 @@ export const DevelopedForSection: React.FC = () => {
       desc: "Engineering leads who need unified Google Workspace automation (Gmail, Drive), YouTube transcript summaries, and team sharing tools.",
       bullets: [
         "Google Workspace OAuth integration",
-        "JioSaavn ambient focus music player",
+        "Live workspace export (ZIP, PDF, & Markdown)",
         "Automated Gmail drafting & document generation"
       ]
     }

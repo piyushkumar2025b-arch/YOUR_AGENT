@@ -2758,15 +2758,8 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
     const startTime = Date.now();
 
     try {
-      const sessionToken = await ensureSessionToken().catch(() => "");
-      const authHeaders = getAuthHeaders(apiKey);
-      if (sessionToken && !authHeaders["X-Session-Id"]) {
-        authHeaders["X-Session-Id"] = sessionToken;
-      }
-
-      const response = await fetch("/api/openrouter/chat", {
+      const response = await fetchWithAuth("/api/openrouter/chat", {
         method: "POST",
-        headers: authHeaders,
         signal: currentController.signal,
         body: JSON.stringify({
           model: selectedModel,
@@ -2776,11 +2769,11 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
           top_p: 0.95,
           stream: true
         })
-      });
+      }, apiKey);
 
       if (!response.ok) {
         const { message, code } = await extractApiErrorMessage(response, `Backend API error (${response.status})`);
-        if (code === "AI_PROVIDER_KEY_REQUIRED") {
+        if (code === "AI_PROVIDER_KEY_REQUIRED" || code === "OPENROUTER_KEY_REJECTED") {
           setShowKey(true);
         }
         const err: any = new Error(message);

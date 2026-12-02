@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import {
   GEMINI_ACTIVE_TEXT_MODELS,
   GEMINI_EMBEDDING_MODEL
@@ -95,6 +95,11 @@ export function formatGeminiMessages(messages: ChatTurnMessage[]) {
     }
   }
 
+  // Gemini generateContent requires conversations to begin with a user turn (e.g. strip initial assistant greeting)
+  while (contents.length > 0 && contents[0].role === "model") {
+    contents.shift();
+  }
+
   if (contents.length === 0) {
     contents.push({
       role: "user",
@@ -119,13 +124,33 @@ export function formatGeminiMessages(messages: ChatTurnMessage[]) {
   };
 }
 
+function buildGeminiConfig(systemInstruction: string, requestedMaxTokens: number) {
+  const isShortReply = requestedMaxTokens > 0 && requestedMaxTokens <= 512;
+  const config: Record<string, any> = {
+    systemInstruction
+  };
+
+  if (isShortReply) {
+    // Prevent Gemini 4 default thinking from consuming a tiny maxOutputTokens budget (e.g. ping checks)
+    config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+    config.maxOutputTokens = 1024;
+  } else {
+    config.maxOutputTokens =
+      requestedMaxTokens && requestedMaxTokens > 0
+        ? Math.min(Math.max(requestedMaxTokens, 4096), 8192)
+        : 4096;
+  }
+
+  return config;
+}
+
 export async function generateGeminiChat(
   messages: ChatTurnMessage[],
   maxTokens: number = 4096
 ): Promise<GeminiDirectResult & { tokensSaved: number }> {
   const ai = getGeminiClient();
   const { contents, systemInstruction, tokensSaved } = formatGeminiMessages(messages);
-  const maxOutputTokens = maxTokens && maxTokens > 0 ? Math.min(maxTokens, 4096) : 2560;
+  const config = buildGeminiConfig(systemInstruction, maxTokens);
 
   let lastError: any = null;
 
@@ -135,10 +160,7 @@ export async function generateGeminiChat(
       const response = await ai.models.generateContent({
         model: candidate,
         contents,
-        config: {
-          systemInstruction,
-          maxOutputTokens
-        }
+        config
       });
 
       const replyText = response.text?.trim();
@@ -168,7 +190,7 @@ export async function streamGeminiChat(
 
   const ai = getGeminiClient();
   const { contents, systemInstruction } = formatGeminiMessages(messages);
-  const maxOutputTokens = maxTokens && maxTokens > 0 ? Math.min(maxTokens, 4096) : 2560;
+  const config = buildGeminiConfig(systemInstruction, maxTokens);
 
   for (const candidate of GEMINI_ACTIVE_TEXT_MODELS) {
     if (abortSignal?.aborted) return null;
@@ -176,10 +198,7 @@ export async function streamGeminiChat(
       const stream = await ai.models.generateContentStream({
         model: candidate,
         contents,
-        config: {
-          systemInstruction,
-          maxOutputTokens
-        }
+        config
       });
 
       let emitted = false;

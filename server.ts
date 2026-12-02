@@ -1449,9 +1449,10 @@ app.get("/auth/callback/", handleAuthCallback);
 
 // Active, verified OpenRouter free models
 const OPENROUTER_FREE_MODELS = [
-  { id: "liquid/lfm-2.5-2.6b:free", name: "LiquidAI: LFM2.5-2.6B (Free)", context_length: 65536, is_free: true },
-  { id: "nex-agi/nex-n2.5-mini:free", name: "Nex-AGI: Nex N2.5 Mini (Free)", context_length: 128000, is_free: true },
-  { id: "poolside/laguna-s-2.1:free", name: "Poolside: Laguna S 2.1 Agent (Free)", context_length: 262144, is_free: true },
+  { id: "google/gemma-4-31b-it:free", name: "Google: Gemma 4 31B Instruct (Free)", context_length: 262144, is_free: true },
+  { id: "google/gemma-4-26b-a4b-it:free", name: "Google: Gemma 4 26B A4B MoE (Free)", context_length: 262144, is_free: true },
+  { id: "nvidia/nemotron-3.5-lightning:free", name: "NVIDIA: Nemotron 3.5 Lightning (Free)", context_length: 1000000, is_free: true },
+  { id: "liquid/lfm-3-1.7b:free", name: "LiquidAI: LFM3-1.7B (Free)", context_length: 65536, is_free: true },
   { id: "cohere/north-mini-code:free", name: "Cohere: North Mini Code (Free)", context_length: 256000, is_free: true },
   { id: "thinkingmachines/inkling:free", name: "Thinking Machines: Inkling (Free)", context_length: 1048576, is_free: true },
   { id: "nvidia/nemotron-3.5-lightning:free", name: "NVIDIA: Nemotron 3.5 Lightning (Free)", context_length: 1000000, is_free: true },
@@ -1760,8 +1761,9 @@ async function callOpenRouterFreeModel(apiKey: string | undefined, messages: any
   });
 
   let attempts = 0;
+  let lastErrorReason = "";
   for (const freeModel of sortedFreeModels) {
-    if (attempts >= 5) break; // Allow testing healthy models up to 5 attempts
+    if (attempts >= 3) break;
     attempts++;
     try {
       const headers: Record<string, string> = {
@@ -1780,23 +1782,21 @@ async function callOpenRouterFreeModel(apiKey: string | undefined, messages: any
           temperature: temperature ?? 0.3,
           max_tokens: safeMaxTokens,
         }),
-        signal: AbortSignal.timeout(8000)
+        signal: AbortSignal.timeout(6000)
       });
 
       if (response.ok) {
         const responseData = await response.json();
         const content = responseData.choices?.[0]?.message?.content;
         if (content) {
-          // Reset failure count on success
           modelHealthRegistry.set(freeModel, { failures: 0, lastFailureTime: 0, cooldownUntil: 0 });
-          return { replyText: content, modelUsed: `OpenRouter Free (${freeModel})`, isRealOutput: true };
+          return { replyText: content, modelUsed: `OpenRouter Free (${freeModel})`, isRealOutput: true, lastErrorReason: "" };
         }
       } else {
+        lastErrorReason = `OpenRouter free model ${freeModel} returned HTTP ${response.status}`;
         if (response.status === 401 || response.status === 402) {
-          // Key unauthorized or out of credits - all models on this key will fail
           break;
         }
-        // Mark model cooldown
         const prev = modelHealthRegistry.get(freeModel) || { failures: 0, lastFailureTime: 0, cooldownUntil: 0 };
         modelHealthRegistry.set(freeModel, {
           failures: prev.failures + 1,
@@ -1804,7 +1804,8 @@ async function callOpenRouterFreeModel(apiKey: string | undefined, messages: any
           cooldownUntil: now + (response.status === 429 ? 90000 : 45000)
         });
       }
-    } catch {
+    } catch (err: any) {
+      lastErrorReason = err?.message || `Timeout reaching ${freeModel}`;
       const prev = modelHealthRegistry.get(freeModel) || { failures: 0, lastFailureTime: 0, cooldownUntil: 0 };
       modelHealthRegistry.set(freeModel, {
         failures: prev.failures + 1,
@@ -1817,7 +1818,8 @@ async function callOpenRouterFreeModel(apiKey: string | undefined, messages: any
   return {
     replyText: "",
     modelUsed: "None",
-    isRealOutput: false
+    isRealOutput: false,
+    lastErrorReason
   };
 }
 
@@ -1927,21 +1929,28 @@ app.post(
         });
       }
 
-      // BUG-005: Restrict server-funded OpenRouter key usage to approved models when user has not supplied a personal key
+      // BUG-005: Restrict server-funded OpenRouter key usage to approved active models when user has not supplied a personal key
       const SERVER_FUNDED_MODELS = new Set([
         "google/gemini-2.5-flash",
         "google/gemma-4-31b-it:free",
-        "liquid/lfm-2.5-2.6b:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "mistralai/mistral-7b-instruct:free",
+        "google/gemma-4-26b-a4b-it:free",
+        "liquid/lfm-3-1.7b:free",
+        "nvidia/nemotron-3.5-lightning:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         "openrouter/auto",
         "openrouter/free"
       ]);
 
-      if (!userKey && hasApiKey) {
+      const preferDirectGeminiFirst = Boolean(
+        !userKey &&
+        geminiReady &&
+        (selectedModel.toLowerCase().includes("gemini") || !hasApiKey)
+      );
+
+      if (!userKey && hasApiKey && !preferDirectGeminiFirst) {
         if (isGuest) {
-          if (!selectedModel.endsWith(":free") && selectedModel !== "openrouter/auto") {
-            selectedModel = "liquid/lfm-2.5-2.6b:free";
+          if (!selectedModel.endsWith(":free") && selectedModel !== "openrouter/auto" && selectedModel !== "openrouter/free") {
+            selectedModel = "google/gemma-4-31b-it:free";
           }
         } else if (!SERVER_FUNDED_MODELS.has(selectedModel) && !selectedModel.endsWith(":free")) {
           return res.status(402).json({
@@ -1994,11 +2003,69 @@ app.post(
     });
   }
 
-  // Step 1: If an OpenRouter API key is available, try the requested model
+  let openRouterKeyRejected = false;
+  const failureReasons: string[] = [];
+
+  const runDirectGeminiAttempt = async (): Promise<boolean> => {
+    if (!geminiReady) return false;
+    if (stream) {
+      try {
+        console.log("[Gemini SDK] Streaming Direct Gemini response...");
+        const streamed = await streamGeminiDirect(finalMessages, res, req, clampedTemperature, clampedMaxTokens);
+        if (streamed) return true;
+      } catch (streamErr: any) {
+        console.log("[Gemini SDK] Direct streaming failed, trying non-streaming:", streamErr.message);
+      }
+      if (res.headersSent) return true;
+    }
+
+    try {
+      console.log("[Gemini SDK] Invoking Direct Gemini response...");
+      const { replyText, modelUsed } = await callGeminiDirect(finalMessages, clampedTemperature, clampedMaxTokens);
+      if (replyText) {
+        tokenCacheSet(chatCacheKey, {
+          replyText,
+          modelUsed,
+          timestamp: Date.now(),
+          tokensSaved: Math.max(500, Math.round(replyText.length / 4))
+        });
+        res.json({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: replyText,
+              },
+            },
+          ],
+          model: modelUsed,
+        });
+        return true;
+      }
+    } catch (geminiErr: any) {
+      const msg = geminiErr?.message || "Gemini SDK request failed";
+      failureReasons.push(`Gemini: ${msg}`);
+      console.log("[Gemini API] Direct fallback skipped:", msg);
+    }
+    return false;
+  };
+
+  // Step 0 (when server Gemini is configured and guest/default session targets Gemini without a personal OpenRouter key): try Direct Gemini first
+  if (preferDirectGeminiFirst) {
+    const handled = await runDirectGeminiAttempt();
+    if (handled) return;
+  }
+
+  // Step 1: If an OpenRouter API key is available, try the requested model (or guest active free model)
   if (hasApiKey) {
+    const step1Model =
+      !userKey && isGuest && !selectedModel.endsWith(":free") && selectedModel !== "openrouter/auto" && selectedModel !== "openrouter/free"
+        ? "google/gemma-4-31b-it:free"
+        : selectedModel;
+
     try {
       const openRouterPayload: any = {
-        model: selectedModel,
+        model: step1Model,
         messages: finalMessages,
         temperature: temperature ?? 0.7,
       };
@@ -2012,7 +2079,6 @@ app.post(
         openRouterPayload.plugins = [{ id: "web" }];
       }
 
-      // Stream SSE support if client requested
       if (stream) {
         openRouterPayload.stream = true;
         const abortCtrl = new AbortController();
@@ -2020,6 +2086,10 @@ app.post(
           try { abortCtrl.abort(); } catch {}
         };
         req.on("close", onClose);
+        const timeoutSignal = AbortSignal.timeout(25000);
+        const combinedSignal = typeof AbortSignal.any === "function"
+          ? AbortSignal.any([abortCtrl.signal, timeoutSignal])
+          : abortCtrl.signal;
 
         try {
           const streamResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -2031,7 +2101,7 @@ app.post(
               "X-Title": "OpenRouter Code Agent",
             },
             body: JSON.stringify(openRouterPayload),
-            signal: abortCtrl.signal
+            signal: combinedSignal
           });
 
           if (streamResponse.ok && streamResponse.body) {
@@ -2052,61 +2122,73 @@ app.post(
             }
             return;
           }
+
+          req.off("close", onClose);
+          const errBody = await streamResponse.json().catch(() => null);
+          const errDetail = errBody?.error?.message || `HTTP ${streamResponse.status}`;
+          failureReasons.push(`OpenRouter (${step1Model}): ${errDetail}`);
+          if (streamResponse.status === 401 || streamResponse.status === 402) {
+            openRouterKeyRejected = true;
+          }
+          console.log(`[OpenRouter API] Stream '${step1Model}' returned status ${streamResponse.status}: ${errDetail}. Switching to fallback providers...`);
         } catch (streamErr: any) {
           req.off("close", onClose);
           if (abortCtrl.signal.aborted) {
             return;
           }
+          failureReasons.push(`OpenRouter (${step1Model}): ${streamErr?.message || "Stream error"}`);
+          console.log("[OpenRouter API] Stream request error, switching to fallback providers:", streamErr?.message);
         }
-      }
-
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": formattedAuthHeader,
-          "HTTP-Referer": "https://ai.studio/build",
-          "X-Title": "OpenRouter Code Agent",
-        },
-        body: JSON.stringify(openRouterPayload),
-        signal: AbortSignal.timeout(60000)
-      });
-
-      const responseData = await response.json().catch(() => null);
-
-      if (response.ok && responseData?.choices?.[0]?.message?.content) {
-        const reply = responseData.choices[0].message.content;
-        tokenCacheSet(chatCacheKey, {
-          replyText: reply,
-          modelUsed: selectedModel,
-          timestamp: Date.now(),
-          tokensSaved: Math.max(500, Math.round(reply.length / 4))
+      } else {
+        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": formattedAuthHeader,
+            "HTTP-Referer": "https://ai.studio/build",
+            "X-Title": "OpenRouter Code Agent",
+          },
+          body: JSON.stringify(openRouterPayload),
+          signal: AbortSignal.timeout(30000)
         });
-        return res.json(responseData);
-      }
 
-      console.log(`[OpenRouter API] Requested model '${selectedModel}' returned status ${response.status}. Switching to fallback providers...`);
+        const responseData = await response.json().catch(() => null);
+
+        if (response.ok && responseData?.choices?.[0]?.message?.content) {
+          const reply = responseData.choices[0].message.content;
+          tokenCacheSet(chatCacheKey, {
+            replyText: reply,
+            modelUsed: step1Model,
+            timestamp: Date.now(),
+            tokensSaved: Math.max(500, Math.round(reply.length / 4))
+          });
+          return res.json(responseData);
+        }
+
+        const errDetail = responseData?.error?.message || `HTTP ${response.status}`;
+        failureReasons.push(`OpenRouter (${step1Model}): ${errDetail}`);
+        if (response.status === 401 || response.status === 402) {
+          openRouterKeyRejected = true;
+        }
+        console.log(`[OpenRouter API] Requested model '${step1Model}' returned status ${response.status}: ${errDetail}. Switching to fallback providers...`);
+      }
     } catch (error: any) {
+      failureReasons.push(`OpenRouter (${step1Model}): ${error?.message || "Connection error"}`);
       console.log("[OpenRouter API] Key request error, switching to fallback providers:", error.message);
     }
   }
 
-  // Step 2: Direct Gemini API via @google/genai SDK (streaming + non-streaming) for active sessions
-  if (geminiReady) {
-    if (stream) {
-      try {
-        console.log("[Gemini SDK] Streaming Direct Gemini response...");
-        const streamed = await streamGeminiDirect(finalMessages, res, req, clampedTemperature, clampedMaxTokens);
-        if (streamed) return;
-      } catch (streamErr: any) {
-        console.log("[Gemini SDK] Direct streaming failed, trying non-streaming:", streamErr.message);
-      }
-    }
+  // Step 2: Direct Gemini API via @google/genai SDK (streaming + non-streaming) if not already tried
+  if (!preferDirectGeminiFirst && geminiReady && !res.headersSent) {
+    const handled = await runDirectGeminiAttempt();
+    if (handled) return;
+  }
 
+  // Step 3: If OpenRouter key was provided and not rejected (401/402), try verified active OpenRouter free models
+  if (hasApiKey && !openRouterKeyRejected && !res.headersSent) {
     try {
-      console.log("[Gemini SDK] Invoking Direct Gemini response...");
-      const { replyText, modelUsed } = await callGeminiDirect(finalMessages, clampedTemperature, clampedMaxTokens);
-      if (replyText) {
+      const { replyText, modelUsed, isRealOutput, lastErrorReason } = await callOpenRouterFreeModel(formattedAuthHeader, finalMessages, temperature, max_tokens);
+      if (isRealOutput && replyText) {
         tokenCacheSet(chatCacheKey, {
           replyText,
           modelUsed,
@@ -2125,39 +2207,22 @@ app.post(
           model: modelUsed,
         });
       }
-    } catch (geminiErr: any) {
-      console.log("[Gemini API] Direct fallback skipped:", geminiErr.message || "quota limit");
-    }
-  }
-
-  // Step 3: If OpenRouter key was provided, try verified active OpenRouter free models
-  if (hasApiKey) {
-    try {
-      const { replyText, modelUsed, isRealOutput } = await callOpenRouterFreeModel(formattedAuthHeader, finalMessages, temperature, max_tokens);
-      if (isRealOutput && replyText) {
-        return res.json({
-          choices: [
-            {
-              message: {
-                role: "assistant",
-                content: replyText,
-              },
-            },
-          ],
-          model: modelUsed,
-        });
+      if (lastErrorReason) {
+        failureReasons.push(lastErrorReason);
       }
     } catch (freeErr: any) {
+      failureReasons.push(`OpenRouter Free: ${freeErr?.message || "Failed"}`);
       console.log("[OpenRouter API] Free model fallback skipped:", freeErr.message);
     }
   }
 
   // Step 4: Return honest, actionable upstream failure (never fake quiz/code stubs)
+  const detailSuffix = failureReasons.length > 0 ? ` (${failureReasons[0]})` : "";
   return res.status(502).json({
     error: {
       message:
-        "The selected AI model is currently unavailable or rejected the API key. Please check your OpenRouter / Gemini API key or switch to another model in the AI sidebar.",
-      code: "AI_UPSTREAM_UNAVAILABLE"
+        `The selected AI model is currently unavailable or rejected the API key${detailSuffix}. Please check your OpenRouter / Gemini API key or switch to another model in the AI sidebar.`,
+      code: openRouterKeyRejected ? "OPENROUTER_KEY_REJECTED" : "AI_UPSTREAM_UNAVAILABLE"
     }
   });
   });

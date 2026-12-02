@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { 
   Bot, Key, Sparkles, ShieldCheck, Github, Globe, 
   Cpu, ExternalLink, Check, Eye, EyeOff,
-  Database, Mail, Music, Code, Terminal, Zap, Layout, Lock,
+  Database, Mail, Code, Terminal, Zap, Layout, Lock,
   ChevronRight, ArrowRight, Layers, Activity, Server, FileText,
   Shield, CheckCircle2, Sliders, RefreshCw, Command, Play, Flame,
   HelpCircle, ChevronDown, Award, Rocket, CheckSquare, BarChart3,
@@ -785,26 +785,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           </div>
 
-          {/* FEATURE SHOWCASE 3: WORKSPACE & MEDIA SUITE */}
+          {/* FEATURE SHOWCASE 3: CORE WORKSPACE SUITE */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             
             <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4 hover:border-amber-500/40 transition-all">
               <div className="p-3 bg-amber-500/10 text-amber-400 rounded-2xl w-fit">
                 <Mail className="w-6 h-6" />
               </div>
-              <h4 className="text-lg font-bold text-white">Google Workspace & Gmail</h4>
+              <h4 className="text-lg font-bold text-white">Google Workspace & Vision</h4>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Compose and send emails directly through Gmail, summarize inbox threads, and archive completed projects to Google Drive.
+                Draft via Gmail, export project matrices to Sheets & Docs, convert UI sketches with Gemini Vision, and archive builds to Drive.
               </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4 hover:border-purple-500/40 transition-all">
-              <div className="p-3 bg-purple-500/10 text-purple-400 rounded-2xl w-fit">
-                <Music className="w-6 h-6" />
+            <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4 hover:border-cyan-500/40 transition-all">
+              <div className="p-3 bg-cyan-500/10 text-cyan-400 rounded-2xl w-fit">
+                <Server className="w-6 h-6" />
               </div>
-              <h4 className="text-lg font-bold text-white">JioSaavn & Media Player</h4>
+              <h4 className="text-lg font-bold text-white">REST API & SQL Studio</h4>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Listen to curated focus tracks, coding playlists, or search YouTube videos with real-time AI transcript summarization.
+                Test live HTTP endpoints with SSRF protection, inspect JSON responses, and execute relational SQL queries against project schemas.
               </p>
             </div>
 
@@ -812,9 +812,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-2xl w-fit">
                 <Code className="w-6 h-6" />
               </div>
-              <h4 className="text-lg font-bold text-white">Sandboxed JS Execution</h4>
+              <h4 className="text-lg font-bold text-white">Sandboxed Code Execution</h4>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Run JavaScript and TypeScript code snippets inside an isolated browser sandbox with real-time console log capturing.
+                Run JavaScript, TypeScript, and Python files inside an isolated workspace sandbox with live console streaming and diff inspection.
               </p>
             </div>
 
@@ -1073,7 +1073,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         </div>
                         <h4 className="text-base font-bold text-white">Direct Guest Developer Entry</h4>
                         <p className="text-xs text-zinc-300 leading-relaxed">
-                          Jump straight into the workspace studio with full access to the active code editor, terminal runner, multi-agent panels, photo editor, games, and math visualizers.
+                          Jump straight into the workspace studio with full access to the active code editor, live preview, multi-agent swarm, REST & SQL studios, and GitHub/cloud DB sync.
                         </p>
                       </div>
                       <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-2xl border border-emerald-500/20 shrink-0 hidden sm:flex">
@@ -1088,7 +1088,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       </div>
                       <div className="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-center">
                         <span className="text-[10px] text-zinc-400 block font-semibold">Multi-Agents</span>
-                        <span className="text-xs font-bold text-cyan-400">15+ Built-in</span>
+                        <span className="text-xs font-bold text-cyan-400">Swarm Ready</span>
                       </div>
                       <div className="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-center">
                         <span className="text-[10px] text-zinc-400 block font-semibold">Sandbox</span>
@@ -1105,7 +1105,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       onClick={handleGuestEntry}
                       className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-black text-sm shadow-xl shadow-emerald-600/30 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer border border-emerald-400/40"
                     >
-                      <Sparkles className="w-4 h-4 text-emerald-200 animate-pulse" />
+                      <Sparkles className="w-4 h-4 text-emerald-200" />
                       <span>Enter Workspace Directly as Guest</span>
                       <ArrowRight className="w-4 h-4 text-emerald-200" />
                     </button>

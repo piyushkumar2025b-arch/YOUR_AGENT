@@ -153,7 +153,7 @@ const qrCode = await QRCode.toDataURL(downloadUrl);`,
         </div>
 
         <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 bg-zinc-900/90 px-3.5 py-2 rounded-xl border border-zinc-800">
-          <Activity className="w-4 h-4 text-emerald-400 animate-pulse" />
+          <Activity className="w-4 h-4 text-emerald-400" />
           <span>Status: All Core Subsystems Online</span>
         </div>
       </div>
