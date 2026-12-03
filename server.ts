@@ -5509,7 +5509,7 @@ app.get("/api/space/apod", externalApiLimiter, cacheMiddleware(3600), async (req
 
 // Resilient Competitive Coding Contests Proxy (Codeforces)
 app.get("/api/contests", externalApiLimiter, cacheMiddleware(600), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<{ contests: any[]; live: boolean; error?: string }>(
     "codeforces_contests",
     async () => {
       const resp = await fetchWithRetry("https://codeforces.com/api/contest.list?gym=false", { timeoutMs: 3500 }, 2, 400);
@@ -5519,16 +5519,14 @@ app.get("/api/contests", externalApiLimiter, cacheMiddleware(600), async (req, r
           .filter((c: any) => c.phase === "BEFORE")
           .sort((a: any, b: any) => (a.startTimeSeconds || 0) - (b.startTimeSeconds || 0))
           .slice(0, 10);
-        return { contests: upcoming };
+        return { contests: upcoming, live: true };
       }
       throw new Error("Invalid Codeforces response");
     },
     {
-      contests: [
-        { id: 1998, name: "Codeforces Round (Div. 2)", type: "CF", phase: "BEFORE", durationSeconds: 7200, startTimeSeconds: Math.floor(Date.now() / 1000) + 86400 },
-        { id: 1999, name: "Educational Codeforces Round (Rated for Div. 2)", type: "ICPC", phase: "BEFORE", durationSeconds: 7200, startTimeSeconds: Math.floor(Date.now() / 1000) + 172800 },
-        { id: 2000, name: "Global Coding Challenge Championship", type: "CF", phase: "BEFORE", durationSeconds: 9000, startTimeSeconds: Math.floor(Date.now() / 1000) + 259200 }
-      ]
+      contests: [],
+      live: false,
+      error: "Live Codeforces contest feed is temporarily unavailable."
     }
   );
   res.json(data);

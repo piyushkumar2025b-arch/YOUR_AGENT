@@ -48,6 +48,15 @@ export const SystemErrorLogCenterModal: React.FC<Props> = ({ isOpen, onClose }) 
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const filteredErrors = errors.filter((err) => {
@@ -152,20 +161,28 @@ export const SystemErrorLogCenterModal: React.FC<Props> = ({ isOpen, onClose }) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="System Error Log and Health Console"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in duration-200"
+    >
       <div className="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         
         {/* Top Header */}
         <div className="p-5 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/50">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 flex items-center justify-center shadow-inner">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 flex items-center justify-center shadow-inner shrink-0">
               <Bug className="w-5 h-5 animate-pulse" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
                 System Error Log & Health Console
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-400 truncate">
                 Real-time exception trapping, network monitoring & fault diagnostics
               </p>
             </div>
@@ -173,7 +190,8 @@ export const SystemErrorLogCenterModal: React.FC<Props> = ({ isOpen, onClose }) 
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-slate-400 hover:text-white transition-all cursor-pointer"
+            aria-label="Close System Error Log Console"
+            className="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700 text-slate-400 hover:text-white transition-all cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>

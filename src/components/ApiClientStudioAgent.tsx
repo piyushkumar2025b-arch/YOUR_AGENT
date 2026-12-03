@@ -614,19 +614,20 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
                 </div>
 
                 {params.map(p => (
-                  <div key={p.id} className="flex items-center gap-2">
+                  <div key={p.id} className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <input
                       type="checkbox"
+                      aria-label="Enable query parameter"
                       checked={p.enabled}
                       onChange={(e) => updateParamRow(p.id, "enabled", e.target.checked)}
-                      className="cursor-pointer accent-indigo-500 rounded"
+                      className="cursor-pointer accent-indigo-500 rounded shrink-0"
                     />
                     <input
                       type="text"
                       value={p.key}
                       onChange={(e) => updateParamRow(p.id, "key", e.target.value)}
                       placeholder="Parameter key..."
-                      className={`flex-1 px-2.5 py-1.5 text-xs font-mono rounded border outline-none ${
+                      className={`flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 text-xs font-mono rounded border outline-none ${
                         isDark ? "bg-[#14161f] border-zinc-700 text-zinc-200" : "bg-white border-slate-300"
                       }`}
                     />
@@ -635,13 +636,14 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
                       value={p.value}
                       onChange={(e) => updateParamRow(p.id, "value", e.target.value)}
                       placeholder="Value..."
-                      className={`flex-1 px-2.5 py-1.5 text-xs font-mono rounded border outline-none ${
+                      className={`flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 text-xs font-mono rounded border outline-none ${
                         isDark ? "bg-[#14161f] border-zinc-700 text-zinc-200" : "bg-white border-slate-300"
                       }`}
                     />
                     <button
                       onClick={() => removeParamRow(p.id)}
-                      className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                      aria-label="Delete parameter row"
+                      className="p-1.5 text-zinc-500 hover:text-rose-400 cursor-pointer shrink-0"
                       title="Delete row"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -665,19 +667,20 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
                 </div>
 
                 {headers.map(h => (
-                  <div key={h.id} className="flex items-center gap-2">
+                  <div key={h.id} className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <input
                       type="checkbox"
+                      aria-label="Enable HTTP header"
                       checked={h.enabled}
                       onChange={(e) => updateHeaderRow(h.id, "enabled", e.target.checked)}
-                      className="cursor-pointer accent-indigo-500 rounded"
+                      className="cursor-pointer accent-indigo-500 rounded shrink-0"
                     />
                     <input
                       type="text"
                       value={h.key}
                       onChange={(e) => updateHeaderRow(h.id, "key", e.target.value)}
                       placeholder="Header name (e.g. Authorization)..."
-                      className={`flex-1 px-2.5 py-1.5 text-xs font-mono rounded border outline-none ${
+                      className={`flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 text-xs font-mono rounded border outline-none ${
                         isDark ? "bg-[#14161f] border-zinc-700 text-zinc-200" : "bg-white border-slate-300"
                       }`}
                     />
@@ -686,13 +689,14 @@ export const ApiClientStudioAgent: React.FC<ApiClientStudioAgentProps> = ({
                       value={h.value}
                       onChange={(e) => updateHeaderRow(h.id, "value", e.target.value)}
                       placeholder="Header value..."
-                      className={`flex-1 px-2.5 py-1.5 text-xs font-mono rounded border outline-none ${
+                      className={`flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 text-xs font-mono rounded border outline-none ${
                         isDark ? "bg-[#14161f] border-zinc-700 text-zinc-200" : "bg-white border-slate-300"
                       }`}
                     />
                     <button
                       onClick={() => removeHeaderRow(h.id)}
-                      className="p-1 text-zinc-500 hover:text-rose-400 cursor-pointer"
+                      aria-label="Delete header row"
+                      className="p-1.5 text-zinc-500 hover:text-rose-400 cursor-pointer shrink-0"
                       title="Delete row"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

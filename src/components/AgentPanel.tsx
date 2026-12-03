@@ -200,6 +200,18 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
     };
   }, [activeRunningStepId]);
 
+  useEffect(() => {
+    if (!showAddAgentModal && !inspectOutputStep) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowAddAgentModal(false);
+        setInspectOutputStep(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showAddAgentModal, inspectOutputStep]);
+
   // Create & Add New Agent
   const handleCreateAgent = (e: React.FormEvent) => {
     e.preventDefault();
@@ -663,17 +675,17 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
     <div className={`h-full w-full flex-1 flex flex-col overflow-hidden ${theme === "dark" ? "bg-[#121214] text-zinc-100" : "bg-slate-50 text-slate-800"}`}>
       
       {/* HEADER */}
-      <div className={`h-14 px-6 border-b flex items-center justify-between shrink-0 ${
+      <div className={`min-h-14 py-3 px-4 sm:px-6 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
         theme === "dark" ? "border-zinc-800 bg-zinc-900/90" : "border-slate-200 bg-white"
       }`}>
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-indigo-50 dark:bg-indigo-950/50 rounded-xl text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 bg-indigo-50 dark:bg-indigo-950/50 rounded-xl text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shrink-0">
             <Cpu className="w-5 h-5 animate-pulse" />
           </div>
-          <div>
-            <h2 className="text-sm font-bold flex items-center gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold flex flex-wrap items-center gap-2">
               Custom Multi-Agent Workflow Ecosystem
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-mono border border-indigo-500/20 font-bold">
+              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-mono border border-indigo-500/20 font-bold shrink-0">
                 {agents.length} Custom Agents
               </span>
             </h2>
@@ -681,7 +693,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
           {/* Pipeline Mode Selector */}
           <div className="flex items-center bg-slate-100 dark:bg-zinc-800 p-1 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-bold">
             <button
@@ -750,10 +762,10 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
       </div>
 
       {/* MAIN BODY GRID */}
-      <div className="flex-1 grid grid-cols-12 overflow-hidden p-5 gap-5">
+      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden p-3 sm:p-5 gap-4 sm:gap-5 min-h-0">
         
         {/* LEFT 5 COLS: AGENTS FLOW MANAGER */}
-        <div className="col-span-5 flex flex-col gap-4 overflow-y-auto pr-1">
+        <div className="lg:col-span-5 flex flex-col gap-4 lg:overflow-y-auto lg:pr-1 min-w-0">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
               <Bot className="w-4 h-4 text-indigo-500" /> Workflow Agents ({agents.length})
@@ -881,14 +893,14 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
         </div>
 
         {/* RIGHT 7 COLS: PARALLEL WORKFLOW PIPELINE BUILDER */}
-        <div className="col-span-7 flex flex-col gap-4 overflow-hidden">
+        <div className="lg:col-span-7 flex flex-col gap-4 lg:overflow-hidden min-w-0">
           
-          <div className={`p-5 rounded-2xl border flex flex-col flex-1 overflow-hidden shadow-sm ${
+          <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col flex-1 lg:overflow-hidden shadow-sm min-w-0 ${
             theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
           }`}>
-            <div className="flex items-center justify-between mb-3 shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3 shrink-0">
               <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                <Layers className="w-4 h-4 text-indigo-500" /> Sequential Workflow Sequence ({activeWorkflow.length} Steps)
+                <Layers className="w-4 h-4 text-indigo-500 shrink-0" /> Sequential Workflow Sequence ({activeWorkflow.length} Steps)
               </h3>
 
               {activeRunningStepId && (
@@ -1077,13 +1089,13 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                 </select>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={customTaskPrompt}
                   onChange={(e) => setCustomTaskPrompt(e.target.value)}
                   placeholder="Task instruction prompt for this step..."
-                  className="flex-1 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-xl text-xs p-2.5 focus:outline-none focus:border-indigo-500"
+                  className="flex-1 min-w-0 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-xl text-xs p-2.5 focus:outline-none focus:border-indigo-500"
                 />
 
                 <input
@@ -1091,13 +1103,13 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   value={targetFilePath}
                   onChange={(e) => setTargetFilePath(e.target.value)}
                   placeholder="Target File (Optional, e.g. src/auth.ts)"
-                  className="w-48 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-xl text-xs p-2.5 focus:outline-none focus:border-indigo-500 font-mono"
+                  className="w-full sm:w-48 min-w-0 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-xl text-xs p-2.5 focus:outline-none focus:border-indigo-500 font-mono"
                 />
 
                 <button
                   type="submit"
                   disabled={agents.length === 0 || !customTaskPrompt.trim()}
-                  className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-300 dark:disabled:bg-zinc-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm shrink-0"
+                  className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-300 dark:disabled:bg-zinc-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shrink-0"
                 >
                   <Plus className="w-4 h-4" /> Add Step
                 </button>
@@ -1110,15 +1122,27 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
       {/* MODAL: CREATE CUSTOM AGENT */}
       {showAddAgentModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className={`w-full max-w-xl rounded-2xl border p-6 shadow-2xl space-y-4 ${
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create Custom Workflow Agent"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAddAgentModal(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className={`w-full max-w-xl rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto ${
             theme === "dark" ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
           }`}>
             <div className="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-zinc-800">
               <h3 className="text-base font-bold flex items-center gap-2">
                 <Bot className="w-5 h-5 text-indigo-500" /> Create Custom Workflow Agent
               </h3>
-              <button onClick={() => setShowAddAgentModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button
+                onClick={() => setShowAddAgentModal(false)}
+                aria-label="Close Create Custom Agent Modal"
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1239,16 +1263,28 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
       {/* MODAL: INSPECT OUTPUT */}
       {inspectOutputStep && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-6">
-          <div className={`w-full max-w-3xl rounded-2xl border p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col ${
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Inspect Agent Output"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setInspectOutputStep(null);
+          }}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
+        >
+          <div className={`w-full max-w-3xl rounded-2xl border p-5 sm:p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col ${
             theme === "dark" ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
           }`}>
             <div className="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-zinc-800">
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <Terminal className="w-5 h-5 text-indigo-500" />
+                <Terminal className="w-5 h-5 text-indigo-500 shrink-0" />
                 Execution Output: {inspectOutputStep.title}
               </h3>
-              <button onClick={() => setInspectOutputStep(null)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button
+                onClick={() => setInspectOutputStep(null)}
+                aria-label="Close Output Inspector"
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>

@@ -72,6 +72,15 @@ export const CodeRunnerModal: React.FC<CodeRunnerModalProps> = ({
     }
   }, [selectedModel]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const currentFile = files.find(f => f.path === targetPath) || files[0];
@@ -145,7 +154,15 @@ ${result.explanation || "N/A"}`;
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Universal File Executor and AI Runner"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-fadeIn"
+    >
       <div className={`w-full max-w-4xl rounded-2xl border shadow-2xl flex flex-col max-h-[90vh] overflow-hidden ${
         theme === "dark" ? "bg-[#0b0e14] border-zinc-800 text-zinc-100" : "bg-white border-slate-200 text-slate-800"
       }`}>
@@ -153,18 +170,18 @@ ${result.explanation || "N/A"}`;
         <div className={`p-4 border-b flex items-center justify-between shrink-0 ${
           theme === "dark" ? "border-zinc-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
         }`}>
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-cyan-500 border border-cyan-500/30">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-cyan-500 border border-cyan-500/30 shrink-0">
               <Cpu className="w-5 h-5 animate-pulse" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold tracking-tight">Universal File Executor & AI Runner</h2>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-bold">
                   Sandbox + AI Ready
                 </span>
               </div>
-              <p className={`text-[11px] ${theme === "dark" ? "text-slate-400" : "text-slate-500"}`}>
+              <p className={`text-[11px] truncate ${theme === "dark" ? "text-slate-400" : "text-slate-500"}`}>
                 Run Node/TS/Python/Bash in isolated Linux sandbox or simulate other languages via AI
               </p>
             </div>
@@ -172,7 +189,8 @@ ${result.explanation || "N/A"}`;
 
           <button
             onClick={onClose}
-            className={`p-1.5 rounded-lg cursor-pointer transition-all ${
+            aria-label="Close Universal File Executor"
+            className={`p-1.5 rounded-lg cursor-pointer transition-all shrink-0 ${
               theme === "dark" ? "text-slate-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"
             }`}
           >

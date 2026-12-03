@@ -1144,6 +1144,7 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
         <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
           <CodeDiffInspectorModal
             isOpen={true}
+            embedded={true}
             onClose={() => setActiveTab("editor")}
             files={files}
             activeFilePath={activeFile?.path}

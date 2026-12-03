@@ -29,6 +29,7 @@ import {
 import { db, doc, setDoc, getDoc, ensureAuth } from "../services/firebaseConfig";
 import firebaseConfig from "../../firebase-applet-config.json";
 import { fetchWithAuth } from "../utils/apiAuth";
+import { getCalendarAccessToken } from "../services/googleCalendarAuthService";
 
 export interface ApiEndpointTest {
   id: string;
@@ -206,9 +207,9 @@ const INITIAL_ENDPOINTS: ApiEndpointTest[] = [
     id: "restcountries",
     name: "RestCountries Global Data API",
     category: "data",
-    endpoint: "https://restcountries.com/v3.1/name/united",
+    endpoint: "/api/countries/search?q=united",
     method: "GET",
-    description: "Complete country demographics, currencies, maps, and capitals",
+    description: "Complete country demographics, currencies, maps, and capitals via backend proxy",
     icon: Globe,
     requiresKey: false,
     status: "idle"
@@ -261,9 +262,9 @@ const INITIAL_ENDPOINTS: ApiEndpointTest[] = [
     id: "opentrivia",
     name: "Open Trivia DB API",
     category: "utility",
-    endpoint: "https://opentdb.com/api.php?amount=1",
+    endpoint: "/api/trivia/questions",
     method: "GET",
-    description: "Dynamic quiz and trivia question generator",
+    description: "Dynamic quiz and trivia question generator via cached backend proxy",
     icon: Terminal,
     requiresKey: false,
     status: "idle"
@@ -440,6 +441,28 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
       }
     }
 
+    if (id === "gcal") {
+      const oauthToken = getCalendarAccessToken();
+      if (!oauthToken) {
+        setEndpoints((prev) =>
+          prev.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  status: "config_required",
+                  statusCode: 401,
+                  latencyMs: Math.max(1, Math.round(performance.now() - startTime)),
+                  lastTested: new Date().toLocaleTimeString(),
+                  details: "Google OAuth sign-in required to inspect primary calendar.",
+                  rawSample: "Sign in with Google Calendar to verify live event sync."
+                }
+              : item
+          )
+        );
+        return;
+      }
+    }
+
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => {
@@ -448,12 +471,18 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
         } catch {}
       }, 8000);
 
+      const reqHeaders: Record<string, string> = {
+        Accept: "application/json, text/plain, */*"
+      };
+      if (id === "gcal") {
+        const oauthToken = getCalendarAccessToken();
+        if (oauthToken) reqHeaders["Authorization"] = `Bearer ${oauthToken}`;
+      }
+
       const res = await fetch(target.endpoint, {
         method: target.method,
         signal: controller.signal,
-        headers: {
-          Accept: "application/json, text/plain, */*"
-        }
+        headers: reqHeaders
       });
       clearTimeout(timeoutId);
 
@@ -557,6 +586,15 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const healthyCount = endpoints.filter((e) => e.status === "healthy").length;
@@ -575,7 +613,15 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
   const isDark = theme !== "light";
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Real-Time API Health and Diagnostic Dashboard"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+    >
       <div className={`w-full max-w-5xl max-h-[92vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${
         isDark ? "bg-zinc-950 border-zinc-800 text-zinc-100" : "bg-white border-slate-200 text-slate-800"
       }`}>
@@ -622,6 +668,7 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
 
             <button
               onClick={onClose}
+              aria-label="Close API Health Dashboard"
               className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-zinc-800 cursor-pointer transition-colors"
             >
               ✕

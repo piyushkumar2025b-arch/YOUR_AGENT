@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Terminal,
   Download,
@@ -21,6 +21,15 @@ interface RunnerModulesModalProps {
 
 export const RunnerModulesModal: React.FC<RunnerModulesModalProps> = ({ isOpen, onClose, theme }) => {
   const [copiedModule, setCopiedModule] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -86,22 +95,36 @@ services:
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Download Local Execution and Runner Modules"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div className={`w-full max-w-3xl rounded-2xl border shadow-2xl flex flex-col max-h-[85vh] overflow-hidden ${
         theme === "dark" ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-800"
       }`}>
         {/* Modal Header */}
-        <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+        <div className={`p-4 border-b flex items-center justify-between ${
+          theme === "dark" ? "border-zinc-800" : "border-slate-200"
+        }`}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0">
               <Cpu className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-bold tracking-tight">Download Local Execution & Runner Modules</h2>
-              <p className="text-[11px] text-slate-400">Download environment wrappers to run applet files locally or in Docker</p>
+              <p className="text-[11px] text-slate-400 truncate">Download environment wrappers to run applet files locally or in Docker</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white cursor-pointer">
+          <button
+            onClick={onClose}
+            aria-label="Close Runner Modules"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer shrink-0"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
