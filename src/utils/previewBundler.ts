@@ -180,8 +180,16 @@ export function buildLocalhostPreviewHtml(files: VirtualFile[]): string {
     .join("\n\n");
 
   let bodyContent = "";
+  let bodyClass = "";
   if (htmlFile) {
     bodyContent = htmlFile.content;
+    const bodyTagMatch = bodyContent.match(/<body([^>]*)>/i);
+    if (bodyTagMatch) {
+      const classAttrMatch = bodyTagMatch[1].match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+      if (classAttrMatch) {
+        bodyClass = (classAttrMatch[1] ?? classAttrMatch[2] ?? "").replace(/["<>]/g, "").trim();
+      }
+    }
     if (/<body\b/i.test(bodyContent)) {
       const bodyMatch = bodyContent.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
       if (bodyMatch) {
@@ -226,12 +234,11 @@ export function buildLocalhostPreviewHtml(files: VirtualFile[]): string {
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
-    body {
+    html, body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
       margin: 0;
       padding: 0;
       min-height: 100vh;
-      background-color: #f8fafc;
     }
     ${combinedCSS}
   </style>
@@ -278,7 +285,7 @@ export function buildLocalhostPreviewHtml(files: VirtualFile[]): string {
     })();
   </script>
 </head>
-<body>
+<body${bodyClass ? ` class="${bodyClass}"` : ""}>
   ${bodyContent}
 
   <!-- Injected Multi-File Workspace Engine -->

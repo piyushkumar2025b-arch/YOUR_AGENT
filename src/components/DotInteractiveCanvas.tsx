@@ -134,8 +134,11 @@ export const DotInteractiveCanvas: React.FC<DotInteractiveCanvasProps> = ({
 
     const initCanvas = () => {
       const parent = canvas.parentElement;
-      const width = parent?.clientWidth || window.innerWidth;
-      const height = parent?.clientHeight || window.innerHeight;
+      const isFixedCanvas =
+        className.includes("!fixed") ||
+        (typeof window !== "undefined" && window.getComputedStyle(canvas).position === "fixed");
+      const width = isFixedCanvas ? window.innerWidth : (parent?.clientWidth || window.innerWidth);
+      const height = isFixedCanvas ? window.innerHeight : (parent?.clientHeight || window.innerHeight);
 
       // Ensure canvas pixel dimensions match display smoothly
       canvas.width = width;

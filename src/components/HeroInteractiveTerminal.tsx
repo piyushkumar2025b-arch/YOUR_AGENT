@@ -147,27 +147,29 @@ export const HeroInteractiveTerminal: React.FC<{
   return (
     <div className="w-full my-6 bg-zinc-950 rounded-2xl border border-zinc-800 shadow-2xl overflow-hidden font-mono text-xs">
       {/* Terminal Title Bar */}
-      <div className="bg-zinc-900 px-4 py-2.5 border-b border-zinc-800 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-rose-500/80" />
-          <div className="w-3 h-3 rounded-full bg-amber-500/80" />
-          <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
-          <span className="text-zinc-400 font-bold ml-2 flex items-center gap-1.5">
-            <Terminal className="w-3.5 h-3.5 text-indigo-400" />
-            <span>cloud-studio-terminal ~ bash</span>
+      <div className="bg-zinc-900 px-3 sm:px-4 py-2.5 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-rose-500/80" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-amber-500/80" />
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-500/80" />
+          </div>
+          <span className="text-zinc-400 font-bold ml-1 flex items-center gap-1.5 truncate">
+            <Terminal className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <span className="truncate">cloud-studio-terminal ~ bash</span>
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {onOpenMathPlotter && (
             <button
               onClick={onOpenMathPlotter}
-              className="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 font-bold text-[10px] flex items-center gap-1 cursor-pointer transition-all"
+              className="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 font-bold text-[10px] flex items-center gap-1 cursor-pointer transition-all whitespace-nowrap shrink-0"
             >
-              <Calculator className="w-3 h-3 text-cyan-400" />
-              <span>Launch Math Plotter</span>
+              <Calculator className="w-3 h-3 text-cyan-400 shrink-0" />
+              <span>Math Plotter</span>
             </button>
           )}
-          <span className="text-[10px] text-zinc-500">Port 3000 Active</span>
+          <span className="text-[10px] text-zinc-500 whitespace-nowrap hidden sm:inline">Port 3000 Active</span>
         </div>
       </div>
 

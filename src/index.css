@@ -2,15 +2,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 html {
-  scroll-behavior: smooth;
+  min-height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #060709;
 }
 
-html, body {
+body {
   min-height: 100%;
   width: 100%;
   margin: 0;
   padding: 0;
   overflow-x: clip;
+  background-color: #060709;
+}
+
+html:not(.dark) body {
+  background-color: #f8fafc;
 }
 
 #root {

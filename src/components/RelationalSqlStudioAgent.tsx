@@ -137,24 +137,62 @@ const STARTER_DATABASES: Record<string, { label: string; tables: SqlTable[] }> =
   }
 };
 
-const PRESET_QUERIES = [
-  {
-    name: "All Customers ordered by total spent",
-    sql: "SELECT * FROM customers WHERE spent_total > 500 ORDER BY spent_total DESC LIMIT 10;"
-  },
-  {
-    name: "Products low on stock (< 30)",
-    sql: "SELECT title, category, price, stock FROM products WHERE stock < 30 ORDER BY stock ASC;"
-  },
-  {
-    name: "Completed Orders with details",
-    sql: "SELECT id, customer_id, product_id, quantity, status FROM orders WHERE status = 'completed';"
-  },
-  {
-    name: "Customers in San Francisco",
-    sql: "SELECT name, email, spent_total FROM customers WHERE city = 'San Francisco';"
-  }
-];
+const PRESET_QUERIES_BY_DB: Record<string, { name: string; sql: string }[]> = {
+  workspace: [
+    {
+      name: "Largest workspace files",
+      sql: "SELECT path, language, size_bytes FROM workspace_files WHERE size_bytes > 50 ORDER BY size_bytes DESC LIMIT 15;"
+    },
+    {
+      name: "JavaScript & TypeScript files",
+      sql: "SELECT path, language, size_bytes FROM workspace_files WHERE language LIKE '%script%' ORDER BY size_bytes DESC;"
+    },
+    {
+      name: "Count files per language",
+      sql: "SELECT language, COUNT(*) AS file_count FROM workspace_files GROUP BY language ORDER BY file_count DESC;"
+    },
+    {
+      name: "JSON & Markdown docs",
+      sql: "SELECT path, size_bytes FROM workspace_files WHERE language = 'json' OR language = 'markdown';"
+    }
+  ],
+  ecommerce: [
+    {
+      name: "All Customers ordered by total spent",
+      sql: "SELECT * FROM customers WHERE spent_total > 500 ORDER BY spent_total DESC LIMIT 10;"
+    },
+    {
+      name: "Products low on stock (< 30)",
+      sql: "SELECT title, category, price, stock FROM products WHERE stock < 30 ORDER BY stock ASC;"
+    },
+    {
+      name: "Completed Orders with details",
+      sql: "SELECT id, customer_id, product_id, quantity, status FROM orders WHERE status = 'completed';"
+    },
+    {
+      name: "Customers in San Francisco",
+      sql: "SELECT name, email, spent_total FROM customers WHERE city = 'San Francisco';"
+    }
+  ],
+  dev_workspace: [
+    {
+      name: "Critical & High priority tasks",
+      sql: "SELECT id, title, priority, status FROM tasks WHERE priority = 'critical' OR priority = 'high';"
+    },
+    {
+      name: "Senior developers (5+ yrs)",
+      sql: "SELECT handle, role, experience_years FROM developers WHERE experience_years >= 5 ORDER BY experience_years DESC;"
+    },
+    {
+      name: "Completed engineering tasks",
+      sql: "SELECT id, title, priority, assignee_id FROM tasks WHERE status = 'completed';"
+    },
+    {
+      name: "All Tasks with Assignee handle",
+      sql: "SELECT * FROM tasks JOIN developers ON tasks.assignee_id = developers.id;"
+    }
+  ]
+};
 
 export const RelationalSqlStudioAgent: React.FC<RelationalSqlStudioAgentProps> = ({
   files = [],
@@ -653,30 +691,31 @@ Explanation: One short sentence explaining how it works.`;
       isDark ? "bg-[#0b0c10] text-zinc-200" : "bg-slate-50 text-slate-800"
     }`}>
       {/* Top Header */}
-      <div className={`px-4 py-2.5 flex items-center justify-between border-b shrink-0 ${
+      <div className={`px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b shrink-0 ${
         isDark ? "bg-[#11131a] border-zinc-800" : "bg-white border-slate-200"
       }`}>
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-400 border border-emerald-500/30">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1.5 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
             <Database className="w-4 h-4 text-emerald-400" />
           </div>
-          <div>
-            <h1 className="text-xs font-bold tracking-wide flex items-center gap-2">
+          <div className="min-w-0">
+            <h1 className="text-xs font-bold tracking-wide flex items-center gap-2 flex-wrap">
               SQL Studio & Relational Sandbox
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 SQLite Engine
               </span>
             </h1>
-            <p className="text-[10px] text-zinc-500">Run interactive SQL queries, inspect table schemas & generate queries with AI</p>
+            <p className="text-[10px] text-zinc-500 truncate">Run interactive SQL queries, inspect table schemas & generate queries with AI</p>
           </div>
         </div>
 
         {/* Database Selector & Reset */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-w-full">
           <select
+            aria-label="Select SQL Database"
             value={activeDbKey}
             onChange={(e) => handleSwitchDb(e.target.value)}
-            className={`text-xs px-2.5 py-1 rounded-md border outline-none cursor-pointer ${
+            className={`text-xs px-2.5 py-1 rounded-md border outline-none cursor-pointer max-w-[200px] sm:max-w-none ${
               isDark ? "bg-zinc-900 border-zinc-700 text-zinc-200" : "bg-slate-100 border-slate-300 text-slate-700"
             }`}
           >
@@ -687,7 +726,7 @@ Explanation: One short sentence explaining how it works.`;
 
           <button
             onClick={handleResetDb}
-            className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border transition-all cursor-pointer shrink-0 ${
               isDark ? "bg-zinc-900/60 border-zinc-700 hover:text-white" : "bg-slate-100 border-slate-300 hover:bg-slate-200"
             }`}
             title="Reset tables to seed state"
@@ -701,10 +740,10 @@ Explanation: One short sentence explaining how it works.`;
       {/* Main Split Layout */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
         {/* Left Sidebar: Schema Explorer */}
-        <div className={`w-full lg:w-64 border-r flex flex-col shrink-0 overflow-hidden ${
+        <div className={`w-full max-h-52 lg:max-h-none lg:w-64 border-b lg:border-b-0 lg:border-r flex flex-col shrink-0 overflow-hidden ${
           isDark ? "bg-[#0e1017] border-zinc-800" : "bg-slate-100/60 border-slate-200"
         }`}>
-          <div className="p-3 border-b flex items-center justify-between">
+          <div className={`p-3 border-b flex items-center justify-between ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
             <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
               <TableIcon className="w-3.5 h-3.5 text-emerald-400" /> Tables ({database.length})
             </span>
@@ -726,12 +765,14 @@ Explanation: One short sentence explaining how it works.`;
                   >
                     <span>{table.name}</span>
                   </button>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono">
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                    isDark ? "bg-zinc-800 text-zinc-400" : "bg-slate-200 text-slate-600"
+                  }`}>
                     {table.rows.length} rows
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-0.5 mt-1 border-t border-zinc-800/40 pt-1">
+                <div className={`flex flex-col gap-0.5 mt-1 border-t pt-1 ${isDark ? "border-zinc-800/40" : "border-slate-200"}`}>
                   {table.columns.map(col => (
                     <div key={col.name} className="flex items-center justify-between text-[11px] text-zinc-400 font-mono">
                       <span className={col.isPk ? "text-amber-400 font-bold" : ""}>
@@ -745,11 +786,11 @@ Explanation: One short sentence explaining how it works.`;
             ))}
           </div>
 
-          {/* Quick Presets */}
-          <div className="p-2 border-t border-zinc-800/80">
+          {/* Quick Presets matching active DB */}
+          <div className={`p-2 border-t hidden sm:block ${isDark ? "border-zinc-800/80" : "border-slate-200"}`}>
             <span className="text-[10px] uppercase font-bold text-zinc-400 block mb-1">Quick Queries:</span>
             <div className="flex flex-col gap-1">
-              {PRESET_QUERIES.map(q => (
+              {(PRESET_QUERIES_BY_DB[activeDbKey] || PRESET_QUERIES_BY_DB.ecommerce).map(q => (
                 <button
                   key={q.name}
                   onClick={() => setSqlQuery(q.sql)}

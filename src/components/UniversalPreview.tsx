@@ -367,9 +367,10 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-mono transition-all ${
               theme === "dark" ? "bg-zinc-900 border-zinc-700/70 text-zinc-200" : "bg-white border-slate-300 text-slate-800"
             }`}>
-              <span className="text-emerald-500 font-bold shrink-0">http://</span>
+              <Globe className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
               <input
                 type="text"
+                aria-label="Preview URL"
                 value={activeInstance.urlPath}
                 onChange={(e) => updateActiveInstance({ urlPath: e.target.value })}
                 className="bg-transparent border-none focus:outline-none w-full font-mono text-[11px] min-w-0"
