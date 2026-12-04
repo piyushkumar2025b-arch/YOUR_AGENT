@@ -1,21 +1,21 @@
 import React, { useState, useRef, useEffect } from "react";
-import { 
-  Sparkles, 
-  Terminal, 
-  Sun, 
-  Moon, 
-  Calculator, 
-  Calendar, 
-  HelpCircle, 
-  Sliders, 
-  Download, 
-  Upload, 
-  AlertCircle, 
-  Camera, 
-  Layers, 
-  Activity, 
-  Palette, 
-  LogOut, 
+import {
+  Sparkles,
+  Terminal,
+  Sun,
+  Moon,
+  Calculator,
+  Calendar,
+  HelpCircle,
+  Sliders,
+  Download,
+  Upload,
+  AlertCircle,
+  Camera,
+  Layers,
+  Activity,
+  Palette,
+  LogOut,
   ShieldCheck,
   ChevronDown,
   Wrench,
@@ -62,7 +62,7 @@ export interface HeaderBarProps {
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   isSidebarOpen = true,
   onToggleSidebar,
-  workspaceTitle = "VibeCoder AI Studio",
+  workspaceTitle = "Studio Flow",
   studioLogoPhoto,
   handleStudioLogoUpload,
   studioLogoInputRef,
@@ -86,7 +86,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   setShowSlidersBar,
   handleDownloadZip,
   handleUploadToDrive,
-  borderSettings,
   isGuest,
   onExitWorkspace
 }) => {
@@ -115,81 +114,82 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
     onOpenCalendar || setIsMathPlotterOpen || setShowSlidersBar || onOpenThemeSelector || handleUploadToDrive || onOpenGoogleServices
   );
 
+  const neutralBtn = isDark
+    ? "border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:text-white hover:bg-zinc-800"
+    : "border-slate-200 bg-white text-slate-700 hover:text-slate-950 hover:bg-slate-100";
+
+  const menuItemClass = `w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
+    isDark ? "hover:bg-zinc-800 text-zinc-200" : "hover:bg-slate-100 text-slate-800"
+  }`;
+
   return (
-    <header className={`w-full px-2.5 sm:px-3.5 border-b flex items-center justify-between gap-2 shrink-0 font-sans text-xs transition-colors duration-200 z-40 relative select-none ${
-      isDark 
-        ? "bg-[#101014] text-zinc-100 border-zinc-800/80" 
-        : "bg-white text-slate-900 border-slate-200/80 shadow-xs"
-    }`}
-    style={{ height: "46px" }}
+    <header
+      className={`w-full h-11 px-2.5 sm:px-3.5 border-b flex items-center justify-between gap-2 shrink-0 font-sans text-xs transition-colors duration-200 z-40 relative select-none ${
+        isDark
+          ? "bg-[#101014] text-zinc-100 border-zinc-800/80"
+          : "bg-white text-slate-900 border-slate-200"
+      }`}
     >
-      {/* Left section: Sidebar Toggle, Studio Logo & Title */}
+      {/* Left: Sidebar Toggle, Studio Identity, Template Picker */}
       <div className="flex items-center gap-2 min-w-0 shrink">
-        {/* Sidebar Toggle Button */}
         {onToggleSidebar && (
           <button
+            type="button"
             onClick={onToggleSidebar}
             aria-label={isSidebarOpen ? "Hide AI Sidebar" : "Show AI Sidebar"}
-            className={`p-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-center shrink-0 ${
-              isSidebarOpen
-                ? (isDark 
-                    ? "bg-zinc-800/80 border-zinc-700 text-indigo-400 hover:text-white hover:bg-zinc-700" 
-                    : "bg-slate-100 border-slate-200 text-indigo-600 hover:bg-slate-200")
-                : (isDark 
-                    ? "bg-indigo-600/20 border-indigo-500/40 text-indigo-300 hover:bg-indigo-600/30" 
-                    : "bg-indigo-50 border-indigo-200 text-indigo-600 hover:bg-indigo-100")
-            }`}
+            className={`w-8 h-8 md:w-7 md:h-7 rounded-lg border transition-colors cursor-pointer flex items-center justify-center shrink-0 ${neutralBtn}`}
             title={isSidebarOpen ? "Hide AI Sidebar (Ctrl+B)" : "Show AI Sidebar (Ctrl+B)"}
           >
             {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeft className="w-4 h-4" />}
           </button>
         )}
 
-        {/* Logo Avatar Upload */}
-        <div className="relative group cursor-pointer shrink-0" onClick={() => studioLogoInputRef?.current?.click()}>
+        <div
+          className="relative group cursor-pointer shrink-0"
+          onClick={() => studioLogoInputRef?.current?.click()}
+          title="Change Studio Avatar"
+        >
           {studioLogoPhoto ? (
-            <img 
-              src={studioLogoPhoto} 
-              alt="Studio Avatar" 
-              className="w-6 h-6 rounded-lg object-cover border border-indigo-500/40 shadow-xs"
+            <img
+              src={studioLogoPhoto}
+              alt="Studio Avatar"
+              className="w-6 h-6 rounded-md object-cover border border-zinc-700"
               referrerPolicy="no-referrer"
             />
           ) : (
-            <div className="p-1 rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white font-bold shadow-xs">
+            <div className="w-6 h-6 rounded-md bg-indigo-600 text-white flex items-center justify-center">
               <Sparkles className="w-3.5 h-3.5" />
             </div>
           )}
-          <div className="absolute inset-0 bg-black/50 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+          <div className="absolute inset-0 bg-black/50 rounded-md opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
             <Camera className="w-3 h-3 text-white" />
           </div>
-          <input 
+          <input
             ref={studioLogoInputRef}
-            type="file" 
-            accept="image/*" 
-            onChange={handleStudioLogoUpload} 
+            type="file"
+            accept="image/*"
+            onChange={handleStudioLogoUpload}
             className="hidden"
           />
         </div>
 
-        {/* Studio Branding */}
-        <div className="flex flex-col min-w-0">
-          <span className="font-bold tracking-tight text-xs bg-gradient-to-r from-indigo-500 via-cyan-500 to-indigo-400 bg-clip-text text-transparent leading-tight truncate">
-            {workspaceTitle}
-          </span>
-        </div>
+        <span className={`font-semibold tracking-tight text-xs leading-tight truncate ${
+          isDark ? "text-zinc-100" : "text-slate-900"
+        }`}>
+          {workspaceTitle}
+        </span>
 
-        {/* Template Selector Dropdown */}
         {templates.length > 0 && handleTemplateLoad && (
           <div className="relative ml-1 hidden xl:flex items-center gap-1 shrink-0">
-            <Layers className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
+            <Layers className={`w-3.5 h-3.5 ${isDark ? "text-zinc-500" : "text-slate-400"}`} />
             <select
               aria-label="Load Template"
               onChange={(e) => handleTemplateLoad(e.target.value)}
               defaultValue=""
-              className={`text-[11px] px-2 py-0.5 rounded-md border font-medium cursor-pointer focus:outline-none transition-all max-w-[170px] ${
-                isDark 
-                  ? "bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800" 
-                  : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200/70"
+              className={`text-[11px] px-2 py-1 rounded-md border font-medium cursor-pointer focus:outline-none transition-colors max-w-[165px] ${
+                isDark
+                  ? "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
+                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
               }`}
             >
               <option value="" disabled>Load Template...</option>
@@ -203,24 +203,20 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         )}
       </div>
 
-      {/* Right section: Primary Actions + Secondary Tools Menu + Pinned Session Controls */}
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        {/* Scrollable Primary Strip */}
-        <div className="hidden md:flex items-center gap-1 sm:gap-1.5">
+      {/* Right: Calm Neutral Action Controls */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        <div className="hidden md:flex items-center gap-1.5">
           {setIsCommandPaletteOpen && (
             <button
+              type="button"
               onClick={() => setIsCommandPaletteOpen(true)}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer text-xs border shrink-0 ${
-                isDark
-                  ? "bg-zinc-900 border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700"
-                  : "bg-slate-50 border-slate-200 text-slate-700 hover:text-slate-900 hover:border-slate-300"
-              }`}
+              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
               title="Open Command Palette (Ctrl+K)"
             >
-              <Terminal className="w-3.5 h-3.5 text-cyan-400" />
+              <Terminal className="w-3.5 h-3.5 opacity-75" />
               <span className="hidden xl:inline">Palette</span>
               <kbd className={`text-[10px] font-mono px-1 rounded ${
-                isDark ? "bg-zinc-800 text-zinc-400" : "bg-slate-200 text-slate-600"
+                isDark ? "bg-zinc-800 text-zinc-400" : "bg-slate-100 text-slate-600"
               }`}>
                 ⌘K
               </kbd>
@@ -229,83 +225,67 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
           {onOpenCodeRunner && (
             <button
+              type="button"
               onClick={onOpenCodeRunner}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${
-                isDark
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
-                  : "bg-emerald-50 border-emerald-300/60 text-emerald-700 hover:bg-emerald-100"
-              }`}
+              className="px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 transition-colors cursor-pointer text-xs bg-indigo-600 hover:bg-indigo-500 text-white shrink-0"
               title="Run Code in Isolated Sandbox"
             >
-              <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+              <Terminal className="w-3.5 h-3.5" />
               <span className="hidden lg:inline">Runner</span>
             </button>
           )}
 
           {onOpenSecurityShield && (
             <button
+              type="button"
               onClick={onOpenSecurityShield}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${
-                isDark
-                  ? "border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800/80"
-                  : "border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-              }`}
+              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
               title="Open Security Lab & Vulnerability Scanner"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
               <span className="hidden lg:inline">Security</span>
             </button>
           )}
 
           {onOpenApiDashboard && (
             <button
+              type="button"
               onClick={onOpenApiDashboard}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${
-                isDark
-                  ? "border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800/80"
-                  : "border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100"
-              }`}
+              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
               title="Open Realtime API Status & Latency Monitor"
             >
-              <Activity className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden lg:inline">API Status</span>
+              <Activity className="w-3.5 h-3.5 opacity-75" />
+              <span className="hidden lg:inline">Status</span>
             </button>
           )}
 
           {handleDownloadZip && (
             <button
+              type="button"
               onClick={handleDownloadZip}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${
-                isDark
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
-                  : "bg-emerald-50 border-emerald-300/60 text-emerald-700 hover:bg-emerald-100"
-              }`}
+              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
               title="Export Entire Workspace as ZIP Archive"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Export ZIP</span>
+              <Download className="w-3.5 h-3.5 opacity-75" />
+              <span className="hidden xl:inline">Export</span>
             </button>
           )}
         </div>
 
-        {/* Tools Dropdown Menu (Google Workspace, Calendar, Math, Sliders, Themes, Drive + mobile shortcuts) */}
+        {/* Tools Menu */}
         {hasSecondaryTools && (
           <div className="relative shrink-0" ref={toolsMenuRef}>
             <button
               type="button"
-              onClick={() => setIsToolsMenuOpen(prev => !prev)}
+              onClick={() => setIsToolsMenuOpen((prev) => !prev)}
               aria-expanded={isToolsMenuOpen}
               aria-haspopup="menu"
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${
-                isToolsMenuOpen
-                  ? "bg-indigo-600 text-white border-indigo-500"
-                  : isDark
-                  ? "border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800/80"
-                  : "border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100"
+              className={`px-2 py-1 min-h-[32px] md:min-h-0 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${
+                isToolsMenuOpen ? "bg-indigo-600 text-white border-indigo-600" : neutralBtn
               }`}
               title="Workspace Utilities & Google Studio Tools"
             >
-              <Wrench className="w-3.5 h-3.5 text-indigo-400" />
+              <Wrench className="w-3.5 h-3.5 opacity-80" />
               <span className="hidden sm:inline">Tools</span>
               <ChevronDown className="w-3 h-3 opacity-70" />
             </button>
@@ -313,165 +293,81 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             {isToolsMenuOpen && (
               <div
                 role="menu"
-                className={`absolute right-0 top-full mt-1.5 w-56 rounded-xl border shadow-2xl p-1.5 z-50 space-y-0.5 ${
+                className={`absolute right-0 top-full mt-1.5 w-56 rounded-xl border shadow-xl p-1.5 z-50 space-y-0.5 ${
                   isDark
                     ? "bg-[#16161b] border-zinc-800 text-zinc-200"
                     : "bg-white border-slate-200 text-slate-800"
                 }`}
               >
                 {onOpenGoogleServices && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); onOpenGoogleServices(); }}
-                    className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenGoogleServices(); }} className={menuItemClass}>
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Google Studio & Vision</span>
                   </button>
                 )}
                 {onOpenCalendar && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); onOpenCalendar(); }}
-                    className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Calendar className="w-3.5 h-3.5 text-purple-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenCalendar(); }} className={menuItemClass}>
+                    <Calendar className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Google Calendar</span>
                   </button>
                 )}
                 {setIsMathPlotterOpen && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); setIsMathPlotterOpen(true); }}
-                    className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); setIsMathPlotterOpen(true); }} className={menuItemClass}>
                     <Calculator className="w-3.5 h-3.5 text-indigo-400" />
                     <span>2D Math Plotter</span>
                   </button>
                 )}
                 {setShowSlidersBar && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); setShowSlidersBar(prev => !prev); }}
-                    className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Sliders className="w-3.5 h-3.5 text-amber-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); setShowSlidersBar((prev) => !prev); }} className={menuItemClass}>
+                    <Sliders className="w-3.5 h-3.5 text-indigo-400" />
                     <span>{showSlidersBar ? "Hide Layout Sliders" : "Show Layout Sliders"}</span>
                   </button>
                 )}
                 {onOpenThemeSelector && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); onOpenThemeSelector(); }}
-                    className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Palette className="w-3.5 h-3.5 text-purple-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenThemeSelector(); }} className={menuItemClass}>
+                    <Palette className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Theme Customizer</span>
                   </button>
                 )}
                 {handleUploadToDrive && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); handleUploadToDrive(); }}
-                    className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Upload className="w-3.5 h-3.5 text-sky-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); handleUploadToDrive(); }} className={menuItemClass}>
+                    <Upload className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Upload to Google Drive</span>
                   </button>
                 )}
                 {onOpenMusicStudio && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); onOpenMusicStudio(); }}
-                    className={`w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Music className="w-3.5 h-3.5 text-emerald-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenMusicStudio(); }} className={menuItemClass}>
+                    <Music className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Music Studio</span>
                   </button>
                 )}
                 {setIsCommandPaletteOpen && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); setIsCommandPaletteOpen(true); }}
-                    className={`md:hidden w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Terminal className="w-3.5 h-3.5 text-cyan-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); setIsCommandPaletteOpen(true); }} className={`md:hidden ${menuItemClass}`}>
+                    <Terminal className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Command Palette</span>
                   </button>
                 )}
                 {onOpenCodeRunner && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); onOpenCodeRunner(); }}
-                    className={`md:hidden w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenCodeRunner(); }} className={`md:hidden ${menuItemClass}`}>
                     <Terminal className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Code Runner Sandbox</span>
                   </button>
                 )}
                 {onOpenSecurityShield && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); onOpenSecurityShield(); }}
-                    className={`md:hidden w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenSecurityShield(); }} className={`md:hidden ${menuItemClass}`}>
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Security Lab</span>
                   </button>
                 )}
                 {handleDownloadZip && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); handleDownloadZip(); }}
-                    className={`md:hidden w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); handleDownloadZip(); }} className={`md:hidden ${menuItemClass}`}>
+                    <Download className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Export Workspace ZIP</span>
                   </button>
                 )}
                 {onOpenApiDashboard && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setIsToolsMenuOpen(false); onOpenApiDashboard(); }}
-                    className={`md:hidden w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-                      isDark ? "hover:bg-zinc-800" : "hover:bg-slate-100"
-                    }`}
-                  >
-                    <Activity className="w-3.5 h-3.5 text-cyan-400" />
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenApiDashboard(); }} className={`md:hidden ${menuItemClass}`}>
+                    <Activity className="w-3.5 h-3.5 text-indigo-400" />
                     <span>API Health Dashboard</span>
                   </button>
                 )}
@@ -480,87 +376,70 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </div>
         )}
 
-        {/* SHORTCUTS & HELP */}
         {setIsShortcutsHelpOpen && (
           <button
+            type="button"
             onClick={() => setIsShortcutsHelpOpen(true)}
             aria-label="Keyboard Shortcuts and Help"
-            className={`hidden sm:flex p-1.5 rounded-lg font-medium items-center justify-center transition-colors cursor-pointer border shrink-0 ${
-              isDark
-                ? "border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800/80"
-                : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-            title="Keyboard Shortcuts & Developer Help"
+            className={`hidden sm:flex w-7 h-7 rounded-lg items-center justify-center transition-colors cursor-pointer border shrink-0 ${neutralBtn}`}
+            title="Keyboard Shortcuts & Help"
           >
             <HelpCircle className="w-3.5 h-3.5" />
           </button>
         )}
 
-        {/* SYSTEM HEALTH & ERROR MONITOR */}
         {setIsErrorLogCenterOpen && (
           <button
+            type="button"
             onClick={() => setIsErrorLogCenterOpen(true)}
             aria-label="System Health Monitor"
-            className={`p-1.5 rounded-lg relative font-medium transition-colors cursor-pointer border shrink-0 ${
+            className={`w-8 h-8 md:w-7 md:h-7 rounded-lg relative flex items-center justify-center transition-colors cursor-pointer border shrink-0 ${
               unresolvedErrorCount > 0
                 ? "text-rose-400 border-rose-500/40 bg-rose-500/10"
-                : isDark
-                ? "border-zinc-800 text-emerald-400 hover:bg-zinc-800/80"
-                : "border-slate-200 text-emerald-600 hover:bg-slate-100"
+                : neutralBtn
             }`}
-            title={unresolvedErrorCount > 0 ? `${unresolvedErrorCount} Unresolved System Errors` : "System Healthy & Secure"}
+            title={unresolvedErrorCount > 0 ? `${unresolvedErrorCount} Unresolved Errors` : "System Healthy"}
           >
             {unresolvedErrorCount > 0 ? (
               <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
             ) : (
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
             )}
             {unresolvedErrorCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-600 text-white text-[8px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-600 text-white text-[8px] font-bold flex items-center justify-center tabular-figures">
                 {unresolvedErrorCount}
               </span>
             )}
           </button>
         )}
 
-        {/* DARK / LIGHT MODE TOGGLE */}
         <button
-          onClick={() => setTheme((prev: string) => prev === "light" ? "dark" : "light")}
+          type="button"
+          onClick={() => setTheme((prev: string) => (prev === "light" ? "dark" : "light"))}
           aria-label={`Switch to ${isDark ? "Light" : "Dark"} Mode`}
-          className={`p-1.5 rounded-lg font-medium flex items-center justify-center transition-colors cursor-pointer border shrink-0 ${
-            isDark
-              ? "border-zinc-800 text-amber-400 hover:bg-zinc-800/80"
-              : "border-slate-200 text-indigo-600 hover:bg-slate-100"
-          }`}
+          className={`w-8 h-8 md:w-7 md:h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer border shrink-0 ${neutralBtn}`}
           title={`Switch to ${isDark ? "Light" : "Dark"} Mode`}
         >
-          {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+          {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
         </button>
 
-        {/* GUEST MODE BADGE */}
         {isGuest && (
-          <div 
-            className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold hidden sm:flex items-center gap-1 shrink-0 ${
-              isDark 
-                ? "text-emerald-400 bg-emerald-500/10 border border-emerald-500/20"
-                : "text-emerald-700 bg-emerald-50 border border-emerald-200"
+          <span
+            className={`text-[11px] font-mono hidden sm:inline px-1.5 ${
+              isDark ? "text-zinc-500" : "text-slate-500"
             }`}
-            title="Direct Guest Session Active"
+            title="Guest Session Active"
           >
-            <span>Guest</span>
-          </div>
+            Guest
+          </span>
         )}
 
-        {/* EXIT WORKSPACE */}
         {onExitWorkspace && (
           <button
+            type="button"
             onClick={onExitWorkspace}
-            className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${
-              isDark
-                ? "border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800/80"
-                : "border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-            title="Exit Workspace & Return to Landing Page"
+            className={`px-2 py-1 min-h-[32px] md:min-h-0 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
+            title="Exit Workspace"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Exit</span>

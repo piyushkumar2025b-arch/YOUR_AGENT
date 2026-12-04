@@ -1,78 +1,68 @@
 import React from "react";
-import { Heart, Terminal, Sparkles, Coffee, ShieldCheck, Check } from "lucide-react";
+import { Terminal, Sparkles, ShieldCheck } from "lucide-react";
 
 export const HumanizedMakerNote: React.FC = () => {
   return (
-    <section className="max-w-4xl mx-auto rounded-3xl p-8 md:p-10 bg-gradient-to-br from-zinc-900/90 via-zinc-950 to-indigo-950/20 border border-zinc-800/80 shadow-2xl relative overflow-hidden backdrop-blur-xl space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
-          <Coffee className="w-5 h-5 text-amber-400" />
-        </div>
-        <div>
-          <span className="text-xs font-semibold text-indigo-400 tracking-wider uppercase">A Note from the Makers</span>
-          <h3 className="text-xl md:text-2xl font-bold text-white">Why We Built This Studio</h3>
-        </div>
+    <section className="max-w-5xl mx-auto rounded-2xl p-6 sm:p-8 md:p-10 bg-zinc-900/60 border border-zinc-800/90 space-y-6">
+      <div className="space-y-1.5">
+        <span className="text-xs font-mono font-semibold text-indigo-400 tracking-wider uppercase">
+          01. Engineering Philosophy
+        </span>
+        <h3 className="text-xl md:text-2xl font-bold text-white tracking-tight">
+          Why We Built Studio Flow
+        </h3>
       </div>
 
-      <div className="space-y-4 text-sm text-zinc-300 leading-relaxed font-normal">
+      <div className="space-y-4 text-sm text-zinc-300 leading-relaxed">
         <p>
-          Developer tools have gotten unnecessarily noisy. Over the last two years, we watched AI coding tools turn into slot machines: you type a single question, wait twenty seconds, and burn 20,000 tokens as the tool re-sends your entire codebase over and over again. When something goes wrong, you get cryptic errors and empty promises.
-        </p>
-        <p>
-          We wanted to build something deeply human, quiet, and respectful:
+          Developer workspaces have grown unnecessarily loud. Too many AI coding tools behave like slot machines: you ask a simple question, wait twenty seconds, and watch thousands of tokens burn while your entire repository is re-sent verbatim on every turn.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-          <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
-              <ShieldCheck className="w-4 h-4" />
+          <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>Zero Wasted Tokens</span>
             </div>
-            <p className="text-xs text-zinc-400 leading-normal">
-              Prompts are automatically condensed, whitespace is collapsed, and repeated queries are served straight from memory with zero token expenditure.
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Prompts are condensed automatically and repeated diagnostics resolve straight from the in-memory cache.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-cyan-400">
-              <Terminal className="w-4 h-4" />
-              <span>Real Working Sandbox</span>
+          <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-cyan-400">
+              <Terminal className="w-4 h-4 shrink-0" />
+              <span>Working Sandbox</span>
             </div>
-            <p className="text-xs text-zinc-400 leading-normal">
-              Your code actually compiles and runs live on Port 3000. You can inspect the files, tweak the styles, and test with real browser ergonomics.
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Code runs inside a real Express + Vite sandbox on Port 3000 with instant live preview and console inspection.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-indigo-400">
-              <Sparkles className="w-4 h-4" />
-              <span>Real Google Integrations</span>
+          <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-400">
+              <Sparkles className="w-4 h-4 shrink-0" />
+              <span>Cloud Ready</span>
             </div>
-            <p className="text-xs text-zinc-400 leading-normal">
-              Direct exports to Google Sheets and Docs, live Firestore sync, and vision wireframe translation so your whole team stays in the loop.
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Export matrices to Google Sheets, architecture specs to Docs, or sync live schema migrations to Supabase.
             </p>
           </div>
         </div>
-
-        <p className="pt-2 text-zinc-400 text-xs italic">
-          "Software is about creating things that give people leverage and joy. We hope this workspace gives you both."
-        </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800/80 pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800/80 pt-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white font-bold text-sm shadow-md">
+          <div className="w-9 h-9 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-200 font-bold text-xs">
             PK
           </div>
           <div>
-            <div className="text-xs font-bold text-white">Crafted by Piyush Kumar</div>
-            <div className="text-[11px] text-zinc-400">VIT University • Open Source Engineer</div>
+            <div className="text-xs font-semibold text-white">Crafted by Piyush Kumar</div>
+            <div className="text-[11px] text-zinc-400">Open Source Software Engineer</div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <span>Crafted with genuine developer care</span>
-        </div>
+        <span className="text-xs text-zinc-500">Focused on clarity, speed, and zero noise</span>
       </div>
     </section>
   );

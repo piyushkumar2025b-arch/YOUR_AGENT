@@ -315,10 +315,11 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
             </div>
           ) : (
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Local Server Ready" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Local Server Ready" />
               <button
+                type="button"
                 onClick={handleAddPreviewInstance}
-                className="p-1 rounded text-zinc-400 hover:text-indigo-500 hover:bg-indigo-500/10 transition-all cursor-pointer"
+                className="p-1 rounded text-zinc-400 hover:text-indigo-500 hover:bg-indigo-500/10 transition-colors cursor-pointer"
                 title="Add split preview instance"
               >
                 <Plus className="w-3 h-3" />
@@ -545,8 +546,9 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
 
           {onOpenCodeRunner && (
             <button
+              type="button"
               onClick={onOpenCodeRunner}
-              className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1 shadow-xs"
+              className="px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1"
               title="Run active file"
             >
               <Play className="w-3 h-3 fill-white" />

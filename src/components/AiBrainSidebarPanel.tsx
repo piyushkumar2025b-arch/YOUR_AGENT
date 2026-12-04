@@ -89,7 +89,7 @@ export const AiBrainSidebarPanel: React.FC<AiBrainSidebarPanelProps> = React.mem
 
   return (
     <aside
-      className={`fixed top-[46px] bottom-14 left-0 z-40 shadow-2xl md:static md:top-auto md:bottom-auto md:z-auto md:shadow-none border-r flex flex-col md:h-full min-h-0 overflow-hidden shrink-0 select-none w-[85vw] sm:w-auto max-w-[85vw] md:max-w-[650px] ${
+      className={`fixed top-[44px] bottom-11 left-0 z-40 shadow-2xl md:static md:top-auto md:bottom-auto md:z-auto md:shadow-none border-r flex flex-col md:h-full min-h-0 overflow-hidden shrink-0 select-none w-[85vw] sm:w-auto max-w-[85vw] md:max-w-[650px] ${
         isDark ? "border-zinc-800 bg-[#141416] text-white" : "border-slate-200 bg-slate-50 text-slate-900"
       }`}
       style={{ width: `min(85vw, ${sidebarWidth}px)`, minWidth: "240px" }}
@@ -294,7 +294,7 @@ export const AiBrainSidebarPanel: React.FC<AiBrainSidebarPanelProps> = React.mem
                 )}
               </div>
               <div className="w-full bg-slate-200 dark:bg-zinc-800 h-1 rounded-full overflow-hidden">
-                <div className="bg-gradient-to-r from-indigo-500 via-emerald-400 to-indigo-500 h-full w-2/3 animate-pulse"></div>
+                <div className="bg-indigo-500 h-full w-2/3 transition-all duration-500"></div>
               </div>
             </div>
           </motion.div>

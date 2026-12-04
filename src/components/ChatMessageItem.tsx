@@ -54,19 +54,19 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
         animate={{ opacity: 1, y: 0 }}
         className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
       >
-        <div className="text-[10px] font-bold text-slate-400 mb-1 px-1 flex items-center gap-1.5">
+        <div className="text-[10px] font-medium text-slate-400 mb-1 px-1 flex items-center gap-1.5 tabular-figures">
           <span
             className={
               msg.role === "assistant"
-                ? "text-indigo-500 font-semibold"
+                ? "text-indigo-400 font-semibold uppercase tracking-wider"
                 : isDark
-                ? "text-zinc-400"
-                : "text-slate-500"
+                ? "text-zinc-400 font-semibold uppercase tracking-wider"
+                : "text-slate-600 font-semibold uppercase tracking-wider"
             }
           >
-            {msg.role === "assistant" ? "⚡ AGENT" : "👤 YOU"}
+            {msg.role === "assistant" ? "Agent" : "You"}
           </span>
-          <span>•</span>
+          <span className="opacity-40">•</span>
           <span>{msg.timestamp}</span>
         </div>
 

@@ -236,11 +236,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       
       {/* HEADER */}
       <div className={`p-5 border-b flex flex-wrap items-center justify-between gap-4 shrink-0 ${
-        theme === "dark" ? "border-zinc-800 bg-zinc-900/80" : "border-slate-200 bg-white"
+        isDark ? "border-zinc-800 bg-zinc-900/80" : "border-slate-200 bg-white"
       }`}>
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-indigo-600/10 text-indigo-500 rounded-2xl border border-indigo-500/20 shadow-xs">
-            <Settings className="w-6 h-6 animate-[spin_10s_linear_infinite]" />
+          <div className={`p-2.5 rounded-xl border ${
+            isDark ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" : "bg-indigo-50 text-indigo-600 border-indigo-200"
+          }`}>
+            <Settings className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight">System Settings & Data Governance</h2>
@@ -249,8 +251,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         </div>
 
         <button
+          type="button"
           onClick={handleSaveSettings}
-          className="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md hover:shadow-indigo-500/25 cursor-pointer flex items-center gap-1.5"
+          className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
         >
           <CheckCircle2 className="w-4 h-4" /> Save Regulations & Layout
         </button>
@@ -549,11 +552,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
             {/* Network Speed Test Banner Card */}
             <div className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
-              isDark ? "border-sky-500/30 bg-sky-950/20" : "border-sky-200 bg-sky-50"
+              isDark ? "border-zinc-800 bg-zinc-950/60" : "border-slate-200 bg-slate-50"
             }`}>
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-sky-500/10 text-sky-500 border border-sky-500/20">
-                  <Activity className="w-5 h-5 animate-pulse" />
+                <div className={`p-2.5 rounded-xl border ${
+                  isDark ? "bg-sky-500/10 text-sky-400 border-sky-500/20" : "bg-sky-50 text-sky-600 border-sky-200"
+                }`}>
+                  <Activity className="w-5 h-5" />
                 </div>
                 <div>
                   <h4 className={`text-xs font-bold flex items-center gap-2 ${isDark ? "text-white" : "text-slate-900"}`}>
@@ -564,8 +569,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={() => setIsSpeedTestOpen(true)}
-                className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-md"
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <Wifi className="w-4 h-4" /> Run Network Speed Test
               </button>

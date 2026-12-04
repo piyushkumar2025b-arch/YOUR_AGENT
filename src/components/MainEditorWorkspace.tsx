@@ -435,51 +435,62 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
               </div>
 
               {/* Quick Actions for active file */}
-              <div className={`flex items-center gap-0.5 border-l pl-1.5 shrink-0 ${isDark ? "border-white/10" : "border-slate-200"}`}>
+              <div className={`flex items-center gap-0.5 border-l pl-1.5 shrink-0 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <button
+                  type="button"
                   onClick={() => {
                     setRenamingPath({ type: "file", path: activeFile.path });
                     setRenameInputValue(activeFile.path.split("/").pop() || activeFile.path);
                   }}
-                  className={`p-1 rounded transition-all cursor-pointer ${isDark ? "text-white/50 hover:text-blue-400 hover:bg-white/5" : "text-slate-500 hover:text-blue-600 hover:bg-slate-200/70"}`}
+                  className={`p-1 rounded transition-colors cursor-pointer ${isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70"}`}
                   title="Rename active file"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => setDeleteConfirmTarget({ type: "file", path: activeFile.path })}
-                  className={`p-1 rounded transition-all cursor-pointer ${isDark ? "text-white/50 hover:text-rose-400 hover:bg-white/5" : "text-slate-500 hover:text-rose-600 hover:bg-slate-200/70"}`}
+                  className={`p-1 rounded transition-colors cursor-pointer ${isDark ? "text-zinc-400 hover:text-rose-400 hover:bg-zinc-800" : "text-slate-500 hover:text-rose-600 hover:bg-slate-200/70"}`}
                   title="Delete active file"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              {/* Runner Actions */}
-              <div className={`flex flex-wrap items-center gap-1 border-l pl-1.5 shrink-0 ${isDark ? "border-white/10" : "border-slate-200"}`}>
+              {/* Unified Runner & Tool Actions */}
+              <div className={`flex flex-wrap items-center gap-1 border-l pl-1.5 shrink-0 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <button
-                  onClick={() => setIsCodeRunnerOpen(true)}
-                  className="flex items-center gap-1 px-1.5 py-0.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded text-xs transition-colors cursor-pointer shrink-0"
-                  title="Run file via OpenRouter AI Compiler Engine & See Output"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                  <span>AI Runner</span>
-                </button>
-                <button
+                  type="button"
                   onClick={() => handleRunActiveFile()}
                   disabled={isTerminalRunning}
-                  className="flex items-center gap-1 px-1.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-700 text-white font-medium rounded text-xs transition-colors cursor-pointer shrink-0"
-                  title="Execute and check working of this code"
+                  className="flex items-center gap-1 px-2 py-0.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-zinc-700 text-white font-semibold rounded text-xs transition-colors cursor-pointer shrink-0"
+                  title="Execute active file in terminal"
                 >
-                  <Play className="w-3.5 h-3.5 text-white" />
+                  <Play className="w-3 h-3 fill-current" />
                   <span>Run</span>
                 </button>
+
                 <button
+                  type="button"
+                  onClick={() => setIsCodeRunnerOpen(true)}
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
+                    isDark
+                      ? "border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800"
+                      : "border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70"
+                  }`}
+                  title="Open AI Code Runner Sandbox"
+                >
+                  <Sparkles className="w-3 h-3 text-indigo-400" />
+                  <span className="hidden sm:inline">Sandbox</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setShowTerminal(!showTerminal)}
                   className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                     showTerminal
-                      ? (isDark ? "bg-white/15 text-white" : "bg-slate-200 text-slate-900")
-                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
+                      ? (isDark ? "bg-zinc-800 text-white" : "bg-slate-200 text-slate-900")
+                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800/70" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
                   }`}
                   title="Toggle Terminal Console"
                 >
@@ -488,15 +499,16 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setShowCodeMap(!showCodeMap)}
                   className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                     showCodeMap
-                      ? "bg-indigo-600/80 text-white"
-                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
+                      ? (isDark ? "bg-zinc-800 text-white" : "bg-slate-200 text-slate-900")
+                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800/70" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
                   }`}
-                  title="Toggle Code Map Minimap Visualizer Sidebar"
+                  title="Toggle Code Map Minimap"
                 >
-                  <Compass className="w-3.5 h-3.5 text-indigo-400" />
+                  <Compass className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Map</span>
                 </button>
 
@@ -505,12 +517,12 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   onClick={() => setShowFindBar(!showFindBar)}
                   className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                     showFindBar
-                      ? "bg-indigo-600/80 text-white"
-                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
+                      ? (isDark ? "bg-zinc-800 text-white" : "bg-slate-200 text-slate-900")
+                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800/70" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
                   }`}
-                  title="Find & Replace in active file (Ctrl+F / Cmd+F)"
+                  title="Find & Replace (Ctrl+F)"
                 >
-                  <Search className="w-3.5 h-3.5 text-indigo-400" />
+                  <Search className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Find</span>
                 </button>
 
@@ -519,22 +531,23 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   onClick={() => setWordWrap(prev => !prev)}
                   className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                     wordWrap
-                      ? "bg-indigo-600/80 text-white"
-                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-white/5" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
+                      ? (isDark ? "bg-zinc-800 text-white" : "bg-slate-200 text-slate-900")
+                      : (isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800/70" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70")
                   }`}
                   title="Toggle Word Wrap"
                 >
-                  <WrapText className="w-3.5 h-3.5 text-indigo-400" />
+                  <WrapText className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Wrap</span>
                 </button>
 
                 {onOpenTimeMachine && (
                   <button
+                    type="button"
                     onClick={onOpenTimeMachine}
                     className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
-                      isDark ? "text-amber-400/90 hover:text-amber-300 hover:bg-amber-500/10" : "text-amber-700 hover:bg-amber-100"
+                      isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800/70" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
                     }`}
-                    title="File History & Time Machine Snapshots"
+                    title="File History Snapshots"
                   >
                     <History className="w-3.5 h-3.5" />
                     <span className="hidden md:inline">History</span>
@@ -543,11 +556,12 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
 
                 {onOpenSecretsVault && (
                   <button
+                    type="button"
                     onClick={onOpenSecretsVault}
                     className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
-                      isDark ? "text-yellow-400/90 hover:text-yellow-300 hover:bg-yellow-500/10" : "text-amber-700 hover:bg-amber-100"
+                      isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800/70" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
                     }`}
-                    title="Environment Variables & Secrets Vault (.env)"
+                    title="Environment Variables & Secrets"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
                     <span className="hidden md:inline">Secrets</span>
@@ -556,11 +570,12 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
 
                 {onOpenSnippets && (
                   <button
+                    type="button"
                     onClick={onOpenSnippets}
                     className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
-                      isDark ? "text-indigo-400/90 hover:text-indigo-300 hover:bg-indigo-500/10" : "text-indigo-700 hover:bg-indigo-100"
+                      isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800/70" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
                     }`}
-                    title="Curated Production Snippets & UI Components"
+                    title="Curated Code Snippets"
                   >
                     <Component className="w-3.5 h-3.5" />
                     <span className="hidden md:inline">Snippets</span>
@@ -704,59 +719,73 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
             </div>
 
             {/* Editor Status Bar */}
-            <div className="h-6 bg-[#007acc] text-white px-2 sm:px-3 text-[10px] font-mono flex items-center justify-between border-t border-black/20 select-none shrink-0 z-30 overflow-hidden whitespace-nowrap">
-              <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+            <div className={`h-6 px-2.5 sm:px-3 text-[10px] font-mono tabular-figures flex items-center justify-between border-t select-none shrink-0 z-30 overflow-hidden whitespace-nowrap ${
+              isDark
+                ? "bg-[#141418] text-zinc-400 border-zinc-800"
+                : "bg-slate-100 text-slate-600 border-slate-200"
+            }`}>
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => setShowVSCodeProModal(true)}
-                  className="hidden sm:flex items-center gap-1 font-bold hover:bg-white/20 px-1.5 py-0.5 rounded cursor-pointer transition-colors"
-                  title="Click to view Workspace Diagnostics & Health"
+                  className={`hidden sm:flex items-center gap-1.5 font-semibold px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+                    isDark ? "text-emerald-400 hover:bg-zinc-800" : "text-emerald-700 hover:bg-slate-200"
+                  }`}
+                  title="Workspace Diagnostics & Health"
                 >
-                  Workspace Ready
+                  Ready
                 </button>
-                <span className="hidden sm:inline">•</span>
+                <span className="hidden sm:inline opacity-40">|</span>
                 <button
                   type="button"
                   onClick={() => {
                     setGotoLineInput(String(localCursor.line));
                     setShowGoToLineModal(true);
                   }}
-                  className="hover:bg-white/20 px-1.5 py-0.5 rounded cursor-pointer transition-colors"
-                  title="Click to Go to Line / Column (Ctrl+G)"
+                  className={`px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+                    isDark ? "hover:bg-zinc-800 hover:text-white" : "hover:bg-slate-200 hover:text-slate-900"
+                  }`}
+                  title="Go to Line / Column (Ctrl+G)"
                 >
                   Ln {localCursor.line}, Col {localCursor.col}
                 </button>
-                <span className="hidden sm:inline">•</span>
+                <span className="hidden sm:inline opacity-40">|</span>
                 <button
                   type="button"
                   onClick={() => setShowDocStatsModal(true)}
-                  className="hover:bg-white/20 px-1.5 py-0.5 rounded cursor-pointer transition-colors hidden sm:inline-block"
-                  title="Click to view detailed Document Statistics & Analysis"
+                  className={`px-1.5 py-0.5 rounded cursor-pointer transition-colors hidden sm:inline-block ${
+                    isDark ? "hover:bg-zinc-800 hover:text-white" : "hover:bg-slate-200 hover:text-slate-900"
+                  }`}
+                  title="Document Statistics"
                 >
-                  Lines: {(activeFile.content || "").split("\n").length} • Chars: {(activeFile.content || "").length}
+                  {(activeFile.content || "").split("\n").length} lines • {(activeFile.content || "").length} chars
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleFormatCode}
-                  className="hover:bg-amber-400/30 px-1.5 py-0.5 rounded flex items-center gap-1 font-semibold cursor-pointer text-amber-200 transition-colors"
-                  title="Format document code automatically"
+                  className={`px-1.5 py-0.5 rounded flex items-center gap-1 font-medium cursor-pointer transition-colors ${
+                    isDark ? "text-indigo-400 hover:bg-zinc-800" : "text-indigo-700 hover:bg-slate-200"
+                  }`}
+                  title="Format document code"
                 >
-                  <Sparkles className="w-3 h-3 text-amber-300" />
-                  Format Code
+                  <Sparkles className="w-3 h-3" />
+                  Format
                 </button>
-                <span className="hidden sm:inline">•</span>
+                <span className="hidden sm:inline opacity-40">|</span>
                 <button
                   type="button"
                   onClick={() => setShowEncodingPickerModal(true)}
-                  className="hidden sm:inline-block hover:bg-white/20 px-1.5 py-0.5 rounded cursor-pointer transition-colors"
-                  title="Click to change document character encoding"
+                  className={`hidden sm:inline-block px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+                    isDark ? "hover:bg-zinc-800 hover:text-white" : "hover:bg-slate-200 hover:text-slate-900"
+                  }`}
+                  title="Change file encoding"
                 >
                   {fileEncoding}
                 </button>
-                <span className="hidden sm:inline">•</span>
+                <span className="hidden sm:inline opacity-40">|</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -764,17 +793,21 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                     setIndentSize(nextSize);
                     addAgentAction("edit", `Configured tab spacing to ${indentType} (${nextSize}).`, selectedFilePath);
                   }}
-                  className="hidden sm:inline-block hover:bg-white/20 px-1.5 py-0.5 rounded cursor-pointer transition-colors"
-                  title="Click to toggle tab indentation size (2 -> 4 -> 8)"
+                  className={`hidden sm:inline-block px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+                    isDark ? "hover:bg-zinc-800 hover:text-white" : "hover:bg-slate-200 hover:text-slate-900"
+                  }`}
+                  title="Toggle tab indentation size"
                 >
                   {indentType}: {indentSize}
                 </button>
-                <span>•</span>
+                <span className="opacity-40">|</span>
                 <button
                   type="button"
                   onClick={() => setShowLanguagePickerModal(true)}
-                  className="hover:bg-white/20 px-1.5 py-0.5 rounded uppercase font-bold text-sky-100 cursor-pointer transition-colors"
-                  title="Click to select language mode for syntax highlighting"
+                  className={`px-1.5 py-0.5 rounded uppercase font-semibold cursor-pointer transition-colors ${
+                    isDark ? "text-zinc-200 hover:bg-zinc-800" : "text-slate-800 hover:bg-slate-200"
+                  }`}
+                  title="Select syntax highlighting language"
                 >
                   {activeFile.language}
                 </button>

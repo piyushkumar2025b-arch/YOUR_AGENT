@@ -23,23 +23,30 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
   const isDark = theme !== "light";
 
   const btnBase =
-    "flex-1 min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer select-none";
+    "relative flex-1 min-h-[44px] h-11 flex flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium transition-colors cursor-pointer select-none";
 
   const activeStyle = isDark
-    ? "bg-indigo-600/20 text-indigo-300"
-    : "bg-indigo-50 text-indigo-700";
+    ? "text-indigo-400 font-semibold"
+    : "text-indigo-600 font-semibold";
 
   const idleStyle = isDark
-    ? "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60"
-    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100";
+    ? "text-zinc-400 hover:text-zinc-100"
+    : "text-slate-600 hover:text-slate-900";
+
+  const activeIndicator = (isActive: boolean) =>
+    isActive ? (
+      <span className="absolute top-0 left-3 right-3 h-0.5 rounded-b bg-indigo-500" aria-hidden="true" />
+    ) : null;
+
+  const isEditorActive = activeTab === "editor" && !isMobileFilesOpen && !isSidebarOpen;
 
   return (
     <nav
       aria-label="Mobile Workspace Navigation"
-      className={`md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 px-2 border-t flex items-center gap-1 backdrop-blur-md ${
+      className={`md:hidden fixed bottom-0 left-0 right-0 z-40 h-11 px-1 border-t flex items-center justify-between backdrop-blur-md ${
         isDark
           ? "bg-[#101014]/95 border-zinc-800 text-zinc-200"
-          : "bg-white/95 border-slate-200 text-slate-800 shadow-lg"
+          : "bg-white/95 border-slate-200 text-slate-800"
       }`}
     >
       <button
@@ -48,8 +55,9 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
         aria-label="Toggle AI Chat"
         className={`${btnBase} ${isSidebarOpen ? activeStyle : idleStyle}`}
       >
+        {activeIndicator(isSidebarOpen)}
         <Bot className="w-4 h-4" />
-        <span>AI Chat</span>
+        <span>AI</span>
       </button>
 
       <button
@@ -58,6 +66,7 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
         aria-label="Toggle Files Drawer"
         className={`${btnBase} ${isMobileFilesOpen ? activeStyle : idleStyle}`}
       >
+        {activeIndicator(isMobileFilesOpen)}
         <FolderTree className="w-4 h-4" />
         <span>Files</span>
       </button>
@@ -66,8 +75,9 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
         type="button"
         onClick={() => onSelectTab("editor")}
         aria-label="Open Code Editor"
-        className={`${btnBase} ${activeTab === "editor" && !isMobileFilesOpen && !isSidebarOpen ? activeStyle : idleStyle}`}
+        className={`${btnBase} ${isEditorActive ? activeStyle : idleStyle}`}
       >
+        {activeIndicator(isEditorActive)}
         <Code2 className="w-4 h-4" />
         <span>Editor</span>
       </button>
@@ -78,6 +88,7 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
         aria-label="Open Live Preview"
         className={`${btnBase} ${activeTab === "preview" ? activeStyle : idleStyle}`}
       >
+        {activeIndicator(activeTab === "preview")}
         <Globe className="w-4 h-4" />
         <span>Preview</span>
       </button>
@@ -88,6 +99,7 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
         aria-label="Open Skills & Tools"
         className={`${btnBase} ${activeTab === "skills" ? activeStyle : idleStyle}`}
       >
+        {activeIndicator(activeTab === "skills")}
         <Sparkles className="w-4 h-4" />
         <span>Skills</span>
       </button>
@@ -98,6 +110,7 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
         aria-label="Open Studio Settings"
         className={`${btnBase} ${activeTab === "settings" ? activeStyle : idleStyle}`}
       >
+        {activeIndicator(activeTab === "settings")}
         <SlidersHorizontal className="w-4 h-4" />
         <span>Settings</span>
       </button>

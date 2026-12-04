@@ -3654,7 +3654,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
             >
               <Bot className="w-4 h-4" />
               {isAgentProcessing && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400" />
               )}
             </button>
 
@@ -3673,7 +3673,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
         {isSidebarOpen && (
           <>
             <div
-              className="fixed inset-0 top-12 bg-black/50 z-30 md:hidden"
+              className="fixed inset-0 top-[44px] bottom-11 bg-black/50 z-30 md:hidden"
               onClick={() => setIsSidebarOpen(false)}
               aria-hidden="true"
             />
@@ -3725,7 +3725,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
         )}
 
         {/* RIGHT AREA - IDE WORKSPACE */}
-        <main className={`flex-1 flex flex-col h-full overflow-hidden min-w-0 pb-14 md:pb-0 ${theme === "dark" ? "bg-[#0e0e11]" : "bg-slate-50/30"}`}>
+        <main className={`flex-1 flex flex-col h-full overflow-hidden min-w-0 pb-11 md:pb-0 ${theme === "dark" ? "bg-[#0e0e11]" : "bg-slate-50/30"}`}>
           
           {/* WORKSPACE MODE TAB SELECTOR */}
           <WorkspaceTabsBar

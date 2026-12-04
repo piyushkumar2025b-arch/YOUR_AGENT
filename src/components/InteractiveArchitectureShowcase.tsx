@@ -1,9 +1,5 @@
 import React, { useState } from "react";
-import { 
-  Cpu, Layers, ShieldCheck, Terminal, Code2, Sparkles,
-  Zap, Database, Activity, CheckCircle, ArrowRight, Play, Server,
-  Globe, Lock, RefreshCw, Eye
-} from "lucide-react";
+import { Cpu, ShieldCheck, Terminal, Code2, Activity, CheckCircle } from "lucide-react";
 
 interface TabItem {
   id: string;
@@ -23,15 +19,15 @@ export const InteractiveArchitectureShowcase: React.FC = () => {
   const tabs: TabItem[] = [
     {
       id: "agent-mesh",
-      label: "Multi-Agent Neural Mesh",
-      badge: "Autonomous CP Agents",
+      label: "Multi-Agent Orchestrator",
+      badge: "Specialist Agents",
       icon: Cpu,
-      description: "Distributed AI agent orchestra with specialized reasoning for LeetCode problem solving, code generation, and test synthesis.",
+      description: "Sequential and parallel multi-agent workflow chains with code diffs, AST awareness, and context compression.",
       features: [
-        "Real-time LeetCode GraphQL fetch with solution generation",
-        "Deep thinking tree synthesis with algorithmic steps",
-        "Parallel worker memory modal & context persistence",
-        "Multi-language code converter (C++, Java, Python, TS)"
+        "Real-time LeetCode GraphQL fetch with solution synthesis",
+        "Expandable chain-of-thought reasoning plans",
+        "Automatic context zipping across chained agent steps",
+        "Cross-language output for TypeScript, Python, Java, and C++"
       ],
       codeSnippet: `// Neural Agent Mesh Task Dispatcher
 const agentResult = await agentMesh.dispatch({
@@ -41,50 +37,49 @@ const agentResult = await agentMesh.dispatch({
 });
 console.log(agentResult.generatedSolution);`,
       metrics: [
-        { label: "Reasoning Depth", value: "99.4%" },
-        { label: "Exec Latency", value: "<120ms" },
-        { label: "Pass Rate", value: "98.2%" }
+        { label: "Specialist Roles", value: "7 Agents" },
+        { label: "Context Savings", value: "~80%" },
+        { label: "Token Limit", value: "65K" }
       ]
     },
     {
       id: "math-plotter",
-      label: "Math Plotter & Calculus Engine",
-      badge: "2D/3D Plotly Engine",
+      label: "Math & Calculus Engine",
+      badge: "2D/3D WebGL",
       icon: Activity,
-      description: "High-performance vector function visualizer with real-time derivative generation, definite integration, and 3D surface mesh rendering.",
+      description: "High-precision mathjs evaluator and Plotly renderer supporting derivatives, definite integrals, and 3D surfaces.",
       features: [
-        "Real mathjs expression parser with single & multi-var support",
-        "Automatic dy/dx derivative and integral bounds calculator",
-        "3D surface rendering with camera orbit control",
-        "Vector export to high-res SVG & PNG graphics"
+        "Expression parser supporting single and multi-variable equations",
+        "Symbolic derivative and numerical integral computation",
+        "Interactive 3D surface camera orbit controls",
+        "Direct SVG, PNG, and CSV data export"
       ],
       codeSnippet: `// Math Plotter Engine Initialization
-import { MathPlotter } from '@/components/MathPlotterModal';
+import { MathPlotterModal } from '@/components/MathPlotterModal';
 
-const plot = new MathPlotter({
+const plot = {
   expression: "sin(x) * cos(y)",
   domain: [-10, 10],
   dimension: "3D",
   showDerivatives: true
-});
-plot.render('#plotter-canvas');`,
+};`,
       metrics: [
-        { label: "Render FPS", value: "60 FPS" },
-        { label: "Accuracy", value: "Float64" },
-        { label: "Mesh Nodes", value: "10,000+" }
+        { label: "Render Engine", value: "WebGL" },
+        { label: "Precision", value: "Float64" },
+        { label: "Mesh Samples", value: "10,000+" }
       ]
     },
     {
       id: "sandbox-runner",
       label: "Live Execution Sandbox",
-      badge: "Cloud Run Container",
+      badge: "Express Node",
       icon: Terminal,
-      description: "Secure node/python runtime sandbox running inside Cloud Run with real filesystem isolation and instant HTTP proxy routing.",
+      description: "Integrated Node.js and Vite execution sandbox on Port 3000 with virtual filesystem sync and proxy endpoints.",
       features: [
-        "Node.js ES Module runtime & direct tsx file execution",
-        "Real filesystem read/write with binary chunk handling",
-        "Zip file compilation for instant QR code file sharing",
-        "Full-stack Express API proxy on port 3000"
+        "Direct Express API backend proxy on Port 3000",
+        "Live srcdoc preview bundler with console inspection",
+        "ZIP archive packaging and shareable download links",
+        "Safe isolated execution with timeout and size caps"
       ],
       codeSnippet: `// Cloud Sandbox Code Execution Endpoint
 app.post("/api/sandbox/run", async (req, res) => {
@@ -93,32 +88,32 @@ app.post("/api/sandbox/run", async (req, res) => {
   return res.json({ stdout: result.stdout, status: "exit 0" });
 });`,
       metrics: [
-        { label: "Container Port", value: "3000" },
-        { label: "Cold Start", value: "0ms" },
-        { label: "Security Level", value: "Isolated" }
+        { label: "Port", value: "3000" },
+        { label: "Bundler", value: "Vite SPA" },
+        { label: "Runtime", value: "Isolated" }
       ]
     },
     {
       id: "auth-hub",
-      label: "Real Auth & File Share Hub",
-      badge: "Enterprise Security",
+      label: "Auth & File Share Hub",
+      badge: "Security",
       icon: ShieldCheck,
-      description: "Complete email authentication store and real file upload service with live download URL generation and custom QR code encoding.",
+      description: "Backend user accounts with hashed sessions, OAuth sign-in flows, and instant QR-encoded artifact sharing.",
       features: [
-        "Real email signup/login backend with password hashing",
-        "Google & GitHub OAuth single sign-on modal integrations",
-        "Persistent user session token validation endpoint",
-        "Real file server upload with direct download URL & QR"
+        "Email registration and login with PBKDF2 / SHA hashing",
+        "Google & GitHub OAuth sign-in support",
+        "Direct server file upload with downloadable endpoints",
+        "Instant QR code rendering for cross-device transfer"
       ],
       codeSnippet: `// Direct File Upload & Share Link Generator
-const fileId = Math.random().toString(36).substring(2, 10);
+const fileId = crypto.randomUUID().slice(0, 8);
 fs.writeFileSync(filePath, Buffer.from(base64Content, 'base64'));
 const downloadUrl = \`https://\${host}/api/share/download/\${fileId}\`;
 const qrCode = await QRCode.toDataURL(downloadUrl);`,
       metrics: [
-        { label: "Hash Encryption", value: "Base64/SHA" },
-        { label: "Auth Latency", value: "12ms" },
-        { label: "Session Persist", value: "LocalStorage" }
+        { label: "Auth Token", value: "Signed" },
+        { label: "Persistence", value: "Local Disk" },
+        { label: "Share Mode", value: "QR + URL" }
       ]
     }
   ];
@@ -132,78 +127,71 @@ const qrCode = await QRCode.toDataURL(downloadUrl);`,
   };
 
   return (
-    <div className="w-full my-16 bg-zinc-950/80 rounded-3xl border border-zinc-800/80 p-6 md:p-10 shadow-2xl backdrop-blur-xl relative overflow-hidden">
-      {/* Background Subtle Gradient Glow */}
-      <div className="absolute -top-32 -right-32 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
-
+    <div className="w-full bg-zinc-900/60 rounded-2xl border border-zinc-800/90 p-5 sm:p-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 border-b border-zinc-800/80 pb-6">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Interactive Architecture Explorer</span>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight">
-            Engineered for High-Performance Execution
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-zinc-800/80 pb-5">
+        <div className="space-y-1">
+          <span className="text-xs font-mono font-semibold text-indigo-400 uppercase tracking-wider">
+            02. Architecture Explorer
+          </span>
+          <h2 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+            Engineered for High-Throughput Execution
           </h2>
-          <p className="text-zinc-400 text-sm mt-1 max-w-xl">
-            Explore the functional core of Google AI Studio Build with real server endpoints, interactive engines, and live container sandboxing.
+          <p className="text-zinc-400 text-sm max-w-xl">
+            Inspect the core subsystems powering the Studio Flow IDE, agent pipeline, and runtime sandbox.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 bg-zinc-900/90 px-3.5 py-2 rounded-xl border border-zinc-800">
-          <Activity className="w-4 h-4 text-emerald-400" />
-          <span>Status: All Core Subsystems Online</span>
-        </div>
+        <span className="text-xs font-mono text-emerald-400 shrink-0">
+          All Core Subsystems Online
+        </span>
       </div>
 
       {/* Tab Navigation Controls */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = tab.id === activeTab;
           return (
             <button
+              type="button"
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`p-4 rounded-2xl border text-left transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between ${
+              className={`p-4 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between gap-3 ${
                 isActive
-                  ? "bg-gradient-to-br from-indigo-900/40 via-zinc-900 to-zinc-950 border-indigo-500/60 shadow-lg shadow-indigo-500/10 text-white"
-                  : "bg-zinc-900/50 hover:bg-zinc-900 border-zinc-800/80 text-zinc-400 hover:text-zinc-200"
+                  ? "bg-indigo-600/15 border-indigo-500/70 text-white"
+                  : "bg-zinc-950/60 hover:bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className={`p-2 rounded-xl ${isActive ? "bg-indigo-600 text-white" : "bg-zinc-800 text-zinc-400"}`}>
-                  <Icon className="w-5 h-5" />
+              <div className="flex items-center justify-between gap-2">
+                <div className={`p-2 rounded-lg ${isActive ? "bg-indigo-600 text-white" : "bg-zinc-900 text-zinc-400 border border-zinc-800"}`}>
+                  <Icon className="w-4 h-4" />
                 </div>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  isActive ? "bg-indigo-400/20 text-indigo-300 border border-indigo-400/30" : "bg-zinc-800 text-zinc-500"
-                }`}>
+                <span className={`text-[11px] font-mono ${isActive ? "text-indigo-300" : "text-zinc-500"}`}>
                   {tab.badge}
                 </span>
               </div>
-              <div className="font-bold text-xs md:text-sm tracking-tight text-white">{tab.label}</div>
+              <div className="font-semibold text-xs sm:text-sm text-white leading-snug">{tab.label}</div>
             </button>
           );
         })}
       </div>
 
       {/* Main Feature Showcase Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Column: Explanations & Features */}
-        <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-mono font-bold text-indigo-400 uppercase tracking-widest">{currentTab.badge}</span>
-            </div>
-            <h3 className="text-xl font-bold text-white mb-3">{currentTab.description}</h3>
+        <div className="lg:col-span-6 flex flex-col justify-between space-y-5">
+          <div className="space-y-3">
+            <span className="text-xs font-mono font-semibold text-indigo-400 uppercase tracking-wider block">
+              {currentTab.badge}
+            </span>
+            <h3 className="text-lg font-bold text-white leading-snug">{currentTab.description}</h3>
 
-            <div className="space-y-2.5 mt-4">
+            <div className="space-y-2 pt-1">
               {currentTab.features.map((feat, idx) => (
-                <div key={idx} className="flex items-start gap-3 bg-zinc-900/60 p-3 rounded-xl border border-zinc-800/60">
+                <div key={idx} className="flex items-start gap-2.5 text-xs text-zinc-300 py-1">
                   <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span className="text-xs text-zinc-300 font-medium">{feat}</span>
+                  <span>{feat}</span>
                 </div>
               ))}
             </div>
@@ -212,49 +200,37 @@ const qrCode = await QRCode.toDataURL(downloadUrl);`,
           {/* Metrics Row */}
           <div className="grid grid-cols-3 gap-3 pt-4 border-t border-zinc-800/80">
             {currentTab.metrics.map((m, idx) => (
-              <div key={idx} className="bg-zinc-900/80 p-3 rounded-xl border border-zinc-800 text-center">
-                <div className="text-lg font-black text-indigo-400">{m.value}</div>
-                <div className="text-[10px] text-zinc-400 uppercase font-bold tracking-wider mt-0.5">{m.label}</div>
+              <div key={idx} className="bg-zinc-950/70 p-3 rounded-xl border border-zinc-800 text-center">
+                <div className="text-base sm:text-lg font-bold text-indigo-400 font-mono tabular-figures">{m.value}</div>
+                <div className="text-[11px] text-zinc-400 font-medium mt-0.5">{m.label}</div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Right Column: Code & Terminal Output Simulation */}
-        <div className="lg:col-span-6 bg-zinc-900/90 rounded-2xl border border-zinc-800 overflow-hidden flex flex-col justify-between shadow-xl">
-          {/* Terminal Window Header */}
-          <div className="bg-zinc-950 px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-rose-500/80" />
-              <div className="w-3 h-3 rounded-full bg-amber-500/80" />
-              <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
-              <span className="text-xs font-mono text-zinc-400 ml-2">architecture-engine.ts</span>
-            </div>
+        {/* Right Column: Code Preview */}
+        <div className="lg:col-span-6 bg-zinc-950 rounded-xl border border-zinc-800 overflow-hidden flex flex-col justify-between">
+          <div className="bg-zinc-900/80 px-4 py-2.5 border-b border-zinc-800 flex items-center justify-between">
+            <span className="text-xs font-mono text-zinc-400">architecture-engine.ts</span>
             <button
+              type="button"
               onClick={handleCopyCode}
-              className="text-xs font-mono text-zinc-400 hover:text-white bg-zinc-800 px-2.5 py-1 rounded-md transition-all flex items-center gap-1.5 cursor-pointer"
+              className="text-xs font-mono text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Code2 className="w-3.5 h-3.5 text-indigo-400" />
-              <span>{copied ? "Copied!" : "Copy Code"}</span>
+              <span>{copied ? "Copied" : "Copy"}</span>
             </button>
           </div>
 
-          {/* Code Block */}
-          <div className="p-4 font-mono text-xs text-indigo-300 overflow-x-auto bg-zinc-950/90 flex-1 leading-relaxed">
+          <div className="p-4 font-mono text-xs text-indigo-300 overflow-x-auto flex-1 leading-relaxed">
             <pre>
               <code>{currentTab.codeSnippet}</code>
             </pre>
           </div>
 
-          {/* Footer Callout */}
-          <div className="p-3.5 bg-zinc-950 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400 font-mono">
-            <div className="flex items-center gap-2">
-              <Terminal className="w-4 h-4 text-emerald-400" />
-              <span>Compiled via Node.js ES Modules</span>
-            </div>
-            <div className="flex items-center gap-1 text-emerald-400 font-bold">
-              <span>Ready for Invocation</span>
-            </div>
+          <div className="px-4 py-2.5 bg-zinc-900/60 border-t border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400 font-mono">
+            <span>Node.js ES Modules</span>
+            <span className="text-emerald-400 font-semibold">Ready</span>
           </div>
         </div>
       </div>

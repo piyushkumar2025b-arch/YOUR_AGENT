@@ -1,8 +1,5 @@
 import React, { useState } from "react";
-import { 
-  Calculator, Code, ShieldCheck, Share2, Terminal, Gamepad2, 
-  Sparkles, CheckCircle2, ArrowRight, Zap, ExternalLink, Activity, RefreshCw 
-} from "lucide-react";
+import { Calculator, Code, ShieldCheck, Share2, ArrowRight } from "lucide-react";
 
 interface CapabilityItem {
   id: string;
@@ -10,8 +7,7 @@ interface CapabilityItem {
   title: string;
   subtitle: string;
   description: string;
-  status: "Operational" | "Real Endpoint" | "WebGL Ready";
-  endpoint: string;
+  status: string;
   icon: React.ComponentType<{ className?: string }>;
   tags: string[];
 }
@@ -26,78 +22,72 @@ export const SystemCapabilitiesMatrix: React.FC<{
     {
       id: "cp-agent",
       category: "agents",
-      title: "Competitive Coding AI Agent",
-      subtitle: "Real LeetCode GraphQL & Codeforces API Integration",
-      description: "Queries LeetCode GraphQL and Codeforces API to pull live contest rankings, submission stats, upcoming contest countdowns, and generate optimal O(N) solutions.",
-      status: "Real Endpoint",
-      endpoint: "/api/leetcode/:username & Codeforces API",
+      title: "Competitive Coding Agent",
+      subtitle: "LeetCode GraphQL & Codeforces API",
+      description: "Queries live LeetCode GraphQL and Codeforces APIs for contest rankings, submission stats, and optimal algorithm strategies.",
+      status: "Live Endpoint",
       icon: Code,
-      tags: ["LeetCode GraphQL", "Codeforces Live", "C++/Python/Java/JS"]
+      tags: ["LeetCode GraphQL", "Codeforces", "C++ / Python / TS"]
     },
     {
       id: "math-plotter",
       category: "math",
-      title: "Math Plotter & Calculus Visualizer",
-      subtitle: "2D/3D Plotly WebGL Graphics Engine",
-      description: "Supports implicit functions, derivative tangent overlays dy/dx, definite integrals, and interactive 3D surface mesh rendering with CSV & SVG export.",
+      title: "Math Plotter & Calculus Engine",
+      subtitle: "2D / 3D Plotly WebGL Renderer",
+      description: "Evaluates implicit functions, dy/dx derivative tangents, definite integrals, and interactive 3D surface meshes with SVG & CSV export.",
       status: "WebGL Ready",
-      endpoint: "mathjs + Plotly WebGL",
       icon: Calculator,
-      tags: ["3D Mesh", "Derivatives", "Definite Integrals", "SVG Export"]
+      tags: ["3D Mesh", "Derivatives", "Integrals", "SVG Export"]
     },
     {
       id: "auth-engine",
       category: "auth",
-      title: "Real Email & OAuth Authentication",
-      subtitle: "Disk-Backed Account Persistence",
-      description: "Full backend authentication endpoints for email signup, login, session token validation, and OAuth modal integrations.",
+      title: "Email & OAuth Session Auth",
+      subtitle: "Disk-Backed Credential Persistence",
+      description: "Backend endpoints for email registration, sign-in, signed session validation, and Google / GitHub OAuth sign-in.",
       status: "Operational",
-      endpoint: "/api/auth/signup & /api/auth/login",
       icon: ShieldCheck,
-      tags: ["Base64/SHA Hashing", "Disk Storage", "Session Token"]
+      tags: ["SHA-256 Hashing", "Session Store", "OAuth SSO"]
     },
     {
       id: "share-qr",
       category: "tools",
-      title: "File Share & QR Code Hub",
-      subtitle: "Real Server Upload & Direct Downloads",
-      description: "Multipart file upload handling with generated download links and instant QR code rendering for fast mobile cross-device sharing.",
-      status: "Real Endpoint",
-      endpoint: "/api/share/upload & /api/share/download/:id",
+      title: "File Share & QR Hub",
+      subtitle: "Direct Server Upload & Downloads",
+      description: "Multipart file upload handling with generated download URLs and instant QR codes for fast mobile handoff.",
+      status: "Live Endpoint",
       icon: Share2,
-      tags: ["File Server", "QR Generation", "Zip Export"]
+      tags: ["File Server", "QR Encoding", "ZIP Export"]
     }
   ];
 
-  const filtered = activeCategory === "all" 
-    ? capabilities 
+  const filtered = activeCategory === "all"
+    ? capabilities
     : capabilities.filter(c => c.category === activeCategory);
 
   return (
-    <div className="w-full my-8 p-6 rounded-3xl bg-gradient-to-b from-zinc-900/90 via-zinc-950 to-black border border-zinc-800/80 shadow-2xl">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-5 mb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              Architecture Matrix
-            </span>
-            <span className="text-xs text-zinc-400">Production Engine Capabilities</span>
-          </div>
-          <h3 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            System Modules & Real API Endpoints
+    <div className="w-full p-5 sm:p-8 rounded-2xl bg-zinc-900/60 border border-zinc-800/90 space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
+        <div className="space-y-1">
+          <span className="text-xs font-mono font-semibold text-indigo-400 uppercase tracking-wider">
+            Architecture Matrix
+          </span>
+          <h3 className="text-xl font-bold text-white tracking-tight">
+            System Modules &amp; Real API Endpoints
           </h3>
         </div>
 
-        {/* Filter Buttons */}
-        <div className="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-2xl border border-zinc-800 overflow-x-auto text-xs">
+        {/* Filter Controls */}
+        <div className="flex items-center gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800 overflow-x-auto no-scrollbar text-xs">
           {["all", "agents", "math", "auth", "tools"].map((cat) => (
             <button
+              type="button"
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-3 py-1.5 rounded-xl font-bold capitalize transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg font-semibold capitalize transition-colors cursor-pointer shrink-0 ${
                 activeCategory === cat
-                  ? "bg-indigo-600 text-white shadow-md"
-                  : "text-zinc-400 hover:text-white"
+                  ? "bg-indigo-600 text-white"
+                  : "text-zinc-400 hover:text-zinc-100"
               }`}
             >
               {cat}
@@ -113,20 +103,20 @@ export const SystemCapabilitiesMatrix: React.FC<{
           return (
             <div
               key={item.id}
-              className="p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/40 transition-all space-y-3 flex flex-col justify-between"
+              className="p-5 rounded-xl bg-zinc-950/60 border border-zinc-800/90 hover:border-zinc-700 transition-colors space-y-3 flex flex-col justify-between"
             >
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                      <IconComp className="w-5 h-5" />
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 rounded-lg bg-zinc-900 text-indigo-400 border border-zinc-800 shrink-0">
+                      <IconComp className="w-4 h-4" />
                     </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-white">{item.title}</h4>
-                      <p className="text-[11px] text-indigo-300 font-mono">{item.subtitle}</p>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-semibold text-white truncate">{item.title}</h4>
+                      <p className="text-[11px] text-zinc-400 font-mono truncate">{item.subtitle}</p>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+                  <span className="text-[11px] font-mono font-medium text-emerald-400 shrink-0">
                     {item.status}
                   </span>
                 </div>
@@ -134,28 +124,27 @@ export const SystemCapabilitiesMatrix: React.FC<{
                 <p className="text-xs text-zinc-300 leading-relaxed">{item.description}</p>
               </div>
 
-              <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1">
-                  {item.tags.map((tag, tIdx) => (
-                    <span key={tIdx} className="px-2 py-0.5 rounded-md text-[9px] font-mono bg-zinc-800 text-zinc-300 border border-zinc-700">
-                      {tag}
-                    </span>
-                  ))}
+              <div className="pt-3 border-t border-zinc-800/70 flex items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5 text-[11px] font-mono text-zinc-400">
+                  {item.tags.join(" · ")}
                 </div>
 
                 {item.id === "math-plotter" && onOpenMathPlotter ? (
                   <button
+                    type="button"
                     onClick={onOpenMathPlotter}
-                    className="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-cyan-300 border border-zinc-700 text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer shrink-0"
                   >
-                    <span>Launch Math Plotter</span>
+                    <span>Plotter</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 ) : onLaunchWorkspace ? (
                   <button
+                    type="button"
                     onClick={onLaunchWorkspace}
-                    className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer shrink-0"
+                    className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
                     title="Launch Module in Studio"
+                    aria-label={`Launch ${item.title}`}
                   >
                     <ArrowRight className="w-4 h-4" />
                   </button>

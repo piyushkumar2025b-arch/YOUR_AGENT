@@ -481,7 +481,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
             >
               <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                   <h3 className="text-sm font-bold">VS Code Pro Workspace Diagnostics</h3>
                 </div>
                 <button
@@ -747,7 +747,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
             >
               <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-100"}`}>
                 <h3 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-white" : "text-slate-800"}`}>
-                  <Globe className="w-5 h-5 text-emerald-500 animate-pulse" />
+                  <Globe className="w-5 h-5 text-emerald-500" />
                   Google Drive Export Sync
                 </h3>
                 {!isDriveUploading && (
@@ -1000,7 +1000,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
               className="w-full h-full object-cover animate-spin-slow"
             />
             <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-              <Music className="w-4 h-4 text-violet-400 animate-pulse" />
+              <Music className="w-4 h-4 text-violet-400" />
             </div>
           </div>
 

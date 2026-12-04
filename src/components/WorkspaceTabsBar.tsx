@@ -180,13 +180,8 @@ function attachIcons(list: TabMetadata[]): TabItem[] {
   }));
 }
 
-// Strictly the curated most-used core developer features pinned to the main toolbar.
 export const REAL_WORKSPACE_TABS: TabItem[] = attachIcons(FEATURED_TAB_METADATA);
-
-// Specialized utilities & public API agents accessible via the All Tools modal & Command Palette.
 export const SECONDARY_TOOLS_TABS: TabItem[] = attachIcons(SECONDARY_TOOL_METADATA);
-
-// Developer labs isolated from the main toolbar.
 export const EXTENDED_LABS_TABS: TabItem[] = attachIcons(EXTENDED_LAB_METADATA);
 
 export const ADDITIONAL_CATALOG_TABS: TabItem[] = [
@@ -262,7 +257,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
 
   const handleScroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
-      const scrollOffset = direction === "left" ? -280 : 280;
+      const scrollOffset = direction === "left" ? -260 : 260;
       scrollContainerRef.current.scrollBy({ left: scrollOffset, behavior: "smooth" });
     }
   };
@@ -281,8 +276,6 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
     [activeCategoryFilter]
   );
 
-  // If the user opened any secondary tool or extended lab from the catalog/header,
-  // render it as a closeable active pill in the toolbar.
   const activeSecondaryTab = useMemo(
     () => resolveActiveSecondaryTab(activeTab, REAL_TAB_IDS, ADDITIONAL_CATALOG_TABS),
     [activeTab]
@@ -301,40 +294,41 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
 
   return (
     <>
-      {/* MAIN WORKSPACE TOOLBAR — CURATED MOST-USED FEATURES ONLY */}
-      <div className={`min-h-10 md:h-10 border-b px-2 py-1 md:py-0 flex flex-col md:flex-row md:items-center justify-between gap-1 md:gap-0 shrink-0 z-20 transition-colors w-full relative select-none ${
-        isDark ? "border-zinc-800 bg-[#121214] text-white" : "border-slate-200 bg-white text-slate-900"
-      }`}>
-
-        {/* Scroll controls & Featured Tabs */}
-        <div className="flex-1 min-w-0 flex items-center relative overflow-hidden md:pr-2">
-
+      {/* SINGLE-ROW WORKSPACE TOOLBAR (36px height on both mobile & desktop) */}
+      <div
+        className={`h-9 border-b px-2 flex flex-row items-center justify-between gap-1.5 shrink-0 z-20 transition-colors w-full relative select-none ${
+          isDark ? "border-zinc-800 bg-[#121214] text-white" : "border-slate-200 bg-white text-slate-900"
+        }`}
+      >
+        {/* Left & Center: Scroll Controls, Filter, Featured Tabs */}
+        <div className="flex-1 min-w-0 flex items-center relative overflow-hidden">
           <button
             type="button"
             onClick={() => handleScroll("left")}
-            className={`inline-flex p-1 mr-1 rounded-md border shrink-0 transition-colors cursor-pointer z-10 ${
-              isDark ? "border-zinc-800 bg-zinc-900/90 text-zinc-400 hover:text-white" : "border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900"
+            className={`hidden sm:inline-flex p-1 mr-1 rounded-md border shrink-0 transition-colors cursor-pointer ${
+              isDark
+                ? "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white"
+                : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900"
             }`}
-            title="Scroll Featured Tabs Left"
-            aria-label="Scroll Featured Tabs Left"
+            title="Scroll Tabs Left"
+            aria-label="Scroll Tabs Left"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
 
-          {/* Featured Category Filter */}
-          <div className={`flex items-center gap-1 shrink-0 mr-1.5 border-r pr-1.5 ${
+          <div className={`hidden sm:flex items-center shrink-0 mr-1.5 border-r pr-1.5 ${
             isDark ? "border-zinc-800" : "border-slate-200"
           }`}>
             <select
-              aria-label="Filter Featured Features"
+              aria-label="Filter Featured Tabs"
               value={activeCategoryFilter}
               onChange={(e) => setActiveCategoryFilter(e.target.value as any)}
-              className={`text-[11px] font-semibold px-2 py-1 rounded border focus:outline-none cursor-pointer transition-colors max-w-[115px] sm:max-w-none ${
+              className={`text-[11px] font-medium px-2 py-0.5 rounded-md border focus:outline-none cursor-pointer transition-colors ${
                 isDark
-                  ? "bg-zinc-900 border-zinc-800 text-indigo-300 hover:bg-zinc-800 hover:border-zinc-700"
-                  : "bg-slate-100 border-slate-200 text-indigo-700 hover:bg-slate-200"
+                  ? "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
+                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
               }`}
-              title="Filter Featured Features"
+              title="Filter Workspace Tabs"
             >
               {FEATURED_CATEGORY_FILTERS.map((cat) => (
                 <option key={cat.id} value={cat.id} className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-800"}>
@@ -344,10 +338,9 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
             </select>
           </div>
 
-          {/* Horizontally Scrollable Featured Tabs Row */}
           <div
             ref={scrollContainerRef}
-            className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 pr-1 scroll-smooth"
+            className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar pr-1 scroll-smooth"
           >
             {displayedBarTabs.map((tab) => {
               const Icon = tab.icon;
@@ -358,47 +351,45 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                   key={tab.id}
                   data-active={isActive ? "true" : "false"}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium tracking-normal transition-all cursor-pointer shrink-0 ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                     isActive
-                      ? "bg-indigo-600 text-white font-semibold shadow-xs"
-                      : (isDark
-                          ? "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70"
-                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-100")
+                      ? "bg-indigo-600 text-white font-semibold"
+                      : isDark
+                      ? "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                   title={`${tab.label}: ${tab.description}`}
                 >
                   <Icon className={`w-3.5 h-3.5 shrink-0 ${
-                    isActive ? "text-white" : (isDark ? "text-zinc-400" : "text-slate-500")
+                    isActive ? "text-white" : isDark ? "text-zinc-400" : "text-slate-500"
                   }`} />
                   <span className="whitespace-nowrap">{tab.label}</span>
                 </button>
               );
             })}
 
-            {/* Temporary closeable tab when a secondary utility or lab is opened */}
             {activeSecondaryTab && (
-              <div className="flex items-center gap-0.5 shrink-0 ml-1 pl-1 border-l border-amber-500/40">
+              <div
+                data-active="true"
+                className="flex items-center rounded-md bg-indigo-600 text-white text-xs font-semibold shrink-0 ml-1 overflow-hidden"
+              >
                 <button
                   type="button"
-                  data-active="true"
                   onClick={() => setActiveTab(activeSecondaryTab.id)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-l-md text-xs font-semibold tracking-normal transition-all cursor-pointer bg-amber-600 text-white shadow-xs"
+                  className="flex items-center gap-1.5 px-2.5 py-1 cursor-pointer hover:bg-indigo-500 transition-colors"
                   title={`${activeSecondaryTab.label}: ${activeSecondaryTab.description}`}
                 >
-                  <activeSecondaryTab.icon className="w-3.5 h-3.5 shrink-0 text-white" />
+                  <activeSecondaryTab.icon className="w-3.5 h-3.5 shrink-0" />
                   <span className="whitespace-nowrap">{activeSecondaryTab.label}</span>
-                  <span className="px-1 rounded text-[9px] bg-black/25 text-amber-100 font-bold uppercase">
-                    {activeSecondaryTab.tier === "lab" ? "Lab" : "Tool"}
-                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("editor")}
                   aria-label={`Close ${activeSecondaryTab.label}`}
-                  className="p-1 rounded-r-md bg-amber-700 hover:bg-amber-800 text-white/90 hover:text-white cursor-pointer transition-colors"
-                  title={`Close ${activeSecondaryTab.label} (Return to Code Editor)`}
+                  className="px-1.5 py-1 border-l border-white/20 hover:bg-indigo-700 text-white/90 hover:text-white cursor-pointer transition-colors"
+                  title={`Close ${activeSecondaryTab.label}`}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3 h-3" />
                 </button>
               </div>
             )}
@@ -407,78 +398,58 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
           <button
             type="button"
             onClick={() => handleScroll("right")}
-            className={`inline-flex p-1 ml-1 rounded-md border shrink-0 transition-colors cursor-pointer z-10 ${
-              isDark ? "border-zinc-800 bg-zinc-900/90 text-zinc-400 hover:text-white" : "border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900"
+            className={`hidden sm:inline-flex p-1 ml-1 rounded-md border shrink-0 transition-colors cursor-pointer ${
+              isDark
+                ? "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white"
+                : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900"
             }`}
-            title="Scroll Featured Tabs Right"
-            aria-label="Scroll Featured Tabs Right"
+            title="Scroll Tabs Right"
+            aria-label="Scroll Tabs Right"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
-
-          {/* Desktop "+ All Tools" Catalog Button */}
-          <button
-            type="button"
-            onClick={openToolsModal}
-            className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer shrink-0 ml-1.5 border ${
-              isDark
-                ? "border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 hover:border-indigo-500/50"
-                : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
-            }`}
-            title="Browse All Secondary Tools & Developer Labs"
-          >
-            <LayoutGrid className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-            <span className="whitespace-nowrap">All Tools</span>
-            <span className={`text-[10px] font-mono tabular-nums px-1.5 rounded font-bold shrink-0 ${
-              isDark ? "bg-zinc-800 text-zinc-300" : "bg-slate-200 text-slate-700"
-            }`}>
-              {ADDITIONAL_CATALOG_TABS.length}
-            </span>
-          </button>
         </div>
 
-        {/* Right / Bottom Mobile Action Strip */}
-        <div className={`shrink-0 flex items-center justify-between md:justify-end gap-2 md:pl-2 md:border-l pt-1 md:pt-0 border-t md:border-t-0 ${
-          isDark ? "border-zinc-800 bg-[#121214]" : "border-slate-200 bg-white"
+        {/* Right: Single-Row Catalog, Modules & Stats */}
+        <div className={`shrink-0 flex items-center gap-1.5 pl-1.5 border-l ${
+          isDark ? "border-zinc-800" : "border-slate-200"
         }`}>
-          {/* Mobile "All Tools" Button */}
           <button
             type="button"
             onClick={openToolsModal}
-            className={`md:hidden flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-md text-xs font-semibold transition-all cursor-pointer shrink-0 border ${
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
               isDark
-                ? "border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
-                : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
+                : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
             }`}
             title="Browse All Secondary Tools & Developer Labs"
           >
             <LayoutGrid className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-            <span className="whitespace-nowrap">All Tools</span>
-            <span className={`text-[10px] font-mono tabular-nums px-1.5 rounded font-bold shrink-0 ${
-              isDark ? "bg-zinc-800 text-zinc-300" : "bg-slate-200 text-slate-700"
+            <span className="hidden sm:inline whitespace-nowrap">All Tools</span>
+            <span className="sm:hidden whitespace-nowrap">Tools</span>
+            <span className={`text-[10px] font-mono tabular-figures px-1 rounded font-semibold shrink-0 ${
+              isDark ? "bg-zinc-800 text-zinc-400" : "bg-slate-200 text-slate-700"
             }`}>
               {ADDITIONAL_CATALOG_TABS.length}
             </span>
           </button>
 
-          {/* Runner Launcher Modal Button */}
           <button
             type="button"
             onClick={onOpenRunnerModal}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 md:py-1 min-h-[36px] md:min-h-0 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
               isDark
-                ? "text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10 border-cyan-500/30"
-                : "text-cyan-700 hover:text-cyan-800 hover:bg-cyan-50 border-cyan-200"
+                ? "border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800"
+                : "border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100"
             }`}
             title="Open Module Compilers & Code Runners"
           >
-            <Cpu className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
-            <span className="whitespace-nowrap">Run Modules</span>
+            <Cpu className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <span className="hidden md:inline whitespace-nowrap">Modules</span>
           </button>
 
-          {/* Quick stats counter */}
-          <div className={`text-[11px] font-mono tabular-nums shrink-0 hidden lg:flex items-center gap-2 ${
-            isDark ? "text-zinc-400" : "text-slate-500"
+          <div className={`text-[11px] font-mono tabular-figures shrink-0 hidden xl:flex items-center gap-2 pl-1 ${
+            isDark ? "text-zinc-500" : "text-slate-500"
           }`}>
             <span>{filesCount} Files</span>
             <span>•</span>
@@ -490,39 +461,38 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
       {/* ALL SECONDARY TOOLS & DEVELOPER LABS CATALOG MODAL */}
       {isFullMenuOpen && createPortal(
         <div
-          className="fixed inset-0 z-[95] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-[95] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
           onClick={() => setIsFullMenuOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="tools-catalog-title"
         >
           <div
-            className={`w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl shadow-2xl border overflow-hidden ${
+            className={`w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl shadow-2xl border overflow-hidden ${
               isDark ? "bg-[#16161a] border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header */}
             <div className={`px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0 ${
               isDark ? "border-zinc-800 bg-[#121214]" : "border-slate-200 bg-slate-50"
             }`}>
               <div className="flex items-center gap-3 min-w-0">
                 <div className="p-2 rounded-xl bg-indigo-600 text-white shrink-0">
-                  <LayoutGrid className="w-5 h-5" />
+                  <LayoutGrid className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 id="tools-catalog-title" className="text-base font-bold tracking-tight">
-                      More Tools & Developer Labs
+                    <h2 id="tools-catalog-title" className="text-sm sm:text-base font-bold tracking-tight">
+                      Tools & Developer Labs
                     </h2>
-                    <span className={`text-xs px-2 py-0.5 rounded-md font-mono font-semibold border ${
-                      isDark ? "bg-indigo-500/15 text-indigo-300 border-indigo-500/30" : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                    <span className={`text-[11px] px-2 py-0.5 rounded-md font-mono font-medium tabular-figures border ${
+                      isDark ? "bg-zinc-900 text-zinc-300 border-zinc-800" : "bg-white text-slate-700 border-slate-200"
                     }`}>
-                      {ADDITIONAL_CATALOG_TABS.length} Tools & Labs
+                      {ADDITIONAL_CATALOG_TABS.length} modules
                     </span>
                   </div>
                   <p className={`text-xs mt-0.5 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
-                    Your {REAL_WORKSPACE_TABS.length} most-used features stay pinned in the main bar. Launch any specialized utility or lab here.
+                    Your {REAL_WORKSPACE_TABS.length} primary tabs remain pinned above. Launch specialized utilities here.
                   </p>
                 </div>
               </div>
@@ -534,13 +504,12 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                 className={`p-2 rounded-lg border transition-colors cursor-pointer shrink-0 ${
                   isDark ? "border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white" : "border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-900"
                 }`}
-                title="Close Menu (Esc)"
+                title="Close (Esc)"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Search Input & Category Filters */}
             <div className={`p-4 border-b space-y-3 shrink-0 ${
               isDark ? "border-zinc-800 bg-[#16161a]" : "border-slate-100 bg-white"
             }`}>
@@ -550,12 +519,12 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={`Search all ${WORKSPACE_TABS.length} workspace tools, APIs & developer labs...`}
+                  placeholder={`Search all ${WORKSPACE_TABS.length} workspace tools & developer labs...`}
                   aria-label="Search workspace tools and developer labs"
-                  className={`w-full text-xs pl-10 pr-9 py-2.5 rounded-xl border focus:outline-none transition-all ${
+                  className={`w-full text-xs pl-10 pr-9 py-2.5 rounded-xl border focus:outline-none transition-colors ${
                     isDark
-                      ? "bg-zinc-900/90 border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30"
-                      : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30"
+                      ? "bg-zinc-900 border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-indigo-500"
+                      : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-500"
                   }`}
                   autoFocus
                 />
@@ -581,9 +550,9 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                       type="button"
                       key={cat.id}
                       onClick={() => setModalFilter(cat.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                         isSelected
-                          ? "bg-indigo-600 text-white border-indigo-500"
+                          ? "bg-indigo-600 text-white border-indigo-600"
                           : isDark
                           ? "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:border-zinc-700"
                           : "bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
@@ -596,8 +565,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
               </div>
             </div>
 
-            {/* Catalog Grid Area */}
-            <div className={`p-4 overflow-y-auto flex-1 ${isDark ? "bg-[#141418]" : "bg-slate-50/70"}`}>
+            <div className={`p-4 overflow-y-auto flex-1 ${isDark ? "bg-[#121215]" : "bg-slate-50"}`}>
               {modalFilteredTabs.length === 0 ? (
                 <div className={`py-12 text-center text-xs ${isDark ? "text-zinc-400" : "text-slate-500"}`}>
                   No tools match "{searchQuery}". Try clearing your search or switching categories.
@@ -618,14 +586,14 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                           setActiveTab(tab.id);
                           setIsFullMenuOpen(false);
                         }}
-                        className={`p-3 rounded-xl border flex flex-col justify-between transition-all cursor-pointer text-left group min-h-[112px] ${
+                        className={`p-3.5 rounded-xl border flex flex-col justify-between transition-colors cursor-pointer text-left group min-h-[104px] ${
                           isActive
-                            ? (isDark
-                                ? "bg-indigo-950/40 border-indigo-500 ring-1 ring-indigo-500/30"
-                                : "bg-indigo-50 border-indigo-500 ring-1 ring-indigo-500/30")
-                            : (isDark
-                                ? "bg-zinc-900/70 border-zinc-800 hover:border-indigo-500/50 hover:bg-zinc-800/80"
-                                : "bg-white border-slate-200 hover:border-indigo-400 hover:bg-slate-50")
+                            ? isDark
+                              ? "bg-indigo-950/30 border-indigo-500"
+                              : "bg-indigo-50 border-indigo-500"
+                            : isDark
+                            ? "bg-zinc-900/70 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-900"
+                            : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50"
                         }`}
                       >
                         <div className="flex items-start gap-2.5 w-full">
@@ -640,23 +608,21 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-1.5">
-                              <span className={`font-bold text-xs truncate transition-colors ${
-                                isDark ? "text-zinc-100 group-hover:text-indigo-300" : "text-slate-900 group-hover:text-indigo-700"
+                              <span className={`font-semibold text-xs truncate ${
+                                isDark ? "text-zinc-100" : "text-slate-900"
                               }`}>
                                 {tab.label}
                               </span>
                               {isActive && (
-                                <span className="p-0.5 rounded-full bg-indigo-500 text-white shrink-0" title="Currently Open">
-                                  <Check className="w-3 h-3" />
-                                </span>
+                                <Check className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                               )}
                             </div>
                             <span className={`text-[10px] font-mono uppercase tracking-wide block mt-0.5 ${
                               tab.tier === "lab"
-                                ? (isDark ? "text-amber-400" : "text-amber-700")
+                                ? isDark ? "text-amber-400" : "text-amber-700"
                                 : tab.tier === "featured"
-                                ? (isDark ? "text-emerald-400" : "text-emerald-700")
-                                : (isDark ? "text-zinc-500" : "text-slate-500")
+                                ? isDark ? "text-emerald-400" : "text-emerald-700"
+                                : isDark ? "text-zinc-500" : "text-slate-500"
                             }`}>
                               {tierLabel}
                             </span>
@@ -675,7 +641,6 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
               )}
             </div>
 
-            {/* Modal Footer */}
             <div className={`px-5 py-3 border-t flex items-center justify-between text-xs shrink-0 ${
               isDark ? "border-zinc-800 bg-[#121214] text-zinc-400" : "border-slate-200 bg-slate-50 text-slate-600"
             }`}>
@@ -686,13 +651,13 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                 </span>
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <span className="hidden sm:inline text-[11px] font-mono">
-                  Showing {modalFilteredTabs.length} items • Esc to close
+                <span className="hidden sm:inline text-[11px] font-mono tabular-figures">
+                  {modalFilteredTabs.length} items • Esc to close
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsFullMenuOpen(false)}
-                  className={`px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg border font-medium cursor-pointer ${
                     isDark ? "bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700" : "bg-white border-slate-300 text-slate-800 hover:bg-slate-100"
                   }`}
                 >

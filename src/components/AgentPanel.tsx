@@ -680,27 +680,28 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
       }`}>
         <div className="flex items-center gap-3 min-w-0">
           <div className="p-2 bg-indigo-50 dark:bg-indigo-950/50 rounded-xl text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shrink-0">
-            <Cpu className="w-5 h-5 animate-pulse" />
+            <Cpu className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-bold flex flex-wrap items-center gap-2">
               Custom Multi-Agent Workflow Ecosystem
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-mono border border-indigo-500/20 font-bold shrink-0">
-                {agents.length} Custom Agents
+              <span className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 font-mono border border-indigo-500/20 font-semibold shrink-0 tabular-figures">
+                {agents.length} Agents
               </span>
             </h2>
-            <p className="text-[11px] text-slate-400">Design your multi-agent architecture from scratch with instructions & interrupt capabilities</p>
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400">Design your multi-agent architecture with instructions & interrupt controls</p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 max-w-full">
           {/* Pipeline Mode Selector */}
-          <div className="flex items-center bg-slate-100 dark:bg-zinc-800 p-1 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-bold">
+          <div className="flex items-center bg-slate-100 dark:bg-zinc-800 p-1 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-semibold">
             <button
+              type="button"
               onClick={() => setPipelineMode("sequential")}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
                 pipelineMode === "sequential"
-                  ? "bg-indigo-600 text-white shadow-xs"
+                  ? "bg-indigo-600 text-white"
                   : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               }`}
               title="Sequential Pipelining: Step N receives zipped output of Step N-1"
@@ -708,27 +709,29 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
               <ArrowRight className="w-3.5 h-3.5" /> Sequential Chain
             </button>
             <button
+              type="button"
               onClick={() => setPipelineMode("parallel")}
-              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
                 pipelineMode === "parallel"
-                  ? "bg-emerald-600 text-white shadow-xs"
+                  ? "bg-indigo-600 text-white"
                   : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               }`}
-              title="Parallel Swarm: Execute independent steps concurrently for 5x speed"
+              title="Parallel Swarm: Execute independent steps concurrently"
             >
               <Sparkles className="w-3.5 h-3.5" /> Fast Parallel
             </button>
           </div>
 
-          <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-bold rounded-lg font-mono">
-            ⚡ 85% Zipped Memory Reduction
+          <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-semibold rounded-lg font-mono tabular-figures">
+            85% Memory Reduction
           </span>
 
           {/* Interrupt Button */}
           {activeRunningStepId && (
             <button
+              type="button"
               onClick={handleInterruptExecution}
-              className="bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5 animate-bounce"
+              className="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <PauseCircle className="w-4 h-4" /> Interrupt Output
             </button>
@@ -865,9 +868,9 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
                 {/* Agent Task Trigger & Real-Time Thinking Status */}
                 <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-slate-400 flex items-center gap-1.5">
+                  <span className="text-[10px] font-mono text-slate-400 flex items-center gap-1.5 tabular-figures">
                     {agent.status === "working" ? (
-                      <span className="text-amber-500 font-bold flex items-center gap-1 animate-pulse">
+                      <span className="text-amber-500 font-semibold flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 animate-spin" /> Thinking ({thinkingTime}s)...
                       </span>
                     ) : (
@@ -875,14 +878,14 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                     )}
                   </span>
 
-                  <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full capitalize border ${
+                  <span className={`text-[9px] font-semibold px-2 py-0.5 rounded-md capitalize border ${
                     agent.status === "working"
-                      ? "bg-amber-500/10 text-amber-500 border-amber-500/30 animate-pulse"
+                      ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
                       : agent.status === "completed"
                       ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                       : agent.status === "interrupted"
                       ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
-                      : "bg-slate-100 text-slate-500 border-slate-200 dark:bg-zinc-800 dark:text-zinc-400"
+                      : "bg-slate-100 text-slate-500 border-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700"
                   }`}>
                     {agent.status}
                   </span>
@@ -947,14 +950,14 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   return (
                     <div 
                       key={step.id} 
-                      className={`p-4 rounded-xl border text-xs transition-all ${
+                      className={`p-4 rounded-xl border text-xs transition-colors ${
                         isCurrentlyRunning
-                          ? "border-amber-500 bg-amber-950/20 ring-1 ring-amber-500 animate-pulse"
+                          ? "border-amber-500 bg-amber-950/15 ring-1 ring-amber-500/40"
                           : step.status === "completed"
                           ? "border-emerald-500/30 bg-emerald-950/10"
                           : step.status === "interrupted"
                           ? "border-rose-500/30 bg-rose-950/10"
-                          : (theme === "dark" ? "border-zinc-800 bg-zinc-950/50" : "border-slate-100 bg-slate-50")
+                          : (theme === "dark" ? "border-zinc-800 bg-zinc-950/50" : "border-slate-200 bg-slate-50")
                       }`}
                     >
                       <div className="flex items-center justify-between font-bold text-slate-800 dark:text-white mb-1.5">

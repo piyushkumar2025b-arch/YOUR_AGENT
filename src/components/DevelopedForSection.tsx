@@ -1,7 +1,5 @@
 import React from "react";
-import { 
-  Building2, Cpu, Rocket, Users, ShieldCheck, Code, Sparkles, CheckCircle2, ArrowRight 
-} from "lucide-react";
+import { Building2, Cpu, Rocket, Users, CheckCircle2 } from "lucide-react";
 
 export const DevelopedForSection: React.FC = () => {
   const audiences = [
@@ -9,105 +7,92 @@ export const DevelopedForSection: React.FC = () => {
       title: "Enterprise Software Architects",
       role: "Mission-Critical Systems",
       icon: Building2,
-      color: "from-indigo-500 to-cyan-500",
-      textColor: "text-indigo-400",
-      borderColor: "hover:border-indigo-500/50",
-      desc: "Architects requiring zero-server key retention, air-gapped sandboxed client execution, and automated multi-agent AST static type analysis.",
+      desc: "Architects requiring zero-server key retention, sandboxed client execution, and structured TypeScript type analysis.",
       bullets: [
-        "Zero API key server storage or logging",
-        "Encrypted local session storage",
+        "Zero API key retention on external servers",
+        "Isolated local workspace session persistence",
         "Automated TypeScript compiler validation"
       ]
     },
     {
-      title: "Autonomous AI & Swarm Researchers",
+      title: "Autonomous AI Researchers",
       role: "Multi-Agent Orchestration",
       icon: Cpu,
-      color: "from-cyan-500 to-emerald-500",
-      textColor: "text-cyan-400",
-      borderColor: "hover:border-cyan-500/50",
-      desc: "Researchers prototyping complex multi-role LLM agents, chain-of-thought thinking trees, and real-time model hot-swapping (Gemini, Claude, DeepSeek).",
+      desc: "Engineers prototyping multi-role LLM pipelines, chain-of-thought reasoning trees, and live model switching.",
       bullets: [
-        "20+ OpenRouter models with instant switching",
+        "OpenRouter catalog with instant model switching",
         "Expandable agent thinking step trees",
-        "Custom system role & agent prompt overrides"
+        "Custom system instructions and file attachments"
       ]
     },
     {
-      title: "Full-Stack SaaS Founders",
-      role: "Rapid 0-to-1 Product Launch",
+      title: "Full-Stack Builders",
+      role: "Rapid Product Shipping",
       icon: Rocket,
-      color: "from-amber-500 to-rose-500",
-      textColor: "text-amber-400",
-      borderColor: "hover:border-amber-500/50",
-      desc: "Founders looking to move from prompt concept to deployed React, Node.js, and Supabase Postgres web applications in less than 2 minutes.",
+      desc: "Developers moving from architectural outline to working React, Node.js, and Supabase Postgres apps cleanly.",
       bullets: [
-        "Instant live preview on Port 3000",
-        "1-Click Supabase SQL schema migrations",
-        "Export directly to GitHub Repositories or ZIP"
+        "Live interactive preview on Port 3000",
+        "Supabase Postgres SQL schema inspection",
+        "Direct export to GitHub repositories or ZIP"
       ]
     },
     {
-      title: "Product Leads & Engineering Managers",
-      role: "Seamless Workspace Integration",
+      title: "Engineering Managers",
+      role: "Unified Cloud Workflows",
       icon: Users,
-      color: "from-purple-500 to-pink-500",
-      textColor: "text-purple-400",
-      borderColor: "hover:border-purple-500/50",
-      desc: "Engineering leads who need unified Google Workspace automation (Gmail, Drive), YouTube transcript summaries, and team sharing tools.",
+      desc: "Team leads integrating Google Workspace exports, shared documentation, and portable developer tools.",
       bullets: [
         "Google Workspace OAuth integration",
-        "Live workspace export (ZIP, PDF, & Markdown)",
-        "Automated Gmail drafting & document generation"
+        "Export to ZIP, PDF, Docs, and Sheets",
+        "Built-in REST client, SQL lab, and QR file sharing"
       ]
     }
   ];
 
   return (
-    <section id="developed-for" className="space-y-12 pt-12">
-      <div className="text-center space-y-3 max-w-3xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-mono font-bold uppercase">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>TAILORED FOR HIGH-IMPACT BUILDERS</span>
-        </div>
-        <h2 className="text-3xl md:text-5xl font-black text-white">
-          Who Agent Swarm Studio is Developed For
+    <section id="developed-for" className="space-y-8 pt-6">
+      <div className="space-y-2 max-w-2xl">
+        <span className="text-xs font-mono font-semibold text-indigo-400 uppercase tracking-wider">
+          03. Designed For Builders
+        </span>
+        <h2 className="text-2xl md:text-4xl font-bold text-white tracking-tight">
+          Who Studio Flow Is Built For
         </h2>
-        <p className="text-sm md:text-base text-zinc-400 leading-relaxed">
-          Engineered to empower developers, founders, researchers, and enterprise leads with autonomous AI software creation tools.
+        <p className="text-sm text-zinc-400 leading-relaxed">
+          Structured workflows tailored for software engineers, founders, and researchers shipping production code.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         {audiences.map((aud, index) => {
           const Icon = aud.icon;
           return (
             <div
               key={index}
-              className={`p-8 rounded-3xl bg-zinc-900/80 border border-zinc-800/90 ${aud.borderColor} transition-all duration-300 space-y-6 hover:-translate-y-1 shadow-2xl relative overflow-hidden group`}
+              className="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/90 hover:border-zinc-700 transition-colors space-y-4"
             >
-              <div className="flex items-center justify-between">
-                <div className={`p-3.5 rounded-2xl bg-gradient-to-r ${aud.color} text-white shadow-lg`}>
-                  <Icon className="w-6 h-6" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-indigo-400">
+                  <Icon className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-mono font-bold px-3 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-zinc-400">
+                <span className="text-[11px] font-mono text-zinc-400">
                   {aud.role}
                 </span>
               </div>
 
-              <div className="space-y-2">
-                <h3 className="text-xl font-bold text-white group-hover:text-cyan-300 transition-colors">
+              <div className="space-y-1.5">
+                <h3 className="text-base font-bold text-white">
                   {aud.title}
                 </h3>
-                <p className="text-xs text-zinc-300 leading-relaxed">
+                <p className="text-xs text-zinc-400 leading-relaxed">
                   {aud.desc}
                 </p>
               </div>
 
-              <div className="border-t border-zinc-800/80 pt-4 space-y-2.5">
+              <div className="border-t border-zinc-800/70 pt-3.5 space-y-2">
                 {aud.bullets.map((bullet, bIdx) => (
-                  <div key={bIdx} className="flex items-center gap-2.5 text-xs text-zinc-300 font-mono">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <div key={bIdx} className="flex items-center gap-2 text-xs text-zinc-300">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <span>{bullet}</span>
                   </div>
                 ))}

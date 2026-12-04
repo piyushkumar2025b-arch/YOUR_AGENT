@@ -75,7 +75,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
     <>
       {isMobileOpen && onCloseMobile && (
         <div
-          className="fixed inset-0 top-[46px] bottom-14 bg-black/60 z-30 md:hidden"
+          className="fixed inset-0 top-[44px] bottom-11 bg-black/60 z-30 md:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
@@ -83,7 +83,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
       <div
         className={`${
           isMobileOpen
-            ? "fixed left-0 top-[46px] bottom-14 w-72 z-40 shadow-2xl flex"
+            ? "fixed left-0 top-[44px] bottom-11 w-72 z-40 shadow-2xl flex"
             : "hidden"
         } md:flex md:static md:w-[225px] md:z-auto md:shadow-none border-r flex-col h-full shrink-0 ${
           isDark ? "border-zinc-800 bg-[#18181b] text-zinc-200" : "border-slate-200 bg-white text-slate-800"
