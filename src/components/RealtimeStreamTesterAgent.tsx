@@ -73,6 +73,7 @@ export const RealtimeStreamTesterAgent: React.FC<RealtimeStreamTesterAgentProps>
   onSaveFile,
   onAddLog
 }) => {
+  const isDark = theme !== "light";
   const [protocol, setProtocol] = useState<StreamProtocol>("sse");
   const [endpointUrl, setEndpointUrl] = useState<string>("/api/stream/sse");
   const [connectionStatus, setConnectionStatus] = useState<"disconnected" | "connecting" | "connected" | "error">("disconnected");
@@ -550,7 +551,7 @@ export const realtimeClient = new RealtimeStreamClient();
   }, [packets, directionFilter, searchFilter]);
 
   return (
-    <div className={`w-full h-full flex flex-col overflow-hidden ${theme === "dark" ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"}`}>
+    <div className={`w-full h-full flex flex-col overflow-hidden ${isDark ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"}`}>
       {/* Toast Notification */}
       {toastMessage && (
         <div className="absolute top-4 right-6 z-50 px-4 py-2 bg-purple-600 text-white text-xs font-semibold rounded-lg shadow-xl border border-purple-400/40 flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
@@ -560,25 +561,27 @@ export const realtimeClient = new RealtimeStreamClient();
       )}
 
       {/* Header Bar */}
-      <div className={`px-5 py-3 border-b flex flex-wrap items-center justify-between gap-4 ${theme === "dark" ? "bg-slate-900/90 border-slate-800" : "bg-white border-slate-200"}`}>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-purple-500/20 text-white">
+      <div className={`px-3 sm:px-5 py-3 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${isDark ? "bg-slate-900/90 border-slate-800" : "bg-white border-slate-200"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center shadow-lg shadow-purple-500/20 text-white shrink-0">
             <Radio className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-bold tracking-tight">WebSocket & SSE Stream Studio</h1>
-              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
+              <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${
+                isDark ? "bg-purple-500/20 text-purple-400 border-purple-500/30" : "bg-purple-100 text-purple-700 border-purple-200"
+              }`}>
                 Live Inspector
               </span>
               {connectionStatus === "connected" && (
-                <span className="flex items-center gap-1.5 text-xs text-emerald-400 font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <span className={`flex items-center gap-1.5 text-xs font-semibold ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                   Live Stream
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 hidden sm:block">
+            <p className={`text-xs hidden sm:block ${isDark ? "text-slate-400" : "text-slate-600"}`}>
               Interactive WebSocket & Server-Sent Events tester, real-time message ledger & mock stream generator
             </p>
           </div>
@@ -604,7 +607,7 @@ export const realtimeClient = new RealtimeStreamClient();
             onClick={handleExportPackets}
             disabled={packets.length === 0}
             className={`px-3 py-1.5 text-xs font-medium rounded-lg border flex items-center gap-1.5 transition-all disabled:opacity-40 ${
-              theme === "dark" ? "bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-800"
+              isDark ? "bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-800"
             }`}
           >
             <Download className="w-3.5 h-3.5" />
@@ -614,17 +617,21 @@ export const realtimeClient = new RealtimeStreamClient();
       </div>
 
       {/* Connection Config Bar */}
-      <div className={`p-4 border-b space-y-3 ${theme === "dark" ? "bg-slate-900/60 border-slate-800" : "bg-slate-100/70 border-slate-200"}`}>
-        <div className="flex flex-wrap items-center gap-3">
+      <div className={`p-3 sm:p-4 border-b space-y-3 shrink-0 ${isDark ? "bg-slate-900/60 border-slate-800" : "bg-slate-100/70 border-slate-200"}`}>
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           {/* Protocol Selector */}
-          <div className="flex items-center rounded-lg border p-1 bg-slate-800/40 text-xs border-slate-700">
+          <div className={`flex items-center rounded-lg border p-1 text-xs overflow-x-auto no-scrollbar max-w-full ${
+            isDark ? "bg-slate-800/40 border-slate-700" : "bg-white border-slate-300"
+          }`}>
             <button
               onClick={() => {
                 setProtocol("websocket");
                 setEndpointUrl(getLocalWsUrl());
               }}
-              className={`px-3 py-1 rounded font-medium transition-colors ${
-                protocol === "websocket" ? "bg-purple-600 text-white" : "text-slate-400 hover:text-white"
+              className={`px-3 py-1 rounded font-medium transition-colors shrink-0 whitespace-nowrap ${
+                protocol === "websocket"
+                  ? "bg-purple-600 text-white"
+                  : (isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
               }`}
             >
               WebSocket (WSS)
@@ -634,8 +641,10 @@ export const realtimeClient = new RealtimeStreamClient();
                 setProtocol("sse");
                 setEndpointUrl("/api/stream/sse");
               }}
-              className={`px-3 py-1 rounded font-medium transition-colors ${
-                protocol === "sse" ? "bg-purple-600 text-white" : "text-slate-400 hover:text-white"
+              className={`px-3 py-1 rounded font-medium transition-colors shrink-0 whitespace-nowrap ${
+                protocol === "sse"
+                  ? "bg-purple-600 text-white"
+                  : (isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
               }`}
             >
               Server-Sent Events (SSE)
@@ -645,8 +654,10 @@ export const realtimeClient = new RealtimeStreamClient();
                 setProtocol("simulation");
                 setEndpointUrl("sim://local-feed");
               }}
-              className={`px-3 py-1 rounded font-medium transition-colors ${
-                protocol === "simulation" ? "bg-purple-600 text-white" : "text-slate-400 hover:text-white"
+              className={`px-3 py-1 rounded font-medium transition-colors shrink-0 whitespace-nowrap ${
+                protocol === "simulation"
+                  ? "bg-purple-600 text-white"
+                  : (isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
               }`}
             >
               Virtual Simulator
@@ -663,8 +674,9 @@ export const realtimeClient = new RealtimeStreamClient();
               }
             }}
             value={endpointUrl}
-            className={`px-2.5 py-1.5 text-xs rounded-lg border outline-none font-mono ${
-              theme === "dark" ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-white border-slate-300 text-slate-800"
+            aria-label="Stream endpoint presets"
+            className={`max-w-full px-2.5 py-1.5 text-xs rounded-lg border outline-none font-mono ${
+              isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-white border-slate-300 text-slate-800"
             }`}
           >
             {DEFAULT_ENDPOINTS.map(d => (
@@ -675,14 +687,15 @@ export const realtimeClient = new RealtimeStreamClient();
           </select>
 
           {/* Target URL Input */}
-          <div className="flex-1 min-w-[260px] flex items-center gap-2">
+          <div className="flex-1 min-w-[200px] flex items-center gap-2">
             <input
               type="text"
               value={endpointUrl}
               onChange={e => setEndpointUrl(e.target.value)}
               placeholder="ws:// or wss:// or https:// endpoint"
-              className={`flex-1 px-3 py-1.5 text-xs rounded-lg border font-mono outline-none ${
-                theme === "dark" ? "bg-slate-800 border-slate-700 text-purple-300 focus:border-purple-500" : "bg-white border-slate-300 text-slate-800 focus:border-purple-500"
+              aria-label="Stream endpoint URL"
+              className={`flex-1 min-w-0 px-3 py-1.5 text-xs rounded-lg border font-mono outline-none ${
+                isDark ? "bg-slate-800 border-slate-700 text-purple-300 focus:border-purple-500" : "bg-white border-slate-300 text-slate-800 focus:border-purple-500"
               }`}
             />
           </div>
@@ -691,7 +704,7 @@ export const realtimeClient = new RealtimeStreamClient();
           {connectionStatus === "connected" ? (
             <button
               onClick={disconnect}
-              className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-1.5 shadow"
+              className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-1.5 shadow shrink-0"
             >
               <WifiOff className="w-3.5 h-3.5" />
               <span>Disconnect</span>
@@ -700,7 +713,7 @@ export const realtimeClient = new RealtimeStreamClient();
             <button
               onClick={connect}
               disabled={connectionStatus === "connecting"}
-              className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow"
+              className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow shrink-0"
             >
               {connectionStatus === "connecting" ? (
                 <>
@@ -719,15 +732,17 @@ export const realtimeClient = new RealtimeStreamClient();
 
         {/* If in Virtual Simulator Mode, show Sim Type Chooser */}
         {protocol === "simulation" && (
-          <div className="flex items-center gap-2 pt-1 text-xs">
-            <span className="text-slate-400 flex items-center gap-1 font-medium">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400" /> Simulation Mode:
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+            <span className={`flex items-center gap-1 font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+              <Sparkles className="w-3.5 h-3.5 text-purple-500" /> Simulation Mode:
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 onClick={() => setSimMode("crypto")}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
-                  simMode === "crypto" ? "bg-amber-500 text-black font-bold" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  simMode === "crypto"
+                    ? "bg-amber-500 text-black font-bold"
+                    : (isDark ? "bg-slate-800 text-slate-300 hover:bg-slate-700" : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100")
                 }`}
               >
                 <TrendingUp className="w-3 h-3" /> Crypto Ticker
@@ -735,7 +750,9 @@ export const realtimeClient = new RealtimeStreamClient();
               <button
                 onClick={() => setSimMode("telemetry")}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
-                  simMode === "telemetry" ? "bg-cyan-500 text-black font-bold" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  simMode === "telemetry"
+                    ? "bg-cyan-500 text-black font-bold"
+                    : (isDark ? "bg-slate-800 text-slate-300 hover:bg-slate-700" : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100")
                 }`}
               >
                 <Cpu className="w-3 h-3" /> Cluster Telemetry
@@ -743,7 +760,9 @@ export const realtimeClient = new RealtimeStreamClient();
               <button
                 onClick={() => setSimMode("chat")}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
-                  simMode === "chat" ? "bg-indigo-500 text-white font-bold" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  simMode === "chat"
+                    ? "bg-indigo-500 text-white font-bold"
+                    : (isDark ? "bg-slate-800 text-slate-300 hover:bg-slate-700" : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100")
                 }`}
               >
                 <MessageSquare className="w-3 h-3" /> Chat Room
@@ -751,7 +770,9 @@ export const realtimeClient = new RealtimeStreamClient();
               <button
                 onClick={() => setSimMode("tokens")}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
-                  simMode === "tokens" ? "bg-emerald-500 text-black font-bold" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  simMode === "tokens"
+                    ? "bg-emerald-500 text-black font-bold"
+                    : (isDark ? "bg-slate-800 text-slate-300 hover:bg-slate-700" : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100")
                 }`}
               >
                 <Zap className="w-3 h-3" /> AI Token Stream
@@ -762,12 +783,12 @@ export const realtimeClient = new RealtimeStreamClient();
       </div>
 
       {/* Main Body: Dual-Pane Stream View */}
-      <div className="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+      <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-y-auto md:overflow-hidden">
         {/* Left Pane: Realtime Packet Ledger / Stream */}
-        <div className="flex-1 flex flex-col h-full border-r border-slate-800 overflow-hidden">
+        <div className={`flex-1 flex flex-col min-h-[340px] md:min-h-0 md:h-full border-b md:border-b-0 md:border-r overflow-hidden ${isDark ? "border-slate-800" : "border-slate-200"}`}>
           {/* Stream Filter & Control Bar */}
-          <div className={`p-2.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs ${theme === "dark" ? "bg-slate-900/40 border-slate-800" : "bg-slate-100 border-slate-200"}`}>
-            <div className="flex items-center gap-2">
+          <div className={`p-2.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 ${isDark ? "bg-slate-900/40 border-slate-800" : "bg-slate-100 border-slate-200"}`}>
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="w-3 h-3 absolute left-2 top-2 text-slate-400" />
                 <input
@@ -776,27 +797,35 @@ export const realtimeClient = new RealtimeStreamClient();
                   value={searchFilter}
                   onChange={e => setSearchFilter(e.target.value)}
                   className={`pl-7 pr-2 py-1 text-xs rounded border outline-none font-mono ${
-                    theme === "dark" ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-slate-300 text-slate-800"
+                    isDark ? "bg-slate-800 border-slate-700 text-white" : "bg-white border-slate-300 text-slate-800"
                   }`}
                 />
               </div>
 
-              <div className="flex items-center rounded border p-0.5 text-[11px] border-slate-700">
+              <div className={`flex items-center rounded border p-0.5 text-[11px] ${isDark ? "border-slate-700" : "border-slate-300 bg-white"}`}>
                 <button
                   onClick={() => setDirectionFilter("all")}
-                  className={`px-2 py-0.5 rounded font-medium ${directionFilter === "all" ? "bg-slate-700 text-white" : "text-slate-400"}`}
+                  className={`px-2 py-0.5 rounded font-medium ${
+                    directionFilter === "all"
+                      ? (isDark ? "bg-slate-700 text-white" : "bg-slate-800 text-white")
+                      : (isDark ? "text-slate-400" : "text-slate-600")
+                  }`}
                 >
                   All ({packets.length})
                 </button>
                 <button
                   onClick={() => setDirectionFilter("incoming")}
-                  className={`px-2 py-0.5 rounded font-medium flex items-center gap-1 ${directionFilter === "incoming" ? "bg-emerald-600 text-white" : "text-slate-400"}`}
+                  className={`px-2 py-0.5 rounded font-medium flex items-center gap-1 ${
+                    directionFilter === "incoming" ? "bg-emerald-600 text-white" : (isDark ? "text-slate-400" : "text-slate-600")
+                  }`}
                 >
                   <ArrowDownLeft className="w-2.5 h-2.5" /> In
                 </button>
                 <button
                   onClick={() => setDirectionFilter("outgoing")}
-                  className={`px-2 py-0.5 rounded font-medium flex items-center gap-1 ${directionFilter === "outgoing" ? "bg-purple-600 text-white" : "text-slate-400"}`}
+                  className={`px-2 py-0.5 rounded font-medium flex items-center gap-1 ${
+                    directionFilter === "outgoing" ? "bg-purple-600 text-white" : (isDark ? "text-slate-400" : "text-slate-600")
+                  }`}
                 >
                   <ArrowUpRight className="w-2.5 h-2.5" /> Out
                 </button>
@@ -807,14 +836,16 @@ export const realtimeClient = new RealtimeStreamClient();
               <button
                 onClick={() => setAutoScroll(!autoScroll)}
                 className={`px-2 py-1 rounded text-[11px] font-medium border ${
-                  autoScroll ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-slate-800 text-slate-400 border-slate-700"
+                  autoScroll
+                    ? (isDark ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-emerald-100 text-emerald-700 border-emerald-300")
+                    : (isDark ? "bg-slate-800 text-slate-400 border-slate-700" : "bg-white text-slate-600 border-slate-300")
                 }`}
               >
                 Auto-scroll {autoScroll ? "ON" : "OFF"}
               </button>
               <button
                 onClick={() => setPackets([])}
-                className="px-2 py-1 rounded text-[11px] text-slate-400 hover:text-rose-400 flex items-center gap-1"
+                className={`px-2 py-1 rounded text-[11px] flex items-center gap-1 ${isDark ? "text-slate-400 hover:text-rose-400" : "text-slate-600 hover:text-rose-600"}`}
                 title="Clear packets"
               >
                 <Trash2 className="w-3 h-3" /> Clear
@@ -826,7 +857,7 @@ export const realtimeClient = new RealtimeStreamClient();
           <div className="flex-1 overflow-y-auto p-3 space-y-2 font-mono text-xs">
             {filteredPackets.length === 0 ? (
               <div className="text-center py-20 text-slate-500 space-y-2">
-                <Activity className="w-8 h-8 mx-auto opacity-30 text-purple-400" />
+                <Activity className="w-8 h-8 mx-auto opacity-30 text-purple-500" />
                 <p>No packets in stream buffer yet.</p>
                 <p className="text-[11px]">Click "Connect Stream" or send a packet to observe live events.</p>
               </div>
@@ -841,36 +872,38 @@ export const realtimeClient = new RealtimeStreamClient();
                     key={pkt.id}
                     className={`p-2.5 rounded-lg border transition-all ${
                       isSystem
-                        ? "bg-slate-800/40 border-slate-700 text-slate-400"
+                        ? (isDark ? "bg-slate-800/40 border-slate-700 text-slate-400" : "bg-slate-100 border-slate-300 text-slate-700")
                         : isIncoming
-                        ? "bg-emerald-950/20 border-emerald-500/30 text-emerald-200"
+                        ? (isDark ? "bg-emerald-950/20 border-emerald-500/30 text-emerald-200" : "bg-emerald-50 border-emerald-200 text-emerald-900")
                         : isPing
-                        ? "bg-amber-950/20 border-amber-500/30 text-amber-200"
-                        : "bg-purple-950/20 border-purple-500/30 text-purple-200"
+                        ? (isDark ? "bg-amber-950/20 border-amber-500/30 text-amber-200" : "bg-amber-50 border-amber-200 text-amber-900")
+                        : (isDark ? "bg-purple-950/20 border-purple-500/30 text-purple-200" : "bg-purple-50 border-purple-200 text-purple-900")
                     }`}
                   >
                     {/* Packet Top Header */}
-                    <div className="flex items-center justify-between text-[11px] mb-1 opacity-80">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between text-[11px] mb-1 opacity-90">
+                      <div className="flex flex-wrap items-center gap-2">
                         {isIncoming && (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold flex items-center gap-0.5">
+                          <span className={`px-1.5 py-0.5 rounded font-bold flex items-center gap-0.5 ${isDark ? "bg-emerald-500/20 text-emerald-400" : "bg-emerald-100 text-emerald-700"}`}>
                             <ArrowDownLeft className="w-3 h-3" /> INBOUND
                           </span>
                         )}
                         {!isIncoming && !isSystem && (
-                          <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400 font-bold flex items-center gap-0.5">
+                          <span className={`px-1.5 py-0.5 rounded font-bold flex items-center gap-0.5 ${isDark ? "bg-purple-500/20 text-purple-400" : "bg-purple-100 text-purple-700"}`}>
                             <ArrowUpRight className="w-3 h-3" /> OUTBOUND
                           </span>
                         )}
                         {isSystem && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">
+                          <span className={`px-1.5 py-0.5 rounded font-bold ${isDark ? "bg-slate-700 text-slate-300" : "bg-slate-200 text-slate-700"}`}>
                             SYSTEM
                           </span>
                         )}
                         <span>{new Date(pkt.timestamp).toLocaleTimeString()}.{String(pkt.timestamp % 1000).padStart(3, "0")}</span>
-                        <span className="text-[10px] text-slate-400">{pkt.sizeBytes} bytes</span>
+                        <span className={`text-[10px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>{pkt.sizeBytes} bytes</span>
                         {pkt.latencyMs !== undefined && (
-                          <span className="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 text-[10px] flex items-center gap-0.5 font-sans font-semibold">
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] flex items-center gap-0.5 font-sans font-semibold ${
+                            isDark ? "bg-cyan-500/20 text-cyan-300" : "bg-cyan-100 text-cyan-700"
+                          }`}>
                             <Clock className="w-2.5 h-2.5" /> {pkt.latencyMs}ms ping
                           </span>
                         )}
@@ -880,8 +913,9 @@ export const realtimeClient = new RealtimeStreamClient();
                           navigator.clipboard.writeText(pkt.payload);
                           showToast("Copied packet payload!");
                         }}
-                        className="text-slate-400 hover:text-white"
+                        className={isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}
                         title="Copy payload"
+                        aria-label="Copy packet payload"
                       >
                         <Copy className="w-3 h-3" />
                       </button>
@@ -900,57 +934,65 @@ export const realtimeClient = new RealtimeStreamClient();
         </div>
 
         {/* Right Pane: Message Composer & Controls */}
-        <div className={`w-full md:w-96 flex flex-col h-full overflow-y-auto p-4 space-y-4 shrink-0 ${theme === "dark" ? "bg-slate-900/30" : "bg-slate-50"}`}>
+        <div className={`w-full md:w-96 flex flex-col md:h-full md:overflow-y-auto p-4 space-y-4 shrink-0 ${isDark ? "bg-slate-900/30" : "bg-slate-50"}`}>
           {/* Live Ping Stats Card */}
-          <div className={`p-3 rounded-xl border ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-cyan-400" />
+          <div className={`p-3 rounded-xl border ${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+            <h3 className={`text-xs font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+              <Activity className="w-3.5 h-3.5 text-cyan-500" />
               Latency & Stream Health
             </h3>
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="p-2 rounded bg-slate-800/60">
-                <span className="text-[10px] text-slate-400 block">Avg Latency</span>
-                <span className="font-mono font-bold text-emerald-400">{pingStats.avg}ms</span>
+              <div className={`p-2 rounded ${isDark ? "bg-slate-800/60" : "bg-slate-100"}`}>
+                <span className={`text-[10px] block ${isDark ? "text-slate-400" : "text-slate-600"}`}>Avg Latency</span>
+                <span className={`font-mono font-bold ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>{pingStats.avg}ms</span>
               </div>
-              <div className="p-2 rounded bg-slate-800/60">
-                <span className="text-[10px] text-slate-400 block">Min / Max</span>
-                <span className="font-mono font-bold text-cyan-400">{pingStats.min}/{pingStats.max}ms</span>
+              <div className={`p-2 rounded ${isDark ? "bg-slate-800/60" : "bg-slate-100"}`}>
+                <span className={`text-[10px] block ${isDark ? "text-slate-400" : "text-slate-600"}`}>Min / Max</span>
+                <span className={`font-mono font-bold ${isDark ? "text-cyan-400" : "text-cyan-700"}`}>{pingStats.min}/{pingStats.max}ms</span>
               </div>
-              <div className="p-2 rounded bg-slate-800/60">
-                <span className="text-[10px] text-slate-400 block">Packets</span>
-                <span className="font-mono font-bold text-purple-400">{packets.length}</span>
+              <div className={`p-2 rounded ${isDark ? "bg-slate-800/60" : "bg-slate-100"}`}>
+                <span className={`text-[10px] block ${isDark ? "text-slate-400" : "text-slate-600"}`}>Packets</span>
+                <span className={`font-mono font-bold ${isDark ? "text-purple-400" : "text-purple-700"}`}>{packets.length}</span>
               </div>
             </div>
           </div>
 
           {/* Quick Payload Presets */}
-          <div className={`p-3 rounded-xl border space-y-2 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-amber-400" />
+          <div className={`p-3 rounded-xl border space-y-2 ${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+            <h3 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+              <Zap className="w-3.5 h-3.5 text-amber-500" />
               Quick Presets
             </h3>
             <div className="grid grid-cols-2 gap-1.5 text-xs">
               <button
                 onClick={() => setOutgoingPayload(JSON.stringify({ type: "ping", timestamp: Date.now() }, null, 2))}
-                className="p-1.5 rounded text-left border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 text-[11px]"
+                className={`p-1.5 rounded text-left border text-[11px] ${
+                  isDark ? "border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300" : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                }`}
               >
                 Heartbeat Ping
               </button>
               <button
                 onClick={() => setOutgoingPayload(JSON.stringify({ type: "subscribe", channel: "market_depth", symbol: "BTC-USD" }, null, 2))}
-                className="p-1.5 rounded text-left border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 text-[11px]"
+                className={`p-1.5 rounded text-left border text-[11px] ${
+                  isDark ? "border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300" : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                }`}
               >
                 Subscribe Channel
               </button>
               <button
                 onClick={() => setOutgoingPayload(JSON.stringify({ type: "chat", author: "RemixDev", message: "Live connection verified!" }, null, 2))}
-                className="p-1.5 rounded text-left border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 text-[11px]"
+                className={`p-1.5 rounded text-left border text-[11px] ${
+                  isDark ? "border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300" : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                }`}
               >
                 Chat Message
               </button>
               <button
                 onClick={() => setOutgoingPayload(JSON.stringify({ action: "authenticate", token: "tok_secure_sandbox_auth" }, null, 2))}
-                className="p-1.5 rounded text-left border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300 text-[11px]"
+                className={`p-1.5 rounded text-left border text-[11px] ${
+                  isDark ? "border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-300" : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                }`}
               >
                 Auth Handshake
               </button>
@@ -958,10 +1000,10 @@ export const realtimeClient = new RealtimeStreamClient();
           </div>
 
           {/* Message Dispatcher Editor */}
-          <div className={`p-3 rounded-xl border space-y-2 flex-1 flex flex-col ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+          <div className={`p-3 rounded-xl border space-y-2 flex-1 flex flex-col ${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Send className="w-3.5 h-3.5 text-purple-400" />
+              <h3 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                <Send className="w-3.5 h-3.5 text-purple-500" />
                 Outgoing Frame Composer
               </h3>
               <span className="text-[10px] text-slate-500 font-mono">JSON / Plaintext</span>
@@ -972,7 +1014,7 @@ export const realtimeClient = new RealtimeStreamClient();
               rows={7}
               placeholder="{\n  // Packet message payload\n}"
               className={`w-full p-2.5 font-mono text-xs rounded-lg border outline-none ${
-                theme === "dark" ? "bg-slate-950 border-slate-800 text-purple-300 focus:border-purple-500" : "bg-slate-50 border-slate-300 text-slate-900 focus:border-purple-500"
+                isDark ? "bg-slate-950 border-slate-800 text-purple-300 focus:border-purple-500" : "bg-slate-50 border-slate-300 text-slate-900 focus:border-purple-500"
               }`}
             />
             <button
@@ -986,14 +1028,14 @@ export const realtimeClient = new RealtimeStreamClient();
           </div>
 
           {/* Automated Repeat Dispatcher */}
-          <div className={`p-3 rounded-xl border space-y-2 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+          <div className={`p-3 rounded-xl border space-y-2 ${isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <span className={`font-semibold flex items-center gap-1.5 ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+                <Clock className="w-3.5 h-3.5 text-amber-500" />
                 Auto-Heartbeat Pinger
               </span>
               {autoIntervalMs > 0 && (
-                <span className="text-amber-400 font-bold animate-pulse text-[11px]">
+                <span className="text-amber-500 font-bold animate-pulse text-[11px]">
                   ACTIVE ({autoIntervalMs}ms)
                 </span>
               )}
@@ -1002,7 +1044,9 @@ export const realtimeClient = new RealtimeStreamClient();
               <button
                 onClick={() => toggleAutoInterval(1000)}
                 className={`py-1 rounded font-medium border text-[11px] ${
-                  autoIntervalMs === 1000 ? "bg-amber-500 text-black border-amber-400 font-bold" : "bg-slate-800 border-slate-700 text-slate-300"
+                  autoIntervalMs === 1000
+                    ? "bg-amber-500 text-black border-amber-400 font-bold"
+                    : (isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-300 text-slate-700")
                 }`}
               >
                 Every 1s
@@ -1010,7 +1054,9 @@ export const realtimeClient = new RealtimeStreamClient();
               <button
                 onClick={() => toggleAutoInterval(3000)}
                 className={`py-1 rounded font-medium border text-[11px] ${
-                  autoIntervalMs === 3000 ? "bg-amber-500 text-black border-amber-400 font-bold" : "bg-slate-800 border-slate-700 text-slate-300"
+                  autoIntervalMs === 3000
+                    ? "bg-amber-500 text-black border-amber-400 font-bold"
+                    : (isDark ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-slate-100 border-slate-300 text-slate-700")
                 }`}
               >
                 Every 3s
@@ -1018,7 +1064,9 @@ export const realtimeClient = new RealtimeStreamClient();
               <button
                 onClick={() => toggleAutoInterval(0)}
                 className={`py-1 rounded font-medium border text-[11px] ${
-                  autoIntervalMs === 0 ? "bg-slate-700 text-slate-400 border-slate-600" : "bg-rose-600 text-white border-rose-500"
+                  autoIntervalMs === 0
+                    ? (isDark ? "bg-slate-700 text-slate-400 border-slate-600" : "bg-slate-200 text-slate-600 border-slate-300")
+                    : "bg-rose-600 text-white border-rose-500"
                 }`}
               >
                 Stop

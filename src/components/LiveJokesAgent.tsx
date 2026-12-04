@@ -81,13 +81,16 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
     }
   });
 
+  const [jokeError, setJokeError] = useState<string | null>(null);
+  const [widgetErrors, setWidgetErrors] = useState<{ advice?: string; quote?: string; fact?: string }>({});
+
   // Advice & Quote & Fact Widgets
   const [dailyAdvice, setDailyAdvice] = useState<AdviceItem | null>(null);
   const [dailyQuote, setDailyQuote] = useState<QuoteItem | null>(null);
   const [dailyFact, setDailyFact] = useState<FactItem | null>(null);
 
   // Free APIs Explorer State
-  const [apiDirectory, setApiDirectory] = useState<PublicApiEndpoint[]>(PUBLIC_API_DIRECTORY);
+  const [apiDirectory] = useState<PublicApiEndpoint[]>(PUBLIC_API_DIRECTORY);
   const [apiSearchQuery, setApiSearchQuery] = useState<string>("");
   const [selectedApiCategory, setSelectedApiCategory] = useState<string>("All");
   const [activeApi, setActiveApi] = useState<PublicApiEndpoint>(PUBLIC_API_DIRECTORY[0]);
@@ -108,17 +111,47 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
     loadWidgets();
   }, []);
 
+  const refreshAdviceWidget = async () => {
+    try {
+      setWidgetErrors(prev => ({ ...prev, advice: undefined }));
+      const adv = await fetchLiveAdvice();
+      setDailyAdvice(adv);
+    } catch (e: any) {
+      setWidgetErrors(prev => ({ ...prev, advice: e?.message || "Advice API unavailable." }));
+    }
+  };
+
+  const refreshQuoteWidget = async () => {
+    try {
+      setWidgetErrors(prev => ({ ...prev, quote: undefined }));
+      const qte = await fetchLiveQuote();
+      setDailyQuote(qte);
+    } catch (e: any) {
+      setWidgetErrors(prev => ({ ...prev, quote: e?.message || "Quotes API unavailable." }));
+    }
+  };
+
+  const refreshFactWidget = async () => {
+    try {
+      setWidgetErrors(prev => ({ ...prev, fact: undefined }));
+      const fct = await fetchLiveFact("cat");
+      setDailyFact(fct);
+    } catch (e: any) {
+      setWidgetErrors(prev => ({ ...prev, fact: e?.message || "Facts API unavailable." }));
+    }
+  };
+
   const loadWidgets = async () => {
-    const adv = await fetchLiveAdvice();
-    const qte = await fetchLiveQuote();
-    const fct = await fetchLiveFact("cat");
-    setDailyAdvice(adv);
-    setDailyQuote(qte);
-    setDailyFact(fct);
+    await Promise.allSettled([
+      refreshAdviceWidget(),
+      refreshQuoteWidget(),
+      refreshFactWidget()
+    ]);
   };
 
   const handleFetchJoke = async (cat: string) => {
     setIsLoadingJoke(true);
+    setJokeError(null);
     setRevealPunchline(false);
     setUserRating(null);
     setSelectedCategory(cat);
@@ -129,8 +162,11 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
       if (onAddLog) {
         onAddLog("info", `Fetched live joke [Category: ${joke.category}] from ${joke.source}`);
       }
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      const msg = e?.message || "Unable to fetch a live joke right now. Please retry.";
+      setJokeError(msg);
+      setCurrentJoke(null);
+      if (onAddLog) onAddLog("error", msg);
     } finally {
       setIsLoadingJoke(false);
     }
@@ -433,6 +469,18 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
                     <RefreshCw className="w-8 h-8 animate-spin" />
                     <p className="text-xs font-semibold animate-pulse">Fetching fresh live joke from API...</p>
                   </div>
+                ) : jokeError ? (
+                  <div className={`p-5 rounded-xl border text-center space-y-3 ${
+                    theme === "dark" ? "bg-rose-950/30 border-rose-500/30 text-rose-300" : "bg-rose-50 border-rose-200 text-rose-800"
+                  }`}>
+                    <p className="text-xs font-semibold">{jokeError}</p>
+                    <button
+                      onClick={() => handleFetchJoke(selectedCategory)}
+                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> Retry Live Joke
+                    </button>
+                  </div>
                 ) : currentJoke ? (
                   <div className="space-y-4">
                     {currentJoke.joke ? (
@@ -513,15 +561,19 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
                   <Zap className="w-3.5 h-3.5" /> Daily Advice Slip API
                 </span>
                 <button
-                  onClick={async () => setDailyAdvice(await fetchLiveAdvice())}
-                  className="text-[10px] text-slate-400 hover:text-amber-500"
+                  onClick={refreshAdviceWidget}
+                  className="text-[10px] text-slate-500 hover:text-amber-500 cursor-pointer"
                 >
                   Refresh
                 </button>
               </div>
-              <p className="text-xs italic text-slate-700 dark:text-zinc-300 leading-relaxed">
-                "{dailyAdvice?.advice || "Write code for clarity first, optimize later."}"
-              </p>
+              {widgetErrors.advice ? (
+                <p className="text-xs text-rose-500">{widgetErrors.advice}</p>
+              ) : (
+                <p className={`text-xs italic leading-relaxed ${theme === "dark" ? "text-zinc-300" : "text-slate-700"}`}>
+                  {dailyAdvice?.advice ? `"${dailyAdvice.advice}"` : "Loading live advice..."}
+                </p>
+              )}
             </div>
 
             {/* Daily Quote Widget */}
@@ -533,18 +585,26 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
                   <MessageSquareQuote className="w-3.5 h-3.5" /> DummyJSON Quotes API
                 </span>
                 <button
-                  onClick={async () => setDailyQuote(await fetchLiveQuote())}
-                  className="text-[10px] text-slate-400 hover:text-cyan-500"
+                  onClick={refreshQuoteWidget}
+                  className="text-[10px] text-slate-500 hover:text-cyan-500 cursor-pointer"
                 >
                   Refresh
                 </button>
               </div>
-              <p className="text-xs font-medium text-slate-700 dark:text-zinc-200 leading-relaxed">
-                "{dailyQuote?.quote}"
-              </p>
-              <p className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 mt-1 text-right">
-                — {dailyQuote?.author}
-              </p>
+              {widgetErrors.quote ? (
+                <p className="text-xs text-rose-500">{widgetErrors.quote}</p>
+              ) : dailyQuote ? (
+                <>
+                  <p className={`text-xs font-medium leading-relaxed ${theme === "dark" ? "text-zinc-200" : "text-slate-700"}`}>
+                    "{dailyQuote.quote}"
+                  </p>
+                  <p className="text-[10px] font-bold text-slate-500 mt-1 text-right">
+                    — {dailyQuote.author}
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500">Loading live quote...</p>
+              )}
             </div>
 
             {/* Cat / Dog Facts Widget */}
@@ -556,15 +616,19 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
                   <Info className="w-3.5 h-3.5" /> Cat Facts Ninja API
                 </span>
                 <button
-                  onClick={async () => setDailyFact(await fetchLiveFact("cat"))}
-                  className="text-[10px] text-slate-400 hover:text-emerald-500"
+                  onClick={refreshFactWidget}
+                  className="text-[10px] text-slate-500 hover:text-emerald-500 cursor-pointer"
                 >
                   Refresh
                 </button>
               </div>
-              <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
-                {dailyFact?.fact}
-              </p>
+              {widgetErrors.fact ? (
+                <p className="text-xs text-rose-500">{widgetErrors.fact}</p>
+              ) : (
+                <p className={`text-xs leading-relaxed ${theme === "dark" ? "text-zinc-300" : "text-slate-700"}`}>
+                  {dailyFact?.fact || "Loading live cat fact..."}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -813,7 +877,9 @@ export const LiveJokesAgent: React.FC<LiveJokesAgentProps> = ({
           </button>
 
           {aiJokeOutput && (
-            <div className="mt-6 p-4 rounded-xl bg-zinc-950 text-amber-300 font-mono text-xs border border-zinc-800 leading-relaxed whitespace-pre-wrap">
+            <div className={`mt-6 p-4 rounded-xl font-mono text-xs border leading-relaxed whitespace-pre-wrap ${
+              theme === "dark" ? "bg-zinc-950 text-amber-300 border-zinc-800" : "bg-amber-50 text-amber-950 border-amber-200"
+            }`}>
               {aiJokeOutput}
             </div>
           )}

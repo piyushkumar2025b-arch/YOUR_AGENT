@@ -59,6 +59,7 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
   const [selectedImage, setSelectedImage] = useState<GalleryImage | null>(null);
   const [page, setPage] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Filter states
   const [grayscale, setGrayscale] = useState<boolean>(false);
@@ -77,6 +78,7 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
 
   const fetchImages = async (pageNum: number, queryKeyword: string) => {
     setIsLoading(true);
+    setErrorMsg(null);
     setAiTagAnalysis("");
     const keyword = queryKeyword.trim();
 
@@ -93,145 +95,58 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
       if (keyword) {
         let fetchedPhotos: GalleryImage[] = [];
 
-        // 1. Query Unsplash Search API
-        try {
-          const unsplashRes = await fetch(`https://unsplash.com/napi/search/photos?query=${encodeURIComponent(keyword)}&per_page=12`);
-          if (unsplashRes.ok) {
-            const unsplashData = await unsplashRes.json();
-            if (unsplashData.results && Array.isArray(unsplashData.results) && unsplashData.results.length > 0) {
-              fetchedPhotos = unsplashData.results.map((item: any, idx: number) => ({
-                id: item.id || `un_${idx}`,
-                author: item.user?.name || item.user?.username || `${capitalize(keyword)} Photographer`,
-                width: item.width || customWidth,
-                height: item.height || customHeight,
-                url: item.links?.html || `https://unsplash.com/s/photos/${encodeURIComponent(keyword)}`,
-                download_url: item.urls?.regular || item.urls?.small || item.urls?.raw,
-                title: item.alt_description || item.description || `${capitalize(keyword)} Photo ${idx + 1}`,
-                category: keyword
-              }));
-            }
-          }
-        } catch {
-          // ignore CORS or network error, fallback to Wikimedia
-        }
-
-        // 2. Query Wikimedia Commons API for exact keyword photo search
-        if (fetchedPhotos.length === 0) {
-          try {
-            const wikiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(keyword + " filetype:bitmap")}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|size|extmetadata&format=json&origin=*`;
-            const wikiRes = await fetch(wikiUrl);
-            if (wikiRes.ok) {
-              const wikiData = await wikiRes.json();
-              const pages = wikiData.query?.pages;
-              if (pages) {
-                const wikiItems: GalleryImage[] = Object.values(pages)
-                  .map((page: any, idx: number) => {
-                    const info = page.imageinfo?.[0];
-                    if (!info || !info.url) return null;
-                    return {
-                      id: `wiki_${page.pageid || idx}`,
-                      author: info.extmetadata?.Artist?.value?.replace(/<[^>]*>/g, "") || "Wikimedia Contributor",
-                      width: info.width || customWidth,
-                      height: info.height || customHeight,
-                      url: info.descriptionurl || info.url,
-                      download_url: info.url,
-                      title: page.title?.replace("File:", "") || `${capitalize(keyword)} Photograph`,
-                      category: keyword
-                    };
-                  })
-                  .filter((item) => item !== null) as GalleryImage[];
-
-                if (wikiItems.length > 0) {
-                  fetchedPhotos = wikiItems;
-                }
-              }
-            }
-          } catch {
-            // ignore
+        // 1. Query Wikimedia Commons API for verified public domain / CC photographs
+        const wikiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(keyword + " filetype:bitmap")}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|size|extmetadata&format=json&origin=*`;
+        const wikiRes = await fetch(wikiUrl);
+        if (wikiRes.ok) {
+          const wikiData = await wikiRes.json();
+          const pages = wikiData.query?.pages;
+          if (pages) {
+            fetchedPhotos = Object.values(pages)
+              .map((page: any, idx: number): GalleryImage | null => {
+                const info = page.imageinfo?.[0];
+                if (!info || !info.url) return null;
+                return {
+                  id: `wiki_${page.pageid || idx}`,
+                  author: info.extmetadata?.Artist?.value?.replace(/<[^>]*>/g, "") || "Wikimedia Contributor",
+                  width: Number(info.width) || customWidth,
+                  height: Number(info.height) || customHeight,
+                  url: info.descriptionurl || info.url,
+                  download_url: info.url,
+                  title: page.title?.replace("File:", "") || `${capitalize(keyword)} Photograph`,
+                  category: keyword
+                };
+              })
+              .filter((item): item is GalleryImage => item !== null);
           }
         }
 
-        // 3. High quality fallback CDN photo links curated by keyword category
         if (fetchedPhotos.length === 0) {
-          const categoryPhotoSeeds: Record<string, string[]> = {
-            mountains: [
-              "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b",
-              "https://images.unsplash.com/photo-1506744038136-46273834b3fb",
-              "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99",
-              "https://images.unsplash.com/photo-1454496522488-7a8e488e8606",
-              "https://images.unsplash.com/photo-1519681393784-d120267933ba"
-            ],
-            ocean: [
-              "https://images.unsplash.com/photo-1507525428034-b723cf961d3e",
-              "https://images.unsplash.com/photo-1518837695005-2083093ee35b",
-              "https://images.unsplash.com/photo-1471922694854-ff1b63b20054"
-            ],
-            forest: [
-              "https://images.unsplash.com/photo-1448375240586-882707db888b",
-              "https://images.unsplash.com/photo-1511497584788-8767611136f6"
-            ],
-            city: [
-              "https://images.unsplash.com/photo-1477959858617-67f30ac4ce78",
-              "https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b"
-            ]
-          };
-
-          const matchedKey = Object.keys(categoryPhotoSeeds).find(k => keyword.toLowerCase().includes(k));
-          const photoUrls = matchedKey ? categoryPhotoSeeds[matchedKey] : [
-            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b",
-            "https://images.unsplash.com/photo-1506744038136-46273834b3fb",
-            "https://images.unsplash.com/photo-1518837695005-2083093ee35b",
-            "https://images.unsplash.com/photo-1477959858617-67f30ac4ce78"
-          ];
-
-          fetchedPhotos = photoUrls.map((url, idx) => ({
-            id: `seed_${idx}`,
-            author: `${capitalize(keyword)} Verified Gallery`,
-            width: customWidth,
-            height: customHeight,
-            url: url,
-            download_url: `${url}?auto=format&fit=crop&w=${customWidth}&q=80`,
-            title: `${capitalize(keyword)} HD Photograph ${idx + 1}`,
-            category: keyword
-          }));
+          throw new Error(`No public-domain stock photos found for "${keyword}". Try another keyword or switch to Curated Daily.`);
         }
 
         setImages(fetchedPhotos);
-        if (fetchedPhotos.length > 0) setSelectedImage(fetchedPhotos[0]);
-        if (onAddLog) onAddLog("success", `Fetched ${fetchedPhotos.length} exact relevant photos for "${keyword}".`);
+        setSelectedImage(fetchedPhotos[0]);
+        if (onAddLog) onAddLog("success", `Fetched ${fetchedPhotos.length} verified photos for "${keyword}".`);
       } else {
-        // Standard curated Lorem Picsum list
         const res = await fetch(`https://picsum.photos/v2/list?page=${pageNum}&limit=8`);
-        if (res.ok) {
-          const data: GalleryImage[] = await res.json();
-          setImages(data);
-          if (data.length > 0) setSelectedImage(data[0]);
-          if (onAddLog) onAddLog("success", `Loaded ${data.length} high-res curated photographs.`);
+        if (!res.ok) {
+          throw new Error(`Picsum curated API returned ${res.status}`);
         }
+        const data: GalleryImage[] = await res.json();
+        if (!Array.isArray(data) || data.length === 0) {
+          throw new Error("Picsum gallery returned no photos.");
+        }
+        setImages(data);
+        setSelectedImage(data[0]);
+        if (onAddLog) onAddLog("success", `Loaded ${data.length} high-res curated photographs.`);
       }
     } catch (e: any) {
-      if (onAddLog) onAddLog("warning", "Network error reaching online photo API. Displaying offline reference images.");
-      // Fallback images
-      const mock: GalleryImage[] = [
-        {
-          id: "10",
-          author: "Paul Jarvis",
-          width: 2500,
-          height: 1667,
-          url: "https://unsplash.com/photos/6h38IqR-0O0",
-          download_url: "https://picsum.photos/id/10/800/600"
-        },
-        {
-          id: "11",
-          author: "Paul Jarvis",
-          width: 2500,
-          height: 1667,
-          url: "https://unsplash.com/photos/K2s_YE031CA",
-          download_url: "https://picsum.photos/id/11/800/600"
-        }
-      ];
-      setImages(mock);
-      setSelectedImage(mock[0]);
+      const msg = e?.message || "Unable to fetch live stock photos right now.";
+      setErrorMsg(msg);
+      setImages([]);
+      setSelectedImage(null);
+      if (onAddLog) onAddLog("error", msg);
     } finally {
       setIsLoading(false);
     }
@@ -392,9 +307,13 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
         </div>
 
         {/* Category Preset Quick Chips */}
-        <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-zinc-800/60 overflow-x-auto pb-1">
-          <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1 shrink-0 mr-1">
-            <Compass className="w-3 h-3 text-pink-400" /> Topic Presets:
+        <div className={`flex items-center gap-1.5 mt-4 pt-3 border-t overflow-x-auto pb-1 ${
+          theme === "dark" ? "border-zinc-800/60" : "border-slate-200"
+        }`}>
+          <span className={`text-[11px] font-bold flex items-center gap-1 shrink-0 mr-1 ${
+            theme === "dark" ? "text-slate-400" : "text-slate-600"
+          }`}>
+            <Compass className="w-3 h-3 text-pink-500" /> Topic Presets:
           </span>
           <button
             type="button"
@@ -405,8 +324,12 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
             }}
             className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer shrink-0 ${
               activeCategory === "curated" && !searchQuery
-                ? "bg-pink-500/20 border-pink-500 text-pink-300"
-                : "bg-zinc-900/80 border-zinc-800 text-slate-300 hover:border-zinc-700"
+                ? theme === "dark"
+                  ? "bg-pink-500/20 border-pink-500 text-pink-300"
+                  : "bg-pink-50 border-pink-500 text-pink-700"
+                : theme === "dark"
+                ? "bg-zinc-900/80 border-zinc-800 text-slate-300 hover:border-zinc-700"
+                : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
             }`}
           >
             🔥 Curated Daily
@@ -422,8 +345,12 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
               }}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer shrink-0 ${
                 searchQuery === preset.keyword
-                  ? "bg-pink-500/20 border-pink-500 text-pink-300"
-                  : "bg-zinc-900/80 border-zinc-800 text-slate-300 hover:border-zinc-700"
+                  ? theme === "dark"
+                    ? "bg-pink-500/20 border-pink-500 text-pink-300"
+                    : "bg-pink-50 border-pink-500 text-pink-700"
+                  : theme === "dark"
+                  ? "bg-zinc-900/80 border-zinc-800 text-slate-300 hover:border-zinc-700"
+                  : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
               }`}
             >
               {preset.label}
@@ -432,6 +359,21 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
         </div>
       </div>
 
+      {errorMsg && (
+        <div className={`mb-5 p-4 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-3 flex-wrap ${
+          theme === "dark" ? "bg-rose-950/30 border-rose-500/30 text-rose-300" : "bg-rose-50 border-rose-200 text-rose-700"
+        }`}>
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => fetchImages(page, searchQuery)}
+            className="px-3.5 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold cursor-pointer"
+          >
+            Retry Load
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Photo Gallery Grid (5 cols) */}
         <div className="lg:col-span-5 flex flex-col gap-3">
@@ -439,7 +381,7 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
             theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
           }`}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
                 {searchQuery ? `"${searchQuery}" Results` : "Curated Photo Grid"}
               </h3>
               <button
@@ -450,7 +392,7 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
                   fetchImages(next, searchQuery);
                 }}
                 disabled={isLoading}
-                className="text-[11px] font-bold text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-bold text-pink-500 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className={`w-3 h-3 ${isLoading ? "animate-spin" : ""}`} /> Refresh / Next
               </button>
@@ -464,16 +406,13 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
                   className={`relative rounded-xl overflow-hidden cursor-pointer border transition-all ${
                     selectedImage?.id === img.id
                       ? "border-pink-500 ring-2 ring-pink-500/40"
-                      : "border-zinc-800 hover:border-zinc-700"
+                      : theme === "dark" ? "border-zinc-800 hover:border-zinc-700" : "border-slate-200 hover:border-slate-300"
                   }`}
                 >
                   <img
                     src={getThumbnailUrl(img)}
                     alt={img.author}
                     referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${encodeURIComponent(img.id)}/300/200`;
-                    }}
                     className="w-full h-24 object-cover"
                   />
                   <div className="absolute bottom-0 inset-x-0 p-1.5 bg-gradient-to-t from-black/80 to-transparent text-[10px] text-white font-bold truncate">
@@ -491,17 +430,21 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
             <div className={`p-6 rounded-2xl border space-y-4 shadow-sm ${
               theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
+              <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b ${
+                theme === "dark" ? "border-zinc-800" : "border-slate-200"
+              }`}>
                 <div>
-                  <h2 className="text-base font-bold text-white flex items-center gap-1.5">
-                    <Camera className="w-4 h-4 text-pink-400" /> {selectedImage.author}
+                  <h2 className={`text-base font-bold flex items-center gap-1.5 ${
+                    theme === "dark" ? "text-white" : "text-slate-900"
+                  }`}>
+                    <Camera className="w-4 h-4 text-pink-500" /> {selectedImage.author}
                   </h2>
-                  <span className="text-xs font-mono text-slate-400">
+                  <span className={`text-xs font-mono ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
                     Rendered Resolution: {customWidth} x {customHeight}px
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <a
                     href={getFilteredImageUrl(selectedImage)}
                     download={`stock_photo_${selectedImage.id}.jpg`}
@@ -515,9 +458,13 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
 
                   <button
                     onClick={handleCopyUrl}
-                    className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer border ${
+                      theme === "dark"
+                        ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-slate-200"
+                        : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800"
+                    }`}
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                     {copied ? "Copied CDN" : "Copy CDN"}
                   </button>
 
@@ -533,20 +480,21 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
               </div>
 
               {/* Photo Canvas */}
-              <div className="relative rounded-xl overflow-hidden border border-zinc-800 bg-black flex items-center justify-center p-2">
+              <div className={`relative rounded-xl overflow-hidden border bg-black flex items-center justify-center p-2 ${
+                theme === "dark" ? "border-zinc-800" : "border-slate-200"
+              }`}>
                 <img
                   src={getFilteredImageUrl(selectedImage)}
                   alt={selectedImage.author}
                   referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = `https://picsum.photos/seed/${encodeURIComponent(selectedImage.id)}/${customWidth}/${customHeight}`;
-                  }}
                   className="w-full max-h-[340px] object-contain rounded-lg shadow-lg"
                 />
               </div>
 
               {/* Dynamic Filter & Custom Dimensions Controls */}
-              <div className="space-y-3 p-3.5 rounded-xl bg-zinc-950 border border-zinc-800">
+              <div className={`space-y-3 p-3.5 rounded-xl border ${
+                theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+              }`}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex items-center gap-2">
                     <input
@@ -554,15 +502,15 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
                       id="grayscale"
                       checked={grayscale}
                       onChange={(e) => setGrayscale(e.target.checked)}
-                      className="rounded bg-zinc-800 border-zinc-700 text-pink-500 cursor-pointer"
+                      className="rounded text-pink-500 cursor-pointer accent-pink-500"
                     />
-                    <label htmlFor="grayscale" className="text-xs font-bold text-slate-300 cursor-pointer">
+                    <label htmlFor="grayscale" className={`text-xs font-bold cursor-pointer ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>
                       Grayscale Filter
                     </label>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-300 shrink-0">Blur: {blur}</span>
+                    <span className={`text-xs font-bold shrink-0 ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>Blur: {blur}</span>
                     <input
                       type="range"
                       min={0}
@@ -574,29 +522,43 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-3 text-xs">
-                  <span className="font-bold text-slate-400 flex items-center gap-1 shrink-0">
-                    <Maximize2 className="w-3.5 h-3.5 text-pink-400" /> Custom Resolution:
+                <div className={`pt-2 border-t flex items-center justify-between gap-3 text-xs flex-wrap ${
+                  theme === "dark" ? "border-zinc-800/80" : "border-slate-200"
+                }`}>
+                  <span className={`font-bold flex items-center gap-1 shrink-0 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+                    <Maximize2 className="w-3.5 h-3.5 text-pink-500" /> Custom Resolution:
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
                       onClick={() => { setCustomWidth(800); setCustomHeight(500); }}
-                      className={`px-2 py-0.5 rounded text-[11px] border ${customWidth === 800 ? "bg-pink-500/20 border-pink-500 text-pink-300" : "border-zinc-800 text-slate-400"}`}
+                      className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
+                        customWidth === 800
+                          ? theme === "dark" ? "bg-pink-500/20 border-pink-500 text-pink-300" : "bg-pink-50 border-pink-500 text-pink-700"
+                          : theme === "dark" ? "border-zinc-800 text-slate-400" : "border-slate-300 text-slate-600"
+                      }`}
                     >
                       800x500 (HD)
                     </button>
                     <button
                       type="button"
                       onClick={() => { setCustomWidth(1080); setCustomHeight(1080); }}
-                      className={`px-2 py-0.5 rounded text-[11px] border ${customWidth === 1080 && customHeight === 1080 ? "bg-pink-500/20 border-pink-500 text-pink-300" : "border-zinc-800 text-slate-400"}`}
+                      className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
+                        customWidth === 1080 && customHeight === 1080
+                          ? theme === "dark" ? "bg-pink-500/20 border-pink-500 text-pink-300" : "bg-pink-50 border-pink-500 text-pink-700"
+                          : theme === "dark" ? "border-zinc-800 text-slate-400" : "border-slate-300 text-slate-600"
+                      }`}
                     >
                       1080x1080 (Square)
                     </button>
                     <button
                       type="button"
                       onClick={() => { setCustomWidth(1280); setCustomHeight(720); }}
-                      className={`px-2 py-0.5 rounded text-[11px] border ${customWidth === 1280 ? "bg-pink-500/20 border-pink-500 text-pink-300" : "border-zinc-800 text-slate-400"}`}
+                      className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
+                        customWidth === 1280
+                          ? theme === "dark" ? "bg-pink-500/20 border-pink-500 text-pink-300" : "bg-pink-50 border-pink-500 text-pink-700"
+                          : theme === "dark" ? "border-zinc-800 text-slate-400" : "border-slate-300 text-slate-600"
+                      }`}
                     >
                       1280x720 (16:9)
                     </button>
@@ -606,11 +568,13 @@ export const PicsumImageGalleryAgent: React.FC<PicsumImageGalleryAgentProps> = (
 
               {/* AI Vision Critique */}
               {aiTagAnalysis && (
-                <div className="p-4 rounded-xl bg-pink-950/30 border border-pink-500/30 space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-pink-400 flex items-center gap-1.5">
+                <div className={`p-4 rounded-xl border space-y-2 ${
+                  theme === "dark" ? "bg-pink-950/30 border-pink-500/30" : "bg-pink-50 border-pink-200"
+                }`}>
+                  <h4 className="text-xs font-bold uppercase text-pink-500 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" /> AI Fine Art Photography Critique
                   </h4>
-                  <div className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-line">
+                  <div className={`text-xs leading-relaxed font-sans whitespace-pre-line ${theme === "dark" ? "text-slate-200" : "text-slate-800"}`}>
                     {aiTagAnalysis}
                   </div>
                 </div>

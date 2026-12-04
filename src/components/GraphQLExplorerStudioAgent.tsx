@@ -304,31 +304,33 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
   return (
     <div className={`w-full h-full flex flex-col overflow-hidden ${isDark ? "bg-[#0e0e12] text-white" : "bg-slate-50 text-slate-900"}`}>
       {/* Studio Header */}
-      <div className={`px-5 py-3.5 border-b flex items-center justify-between shrink-0 ${isDark ? "border-zinc-800 bg-[#131317]" : "border-slate-200 bg-white"}`}>
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-pink-600 text-white shadow-md">
+      <div className={`px-3 sm:px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${isDark ? "border-zinc-800 bg-[#131317]" : "border-slate-200 bg-white"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-xl bg-pink-600 text-white shadow-md shrink-0">
             <Database className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-bold tracking-tight">GraphQL Explorer & Playground</h1>
-              <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-pink-500/20 text-pink-400 border border-pink-500/30">
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${
+                isDark ? "bg-pink-500/20 text-pink-400 border-pink-500/30" : "bg-pink-100 text-pink-700 border-pink-200"
+              }`}>
                 SSRF-Protected
               </span>
             </div>
-            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-500"}`}>
+            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
               Interactive query runner, variables manager, and schema introspection inspector.
             </p>
           </div>
         </div>
 
         {/* Quick presets */}
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5">
           {PRESET_ENDPOINTS.map((preset) => (
             <button
               key={preset.id}
               onClick={() => handleSelectPreset(preset)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                 endpointUrl === preset.url
                   ? "bg-pink-600 border-pink-500 text-white shadow-xs"
                   : isDark
@@ -344,8 +346,10 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
       </div>
 
       {/* Target URL & Controls Bar */}
-      <div className={`px-4 py-2.5 border-b flex items-center gap-2 shrink-0 ${isDark ? "border-zinc-800 bg-[#15151a]" : "border-slate-200 bg-slate-100"}`}>
-        <span className="text-xs font-bold font-mono px-2 py-1 rounded bg-pink-500/20 text-pink-400 border border-pink-500/30 shrink-0">
+      <div className={`px-3 sm:px-4 py-2.5 border-b flex flex-wrap items-center gap-2 shrink-0 ${isDark ? "border-zinc-800 bg-[#15151a]" : "border-slate-200 bg-slate-100"}`}>
+        <span className={`text-xs font-bold font-mono px-2 py-1 rounded border shrink-0 ${
+          isDark ? "bg-pink-500/20 text-pink-400 border-pink-500/30" : "bg-pink-100 text-pink-700 border-pink-200"
+        }`}>
           POST
         </span>
         <input
@@ -353,46 +357,48 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
           value={endpointUrl}
           onChange={(e) => setEndpointUrl(e.target.value)}
           placeholder="https://api.example.com/graphql"
-          className={`flex-1 min-w-0 text-xs px-3 py-1.5 rounded-lg border font-mono focus:outline-none ${
+          className={`flex-1 min-w-[180px] text-xs px-3 py-1.5 rounded-lg border font-mono focus:outline-none ${
             isDark ? "bg-zinc-900 border-zinc-700 text-white focus:border-pink-500" : "bg-white border-slate-300 text-slate-900 focus:border-pink-500"
           }`}
         />
 
-        <button
-          onClick={handleExecuteQuery}
-          disabled={isLoading}
-          className="px-4 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-pink-600/20 transition-all cursor-pointer shrink-0"
-        >
-          {isLoading ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-          <span>{isLoading ? "Querying..." : "Execute Query"}</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={handleExecuteQuery}
+            disabled={isLoading}
+            className="px-4 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-pink-600/20 transition-all cursor-pointer shrink-0"
+          >
+            {isLoading ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+            <span>{isLoading ? "Querying..." : "Execute Query"}</span>
+          </button>
 
-        <button
-          onClick={handleIntrospect}
-          disabled={isIntrospecting}
-          className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
-            isDark ? "border-zinc-700 bg-zinc-800 text-zinc-300 hover:text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-          }`}
-          title="Run __schema introspection query"
-        >
-          <Layers className="w-3.5 h-3.5 text-pink-400" />
-          <span>Introspect</span>
-        </button>
+          <button
+            onClick={handleIntrospect}
+            disabled={isIntrospecting}
+            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+              isDark ? "border-zinc-700 bg-zinc-800 text-zinc-300 hover:text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+            title="Run __schema introspection query"
+          >
+            <Layers className="w-3.5 h-3.5 text-pink-500" />
+            <span>Introspect</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Dual-Pane Workspace */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-y-auto md:overflow-hidden">
         {/* Left: Query & Variables Editor */}
-        <div className="flex-1 flex flex-col border-r border-zinc-800 min-w-0 min-h-0">
+        <div className={`flex-1 flex flex-col border-b md:border-b-0 md:border-r min-w-0 min-h-[340px] md:min-h-0 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
           {/* Query Pane Header */}
           <div className={`px-4 py-2 border-b flex items-center justify-between text-xs font-semibold shrink-0 ${
             isDark ? "border-zinc-800 bg-[#121216] text-zinc-300" : "border-slate-200 bg-white text-slate-700"
           }`}>
             <span className="flex items-center gap-1.5">
-              <Code2 className="w-3.5 h-3.5 text-pink-400" />
+              <Code2 className="w-3.5 h-3.5 text-pink-500" />
               <span>GraphQL Query / Mutation</span>
             </span>
-            <span className="text-[10px] font-mono text-zinc-500">Operation Body</span>
+            <span className={`text-[10px] font-mono ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Operation Body</span>
           </div>
 
           {/* Query Textarea */}
@@ -408,26 +414,26 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
           </div>
 
           {/* Bottom Tabs: Variables & Headers */}
-          <div className="h-44 border-t border-zinc-800 flex flex-col shrink-0">
-            <div className={`px-4 pt-1.5 border-b flex items-center gap-2 shrink-0 ${
+          <div className={`h-44 border-t flex flex-col shrink-0 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+            <div className={`px-4 pt-1.5 border-b flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 ${
               isDark ? "border-zinc-800 bg-[#121216]" : "border-slate-200 bg-slate-100"
             }`}>
               <button
                 onClick={() => setActiveBottomTab("variables")}
-                className={`px-3 py-1.5 rounded-t-lg text-xs font-semibold cursor-pointer ${
+                className={`px-3 py-1.5 rounded-t-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                   activeBottomTab === "variables"
                     ? (isDark ? "bg-[#0b0b0e] text-pink-400 border-t-2 border-pink-500" : "bg-white text-pink-600 border-t-2 border-pink-600")
-                    : "text-zinc-400 hover:text-white"
+                    : (isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
                 }`}
               >
                 Query Variables (JSON)
               </button>
               <button
                 onClick={() => setActiveBottomTab("headers")}
-                className={`px-3 py-1.5 rounded-t-lg text-xs font-semibold cursor-pointer ${
+                className={`px-3 py-1.5 rounded-t-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                   activeBottomTab === "headers"
                     ? (isDark ? "bg-[#0b0b0e] text-pink-400 border-t-2 border-pink-500" : "bg-white text-pink-600 border-t-2 border-pink-600")
-                    : "text-zinc-400 hover:text-white"
+                    : (isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
                 }`}
               >
                 HTTP Headers (JSON)
@@ -461,24 +467,28 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
         </div>
 
         {/* Right: Response Visualizer & History */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <div className="flex-1 flex flex-col min-w-0 min-h-[300px] md:min-h-0">
           {/* Response Pane Header */}
-          <div className={`px-4 py-2 border-b flex items-center justify-between text-xs font-semibold shrink-0 ${
+          <div className={`px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs font-semibold shrink-0 ${
             isDark ? "border-zinc-800 bg-[#121216] text-zinc-300" : "border-slate-200 bg-white text-slate-700"
           }`}>
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-pink-400" />
+                <Database className="w-3.5 h-3.5 text-pink-500" />
                 <span>JSON Response</span>
               </span>
 
               {stats && (
                 <div className="flex items-center gap-2 font-mono text-[11px]">
-                  <span className={`px-1.5 py-0.2 rounded font-bold ${stats.status === 200 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`}>
+                  <span className={`px-1.5 py-0.5 rounded font-bold ${
+                    stats.status === 200
+                      ? (isDark ? "bg-emerald-500/20 text-emerald-300" : "bg-emerald-100 text-emerald-700")
+                      : (isDark ? "bg-rose-500/20 text-rose-300" : "bg-rose-100 text-rose-700")
+                  }`}>
                     {stats.status}
                   </span>
-                  <span className="text-zinc-400">{stats.timeMs}ms</span>
-                  <span className="text-zinc-400">{stats.sizeBytes} B</span>
+                  <span className={isDark ? "text-zinc-400" : "text-slate-600"}>{stats.timeMs}ms</span>
+                  <span className={isDark ? "text-zinc-400" : "text-slate-600"}>{stats.sizeBytes} B</span>
                 </div>
               )}
             </div>
@@ -487,10 +497,10 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
               <button
                 onClick={copyResponse}
                 className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-semibold transition-colors cursor-pointer ${
-                  isDark ? "border-zinc-700 bg-zinc-800 hover:text-white" : "border-slate-300 bg-slate-100 hover:bg-slate-200"
+                  isDark ? "border-zinc-700 bg-zinc-800 hover:text-white" : "border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700"
                 }`}
               >
-                {copiedResponse ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                {copiedResponse ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                 <span>{copiedResponse ? "Copied" : "Copy JSON"}</span>
               </button>
             )}
@@ -499,7 +509,7 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
           {/* Response Viewer */}
           <div className="flex-1 p-3 overflow-auto font-mono text-xs">
             {isLoading ? (
-              <div className="h-full flex flex-col items-center justify-center text-zinc-400 gap-3">
+              <div className={`h-full flex flex-col items-center justify-center gap-3 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                 <RotateCw className="w-8 h-8 animate-spin text-pink-500" />
                 <p className="text-xs">Executing query against remote GraphQL engine...</p>
               </div>
@@ -510,10 +520,10 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
                 <code>{JSON.stringify(responseResult, null, 2)}</code>
               </pre>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-zinc-500 gap-2 text-center p-6">
-                <Sparkles className="w-10 h-10 opacity-30 text-pink-400" />
-                <p className="text-xs font-semibold text-zinc-400">No Query Executed Yet</p>
-                <p className="text-[11px] max-w-sm text-zinc-500">
+              <div className="h-full flex flex-col items-center justify-center gap-2 text-center p-6">
+                <Sparkles className="w-10 h-10 opacity-40 text-pink-500" />
+                <p className={`text-xs font-semibold ${isDark ? "text-zinc-400" : "text-slate-700"}`}>No Query Executed Yet</p>
+                <p className={`text-[11px] max-w-sm ${isDark ? "text-zinc-500" : "text-slate-600"}`}>
                   Select a preset endpoint above or write your own GraphQL query, then click <strong>Execute Query</strong> to view the structured JSON response.
                 </p>
               </div>
@@ -522,9 +532,9 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
 
           {/* Schema Introspection Summary Drawer */}
           {schemaTypes.length > 0 && (
-            <div className="h-44 border-t border-zinc-800 flex flex-col shrink-0 bg-[#0e0e12]">
-              <div className="px-3 py-1.5 border-b border-zinc-800 flex items-center justify-between text-xs">
-                <span className="font-bold text-pink-400 flex items-center gap-1.5">
+            <div className={`h-44 border-t flex flex-col shrink-0 ${isDark ? "border-zinc-800 bg-[#0e0e12]" : "border-slate-200 bg-white"}`}>
+              <div className={`px-3 py-1.5 border-b flex items-center justify-between text-xs gap-2 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+                <span className={`font-bold flex items-center gap-1.5 ${isDark ? "text-pink-400" : "text-pink-700"}`}>
                   <Layers className="w-3.5 h-3.5" /> Schema Types ({filteredTypes.length})
                 </span>
                 <input
@@ -532,14 +542,17 @@ export const GraphQLExplorerStudioAgent: React.FC<GraphQLExplorerStudioAgentProp
                   value={searchSchema}
                   onChange={(e) => setSearchSchema(e.target.value)}
                   placeholder="Filter types..."
-                  className="px-2 py-0.5 rounded text-[11px] bg-zinc-900 border border-zinc-700 text-white focus:outline-none"
+                  aria-label="Filter schema types"
+                  className={`px-2 py-0.5 rounded text-[11px] border focus:outline-none ${
+                    isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
               </div>
               <div className="flex-1 p-2 overflow-y-auto space-y-1 text-[11px] font-mono">
                 {filteredTypes.map((type, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-1 rounded hover:bg-zinc-800/60">
-                    <span className="font-semibold text-zinc-200">{type.name}</span>
-                    <span className="text-[10px] text-zinc-400 px-1 rounded bg-zinc-800">{type.kind}</span>
+                  <div key={idx} className={`flex items-center justify-between p-1 rounded ${isDark ? "hover:bg-zinc-800/60" : "hover:bg-slate-100"}`}>
+                    <span className={`font-semibold ${isDark ? "text-zinc-200" : "text-slate-800"}`}>{type.name}</span>
+                    <span className={`text-[10px] px-1 rounded ${isDark ? "text-zinc-400 bg-zinc-800" : "text-slate-600 bg-slate-100"}`}>{type.kind}</span>
                   </div>
                 ))}
               </div>

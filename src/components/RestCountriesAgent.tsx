@@ -16,6 +16,7 @@ import {
   Compass
 } from "lucide-react";
 import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
+import { normalizeAndRankCountries, type NormalizedCountry } from "../utils/countryNormalize";
 
 interface RestCountriesAgentProps {
   apiKey?: string;
@@ -24,16 +25,7 @@ interface RestCountriesAgentProps {
   onAddLog?: (type: string, msg: string) => void;
 }
 
-interface CountryData {
-  name: { common: string; official: string };
-  capital?: string[];
-  population: number;
-  region: string;
-  subregion?: string;
-  flags: { png: string; svg: string };
-  currencies?: Record<string, { name: string; symbol: string }>;
-  languages?: Record<string, string>;
-}
+type CountryData = NormalizedCountry;
 
 type SearchMode = "name" | "capital" | "region" | "currency" | "lang";
 
@@ -83,7 +75,8 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
       // 1. Try server proxy endpoint first
       const proxyRes = await fetch(`/api/countries/search?q=${clean}&mode=${mode}`);
       if (proxyRes.ok) {
-        const data: CountryData[] = await proxyRes.json();
+        const rawData = await proxyRes.json();
+        const data = normalizeAndRankCountries(rawData, searchVal);
         if (data.length > 0) {
           setCountryList(data);
           setSelectedCountryIndex(0);
@@ -92,39 +85,30 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
         }
       }
 
-      // 2. Direct Restcountries fallback
-      let url = `https://restcountries.com/v3.1/name/${clean}`;
-      if (mode === "capital") url = `https://restcountries.com/v3.1/capital/${clean}`;
-      else if (mode === "region") url = `https://restcountries.com/v3.1/region/${clean}`;
-      else if (mode === "currency") url = `https://restcountries.com/v3.1/currency/${clean}`;
-      else if (mode === "lang") url = `https://restcountries.com/v3.1/lang/${clean}`;
+      // 2. Direct APICountries fallback
+      let url = `https://www.apicountries.com/name/${clean}`;
+      if (mode === "capital") url = `https://www.apicountries.com/capital/${clean}`;
+      else if (mode === "region") url = `https://www.apicountries.com/region/${clean}`;
+      else if (mode === "currency") url = `https://www.apicountries.com/currency/${clean}`;
+      else if (mode === "lang") url = `https://www.apicountries.com/lang/${clean}`;
 
       const res = await fetch(url);
       if (res.ok) {
-        const data: CountryData[] = await res.json();
+        const rawData = await res.json();
+        const data = normalizeAndRankCountries(rawData, searchVal);
         if (data.length > 0) {
           setCountryList(data);
           setSelectedCountryIndex(0);
           if (onAddLog) onAddLog("success", `Loaded ${data.length} matching countries for "${searchVal}".`);
-        } else {
-          setErrorMsg(`No countries found for query: "${searchVal}"`);
+          return;
         }
-      } else {
-        setErrorMsg(`No results found matching ${mode} "${searchVal}". Try another query.`);
       }
-    } catch (e) {
-      // Fallback country data
-      setCountryList([{
-        name: { common: "Japan", official: "Japan" },
-        capital: ["Tokyo"],
-        population: 125100000,
-        region: "Asia",
-        subregion: "Eastern Asia",
-        flags: { png: "https://flagcdn.com/w320/jp.png", svg: "https://flagcdn.com/jp.svg" },
-        currencies: { JPY: { name: "Japanese yen", symbol: "¥" } },
-        languages: { jpn: "Japanese" }
-      }]);
+      throw new Error(`No results found matching ${mode} "${searchVal}". Try another query.`);
+    } catch (e: any) {
+      setCountryList([]);
       setSelectedCountryIndex(0);
+      setErrorMsg(e?.message || `Unable to reach RESTCountries for "${searchVal}".`);
+      if (onAddLog) onAddLog("error", e?.message || `Country lookup failed for "${searchVal}".`);
     } finally {
       setIsLoading(false);
     }
@@ -248,9 +232,13 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
         </div>
 
         {/* Quick Search Preset Tags */}
-        <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-zinc-800/60 overflow-x-auto pb-1">
-          <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1 shrink-0 mr-1">
-            <Compass className="w-3 h-3 text-emerald-400" /> Quick Search Presets:
+        <div className={`flex items-center gap-1.5 mt-4 pt-3 border-t overflow-x-auto pb-1 ${
+          theme === "dark" ? "border-zinc-800/60" : "border-slate-200"
+        }`}>
+          <span className={`text-[11px] font-bold flex items-center gap-1 shrink-0 mr-1 ${
+            theme === "dark" ? "text-slate-400" : "text-slate-600"
+          }`}>
+            <Compass className="w-3 h-3 text-emerald-500" /> Quick Search Presets:
           </span>
           {POPULAR_PRESETS.map((p, idx) => (
             <button
@@ -263,7 +251,9 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
               }}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer shrink-0 ${
                 query.toLowerCase() === p.query.toLowerCase() && searchMode === p.mode
-                  ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
+                  ? theme === "dark"
+                    ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
+                    : "bg-emerald-50 border-emerald-500 text-emerald-700"
                   : theme === "dark"
                   ? "bg-zinc-900/80 border-zinc-800 text-slate-300 hover:border-zinc-700"
                   : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
@@ -276,8 +266,19 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
-          {errorMsg}
+        <div className={`mb-4 p-4 rounded-xl border text-xs font-semibold flex items-center justify-between gap-3 flex-wrap ${
+          theme === "dark"
+            ? "bg-rose-500/10 border-rose-500/30 text-rose-300"
+            : "bg-rose-50 border-rose-200 text-rose-700"
+        }`}>
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => fetchCountryData(query, searchMode)}
+            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer shrink-0"
+          >
+            Retry Lookup
+          </button>
         </div>
       )}
 
@@ -321,35 +322,47 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
             <div className={`p-5 rounded-2xl border space-y-4 shadow-sm ${
               theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex items-center gap-4 pb-3 border-b border-zinc-800">
-                <img src={currentCountry.flags.png} alt="Flag" className="w-16 h-11 object-cover rounded-md border border-zinc-700 shadow" />
+              <div className={`flex items-center gap-4 pb-3 border-b ${
+                theme === "dark" ? "border-zinc-800" : "border-slate-200"
+              }`}>
+                <img src={currentCountry.flags.png} alt={`${currentCountry.name.common} flag`} className={`w-16 h-11 object-cover rounded-md border shadow ${
+                  theme === "dark" ? "border-zinc-700" : "border-slate-300"
+                }`} />
                 <div>
-                  <h2 className="text-lg font-bold text-white">{currentCountry.name.common}</h2>
-                  <span className="text-xs text-slate-400">{currentCountry.region} • {currentCountry.subregion || "N/A"}</span>
+                  <h2 className={`text-lg font-bold ${theme === "dark" ? "text-white" : "text-slate-900"}`}>{currentCountry.name.common}</h2>
+                  <span className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{currentCountry.region} • {currentCountry.subregion || "N/A"}</span>
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 flex items-center gap-1.5"><Building className="w-3.5 h-3.5 text-emerald-400" /> Capital</span>
-                  <span className="text-xs font-bold text-white">{currentCountry.capital?.join(", ") || "N/A"}</span>
+                <div className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                  theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+                }`}>
+                  <span className={`text-xs flex items-center gap-1.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}><Building className="w-3.5 h-3.5 text-emerald-500" /> Capital</span>
+                  <span className={`text-xs font-bold ${theme === "dark" ? "text-white" : "text-slate-900"}`}>{currentCountry.capital?.join(", ") || "N/A"}</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-emerald-400" /> Population</span>
-                  <span className="text-xs font-bold font-mono text-emerald-400">{currentCountry.population.toLocaleString()}</span>
+                <div className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                  theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+                }`}>
+                  <span className={`text-xs flex items-center gap-1.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}><Users className="w-3.5 h-3.5 text-emerald-500" /> Population</span>
+                  <span className="text-xs font-bold font-mono text-emerald-500">{currentCountry.population.toLocaleString()}</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 flex items-center gap-1.5"><Coins className="w-3.5 h-3.5 text-emerald-400" /> Currency</span>
-                  <span className="text-xs font-bold text-white">
+                <div className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                  theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+                }`}>
+                  <span className={`text-xs flex items-center gap-1.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}><Coins className="w-3.5 h-3.5 text-emerald-500" /> Currency</span>
+                  <span className={`text-xs font-bold text-right ${theme === "dark" ? "text-white" : "text-slate-900"}`}>
                     {currentCountry.currencies ? Object.values(currentCountry.currencies).map(c => `${c.name} (${c.symbol || ""})`).join(", ") : "N/A"}
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 flex items-center gap-1.5"><Languages className="w-3.5 h-3.5 text-emerald-400" /> Languages</span>
-                  <span className="text-xs font-bold text-white">
+                <div className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                  theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+                }`}>
+                  <span className={`text-xs flex items-center gap-1.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}><Languages className="w-3.5 h-3.5 text-emerald-500" /> Languages</span>
+                  <span className={`text-xs font-bold text-right ${theme === "dark" ? "text-white" : "text-slate-900"}`}>
                     {currentCountry.languages ? Object.values(currentCountry.languages).join(", ") : "N/A"}
                   </span>
                 </div>
@@ -362,8 +375,12 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
             <div className={`p-5 rounded-2xl border space-y-4 shadow-sm ${
               theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className={`flex items-center justify-between pb-3 border-b flex-wrap gap-2 ${
+                theme === "dark" ? "border-zinc-800" : "border-slate-200"
+              }`}>
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${
+                  theme === "dark" ? "text-slate-400" : "text-slate-600"
+                }`}>
                   Macroeconomic & Geopolitical AI Review
                 </h3>
                 <button
@@ -377,11 +394,15 @@ export const RestCountriesAgent: React.FC<RestCountriesAgentProps> = ({
               </div>
 
               {aiGeopoliticalSummary ? (
-                <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30 space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-emerald-400 flex items-center gap-1.5">
+                <div className={`p-4 rounded-xl border space-y-2 ${
+                  theme === "dark" ? "bg-emerald-950/30 border-emerald-500/30" : "bg-emerald-50 border-emerald-200"
+                }`}>
+                  <h4 className="text-xs font-bold uppercase text-emerald-500 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" /> AI Geopolitical Analysis
                   </h4>
-                  <div className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-line">
+                  <div className={`text-xs leading-relaxed font-sans whitespace-pre-line ${
+                    theme === "dark" ? "text-slate-200" : "text-slate-800"
+                  }`}>
                     {aiGeopoliticalSummary}
                   </div>
                 </div>

@@ -33,6 +33,7 @@ export const MockDataGeneratorAgent: React.FC<MockDataGeneratorAgentProps> = ({
   const [sqlPayload, setSqlPayload] = useState<string>("");
   const [tsInterface, setTsInterface] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedType, setCopiedType] = useState<string>("");
 
   React.useEffect(() => {
@@ -41,28 +42,29 @@ export const MockDataGeneratorAgent: React.FC<MockDataGeneratorAgentProps> = ({
 
   const handleFetchRandomUsers = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     if (onAddLog) onAddLog("agent", `Generating ${dataCount} realistic user personas & API schemas from RandomUser API...`);
 
     try {
-      const res = await fetch(`https://randomuser.me/api/?results=${dataCount}`);
       let results: any[] = [];
-      if (res.ok) {
-        const data = await res.json();
+      const backendRes = await fetch(`/api/random-users?results=${dataCount}`);
+      if (backendRes.ok) {
+        const data = await backendRes.json();
         results = data.results || [];
+      } else {
+        const directRes = await fetch(`https://randomuser.me/api/?results=${dataCount}`);
+        if (directRes.ok) {
+          const data = await directRes.json();
+          results = data.results || [];
+        }
       }
-      
+
       if (!results.length) {
-        // High quality fallback user mock dataset
-        results = [
-          { name: { first: "Sarah", last: "Connor" }, email: "sarah.connor@example.com", login: { uuid: "u-101", username: "sarahc" }, location: { country: "United States", city: "Los Angeles" }, picture: { medium: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150" } },
-          { name: { first: "David", last: "Kim" }, email: "david.kim@example.com", login: { uuid: "u-102", username: "dkim" }, location: { country: "Canada", city: "Vancouver" }, picture: { medium: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150" } },
-          { name: { first: "Elena", last: "Rostova" }, email: "elena.r@example.com", login: { uuid: "u-103", username: "elenar" }, location: { country: "Germany", city: "Berlin" }, picture: { medium: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150" } }
-        ];
+        throw new Error("RandomUser service returned no profiles. Please retry.");
       }
-      
+
       setGeneratedUsers(results);
 
-      // Map into clean developer object
       const cleanUsers = results.map((u: any, index: number) => ({
         id: index + 1,
         uuid: u.login.uuid,
@@ -77,18 +79,19 @@ export const MockDataGeneratorAgent: React.FC<MockDataGeneratorAgentProps> = ({
 
       setJsonPayload(JSON.stringify(cleanUsers, null, 2));
 
-      // Generate SQL Inserts
       const sql = `INSERT INTO users (id, uuid, full_name, email, role, country)\nVALUES\n` +
-        cleanUsers.map((u: any) => `  ('${u.id}', '${u.uuid}', '${u.name.replace("'", "''")}', '${u.email}', '${u.role}', '${u.country}')`).join(",\n") + ";";
+        cleanUsers.map((u: any) => `  ('${u.id}', '${u.uuid}', '${u.name.replace(/'/g, "''")}', '${u.email}', '${u.role}', '${u.country.replace(/'/g, "''")}')`).join(",\n") + ";";
       setSqlPayload(sql);
 
-      // Generate TypeScript Interface
       const ts = `export interface UserProfile {\n  id: number;\n  uuid: string;\n  name: string;\n  email: string;\n  username: string;\n  role: 'Developer' | 'Product Manager' | 'Designer';\n  country: string;\n  city: string;\n  avatar: string;\n}`;
       setTsInterface(ts);
 
       if (onAddLog) onAddLog("success", `Generated ${results.length} developer test profiles & SQL/TS payloads!`);
-    } catch (e) {
-      if (onAddLog) onAddLog("error", "Failed to fetch random users.");
+    } catch (e: any) {
+      const msg = e?.message || "Failed to fetch live random users.";
+      setErrorMsg(msg);
+      setGeneratedUsers([]);
+      if (onAddLog) onAddLog("error", msg);
     } finally {
       setIsLoading(false);
     }
@@ -100,37 +103,41 @@ export const MockDataGeneratorAgent: React.FC<MockDataGeneratorAgentProps> = ({
     setTimeout(() => setCopiedType(""), 2000);
   };
 
+  const isDark = theme === "dark";
+
   return (
     <div className={`w-full min-h-full flex flex-col p-4 md:p-6 transition-colors duration-200 ${
-      theme === "dark" ? "bg-zinc-950 text-white" : "bg-slate-50 text-slate-900"
+      isDark ? "bg-zinc-950 text-white" : "bg-slate-50 text-slate-900"
     }`}>
       {/* Banner Header */}
       <div className={`p-5 rounded-2xl border mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm ${
-        theme === "dark" ? "bg-gradient-to-r from-zinc-900 via-rose-950/40 to-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+        isDark ? "bg-gradient-to-r from-zinc-900 via-rose-950/40 to-zinc-900 border-zinc-800" : "bg-white border-slate-200"
       }`}>
         <div className="flex items-center gap-3.5">
-          <div className="p-3 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md">
+          <div className="p-3 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md shrink-0">
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">Mock API Data & User Persona Generator Agent</h1>
-              <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl font-bold tracking-tight">Seed Payload & User Persona Generator</h1>
+              <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
+                isDark ? "bg-rose-500/15 text-rose-400 border-rose-500/30" : "bg-rose-50 text-rose-700 border-rose-200"
+              }`}>
                 Live RandomUser REST API
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Generate realistic user profiles, JSON API mocks, SQL database seeds, & TypeScript types instantly!
+            <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+              Generate realistic user profiles, JSON payloads, SQL database seeds, & TypeScript types instantly!
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <select
             value={dataCount}
             onChange={(e) => setDataCount(Number(e.target.value))}
             className={`px-3 py-2 rounded-2xl text-xs font-bold border outline-none ${
-              theme === "dark" ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-200"
+              isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
             }`}
           >
             <option value={3}>3 Users</option>
@@ -149,25 +156,39 @@ export const MockDataGeneratorAgent: React.FC<MockDataGeneratorAgentProps> = ({
         </div>
       </div>
 
-      {generatedUsers.length > 0 && (
+      {errorMsg ? (
+        <div className={`max-w-xl mx-auto w-full p-6 rounded-2xl border text-center space-y-3 ${
+          isDark ? "bg-zinc-900 border-zinc-800 text-rose-300" : "bg-white border-rose-200 text-rose-700"
+        }`}>
+          <p className="text-xs font-semibold">{errorMsg}</p>
+          <button
+            onClick={handleFetchRandomUsers}
+            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+          >
+            Retry RandomUser Fetch
+          </button>
+        </div>
+      ) : generatedUsers.length > 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* User Cards (5 cols) */}
           <div className="lg:col-span-5 flex flex-col gap-3">
             <div className={`p-4 rounded-2xl border space-y-3 ${
-              theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+              isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <h3 className={`text-xs font-bold uppercase tracking-wider ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                 Generated Personas ({generatedUsers.length})
               </h3>
 
               <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
                 {generatedUsers.map((u, i) => (
-                  <div key={i} className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center gap-3">
-                    <img src={u.picture.medium} alt="Avatar" className="w-10 h-10 rounded-full border border-zinc-700" />
-                    <div>
-                      <h4 className="text-xs font-bold text-white">{u.name.first} {u.name.last}</h4>
-                      <p className="text-[11px] text-slate-400 font-mono">{u.email}</p>
-                      <span className="text-[10px] text-rose-400 font-semibold">{u.location.city}, {u.location.country}</span>
+                  <div key={i} className={`p-3 rounded-xl border flex items-center gap-3 ${
+                    isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+                  }`}>
+                    <img src={u.picture.medium} alt={`${u.name.first} ${u.name.last}`} className={`w-10 h-10 rounded-full border shrink-0 ${isDark ? "border-zinc-700" : "border-slate-300"}`} />
+                    <div className="min-w-0">
+                      <h4 className={`text-xs font-bold truncate ${isDark ? "text-white" : "text-slate-900"}`}>{u.name.first} {u.name.last}</h4>
+                      <p className={`text-[11px] font-mono truncate ${isDark ? "text-slate-400" : "text-slate-600"}`}>{u.email}</p>
+                      <span className="text-[10px] text-rose-500 font-semibold">{u.location.city}, {u.location.country}</span>
                     </div>
                   </div>
                 ))}
@@ -178,23 +199,27 @@ export const MockDataGeneratorAgent: React.FC<MockDataGeneratorAgentProps> = ({
           {/* JSON / SQL / TS Code Exports (7 cols) */}
           <div className="lg:col-span-7 flex flex-col gap-4">
             <div className={`p-5 rounded-2xl border space-y-4 shadow-sm ${
-              theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+              isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
               {/* JSON Payload Export */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase flex items-center gap-1.5">
-                    <Code2 className="w-3.5 h-3.5 text-rose-400" /> JSON Mock Payload
+                  <h4 className={`text-xs font-bold uppercase flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                    <Code2 className="w-3.5 h-3.5 text-rose-500" /> JSON Payload
                   </h4>
                   <button
                     onClick={() => handleCopy(jsonPayload, "json")}
-                    className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-slate-300 flex items-center gap-1 cursor-pointer"
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer border ${
+                      isDark ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-slate-300" : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700"
+                    }`}
                   >
-                    {copiedType === "json" ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copiedType === "json" ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                     {copiedType === "json" ? "Copied" : "Copy JSON"}
                   </button>
                 </div>
-                <pre className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-40">
+                <pre className={`p-3 rounded-xl border text-[11px] font-mono overflow-x-auto max-h-40 ${
+                  isDark ? "bg-zinc-950 border-zinc-800 text-emerald-400" : "bg-slate-900 border-slate-800 text-emerald-300"
+                }`}>
                   {jsonPayload}
                 </pre>
               </div>
@@ -202,25 +227,53 @@ export const MockDataGeneratorAgent: React.FC<MockDataGeneratorAgentProps> = ({
               {/* SQL Payload Export */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase flex items-center gap-1.5">
-                    <Database className="w-3.5 h-3.5 text-rose-400" /> SQL Seed Statement
+                  <h4 className={`text-xs font-bold uppercase flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                    <Database className="w-3.5 h-3.5 text-rose-500" /> SQL Seed Statement
                   </h4>
                   <button
                     onClick={() => handleCopy(sqlPayload, "sql")}
-                    className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-slate-300 flex items-center gap-1 cursor-pointer"
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer border ${
+                      isDark ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-slate-300" : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700"
+                    }`}
                   >
-                    {copiedType === "sql" ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copiedType === "sql" ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                     {copiedType === "sql" ? "Copied" : "Copy SQL"}
                   </button>
                 </div>
-                <pre className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] font-mono text-sky-400 overflow-x-auto max-h-32">
+                <pre className={`p-3 rounded-xl border text-[11px] font-mono overflow-x-auto max-h-32 ${
+                  isDark ? "bg-zinc-950 border-zinc-800 text-sky-400" : "bg-slate-900 border-slate-800 text-sky-300"
+                }`}>
                   {sqlPayload}
                 </pre>
               </div>
+
+              {tsInterface && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className={`text-xs font-bold uppercase flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                      <FileCode className="w-3.5 h-3.5 text-rose-500" /> TypeScript Interface
+                    </h4>
+                    <button
+                      onClick={() => handleCopy(tsInterface, "ts")}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer border ${
+                        isDark ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-slate-300" : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700"
+                      }`}
+                    >
+                      {copiedType === "ts" ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                      {copiedType === "ts" ? "Copied" : "Copy TS"}
+                    </button>
+                  </div>
+                  <pre className={`p-3 rounded-xl border text-[11px] font-mono overflow-x-auto max-h-32 ${
+                    isDark ? "bg-zinc-950 border-zinc-800 text-violet-300" : "bg-slate-900 border-slate-800 text-violet-300"
+                  }`}>
+                    {tsInterface}
+                  </pre>
+                </div>
+              )}
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

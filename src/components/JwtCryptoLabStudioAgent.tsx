@@ -470,19 +470,21 @@ export function generateSecureToken(byteLength: number = 32): string {
       )}
 
       {/* Header Bar */}
-      <div className={`px-5 py-3 border-b flex flex-wrap items-center justify-between gap-4 ${theme === "dark" ? "bg-slate-900/90 border-slate-800" : "bg-white border-slate-200"}`}>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/20 text-white">
+      <div className={`px-3 sm:px-5 py-3 border-b flex flex-wrap items-center justify-between gap-3 sm:gap-4 ${theme === "dark" ? "bg-slate-900/90 border-slate-800" : "bg-white border-slate-200"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/20 text-white shrink-0">
             <Shield className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold tracking-tight">JWT & Cryptographic Security Laboratory</h1>
-              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight">JWT & Cryptographic Security Laboratory</h1>
+              <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${
+                theme === "dark" ? "bg-purple-500/20 text-purple-300 border-purple-500/30" : "bg-purple-100 text-purple-800 border-purple-300"
+              }`}>
                 WebCrypto Suite
               </span>
             </div>
-            <p className="text-xs text-slate-400 hidden sm:block">
+            <p className={`text-xs hidden sm:block ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
               Interactive JSON Web Token debugger, SHA/HMAC hash calculator, 256-bit AES-GCM cipher & token generator
             </p>
           </div>
@@ -517,68 +519,72 @@ export function generateSecureToken(byteLength: number = 32): string {
       </div>
 
       {/* Sub-header Navigation Bar */}
-      <div className={`px-5 py-2 border-b flex items-center justify-between gap-4 text-xs ${theme === "dark" ? "bg-slate-900/50 border-slate-800" : "bg-slate-100/70 border-slate-200"}`}>
-        <div className="flex items-center gap-1">
+      <div className={`px-3 sm:px-5 py-2 border-b flex items-center justify-between gap-3 text-xs ${theme === "dark" ? "bg-slate-900/50 border-slate-800" : "bg-slate-100/70 border-slate-200"}`}>
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
           <button
             onClick={() => setActiveTab("jwt")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === "jwt"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Key className="w-3.5 h-3.5 text-pink-400" />
+            <Key className="w-3.5 h-3.5 text-pink-500" />
             <span>JWT Debugger & Signer</span>
           </button>
           <button
             onClick={() => setActiveTab("hash")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === "hash"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Hash className="w-3.5 h-3.5 text-cyan-400" />
+            <Hash className="w-3.5 h-3.5 text-cyan-500" />
             <span>SHA & HMAC Hashes</span>
           </button>
           <button
             onClick={() => setActiveTab("aes")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === "aes"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Lock className="w-3.5 h-3.5 text-emerald-400" />
+            <Lock className="w-3.5 h-3.5 text-emerald-500" />
             <span>AES-GCM 256-bit Cipher</span>
           </button>
           <button
             onClick={() => setActiveTab("tokens")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === "tokens"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Zap className="w-3.5 h-3.5 text-amber-400" />
+            <Zap className="w-3.5 h-3.5 text-amber-500" />
             <span>UUID & Token Generator</span>
           </button>
           <button
             onClick={() => setActiveTab("code")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeTab === "code"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Code className="w-3.5 h-3.5 text-purple-400" />
+            <Code className="w-3.5 h-3.5 text-purple-500" />
             <span>TypeScript Utils</span>
           </button>
         </div>
 
         {activeTab === "jwt" && (
-          <div className="hidden sm:flex items-center gap-2 text-xs">
-            <span className={`px-2 py-0.5 rounded font-semibold ${expiryAnalysis.active ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"}`}>
+          <div className="hidden sm:flex items-center gap-2 text-xs shrink-0">
+            <span className={`px-2 py-0.5 rounded font-semibold ${
+              expiryAnalysis.active
+                ? theme === "dark" ? "bg-emerald-500/20 text-emerald-400" : "bg-emerald-100 text-emerald-800"
+                : theme === "dark" ? "bg-rose-500/20 text-rose-400" : "bg-rose-100 text-rose-800"
+            }`}>
               {expiryAnalysis.text}
             </span>
           </div>
@@ -589,11 +595,11 @@ export function generateSecureToken(byteLength: number = 32): string {
       <div className="flex-1 flex overflow-hidden">
         {/* VIEW 1: JWT DEBUGGER & SIGNER */}
         {activeTab === "jwt" && (
-          <div className="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+          <div className="flex-1 flex flex-col md:flex-row h-full overflow-y-auto md:overflow-hidden">
             {/* Left: Encoded Token Input */}
-            <div className={`w-full md:w-1/2 flex flex-col border-r h-full p-4 space-y-4 overflow-y-auto ${theme === "dark" ? "border-slate-800" : "border-slate-200"}`}>
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <div className={`w-full md:w-1/2 flex flex-col border-b md:border-b-0 md:border-r md:h-full p-3 sm:p-4 space-y-4 md:overflow-y-auto shrink-0 ${theme === "dark" ? "border-slate-800" : "border-slate-200"}`}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
                   Encoded JWT Token
                 </h3>
                 <span className="text-[11px] text-slate-500 font-mono">Header.Payload.Signature</span>
@@ -651,17 +657,21 @@ export function generateSecureToken(byteLength: number = 32): string {
 
               {/* Signature Verification Box */}
               <div className={`p-4 rounded-xl border space-y-2 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-purple-400" />
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className={`text-xs font-semibold flex items-center gap-1.5 ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>
+                    <Shield className="w-3.5 h-3.5 text-purple-500" />
                     HMAC-SHA256 Secret Verification
                   </span>
                   {isSignatureValid ? (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 ${
+                      theme === "dark" ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                    }`}>
                       <Check className="w-3 h-3" /> Signature Verified
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 ${
+                      theme === "dark" ? "bg-rose-500/20 text-rose-400 border-rose-500/30" : "bg-rose-100 text-rose-800 border-rose-300"
+                    }`}>
                       <AlertTriangle className="w-3 h-3" /> Invalid Signature
                     </span>
                   )}
@@ -680,7 +690,7 @@ export function generateSecureToken(byteLength: number = 32): string {
             </div>
 
             {/* Right: Decoded Header & Payload */}
-            <div className="w-full md:w-1/2 flex flex-col h-full p-4 space-y-4 overflow-y-auto">
+            <div className="w-full md:w-1/2 flex flex-col md:h-full p-3 sm:p-4 space-y-4 md:overflow-y-auto">
               {/* Header Box */}
               <div className={`p-3.5 rounded-xl border space-y-2 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
                 <div className="flex items-center justify-between">
@@ -722,15 +732,15 @@ export function generateSecureToken(byteLength: number = 32): string {
 
         {/* VIEW 2: HASH & HMAC SUITE */}
         {activeTab === "hash" && (
-          <div className="flex-1 flex flex-col h-full overflow-y-auto p-5 space-y-5">
+          <div className="flex-1 flex flex-col h-full overflow-y-auto p-3 sm:p-5 space-y-5">
             <div>
               <h2 className="text-sm font-bold">WebCrypto Hash & HMAC Calculator</h2>
-              <p className="text-xs text-slate-400">Hardware-accelerated cryptographic digests calculated in real time</p>
+              <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Hardware-accelerated cryptographic digests calculated in real time</p>
             </div>
 
             {/* Input String */}
             <div className={`p-4 rounded-xl border space-y-2 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Input Data String</label>
+              <label className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Input Data String</label>
               <textarea
                 value={hashInput}
                 onChange={e => setHashInput(e.target.value)}
@@ -746,12 +756,15 @@ export function generateSecureToken(byteLength: number = 32): string {
               {/* SHA-256 */}
               <div className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
                 <div className="min-w-0 flex-1">
-                  <span className="text-[11px] font-bold text-cyan-400 block mb-0.5">SHA-256 (256 bits)</span>
-                  <div className="font-mono text-xs text-slate-300 break-all select-all">{sha256Hash}</div>
+                  <span className={`text-[11px] font-bold block mb-0.5 ${theme === "dark" ? "text-cyan-400" : "text-cyan-700"}`}>SHA-256 (256 bits)</span>
+                  <div className={`font-mono text-xs break-all select-all ${theme === "dark" ? "text-slate-300" : "text-slate-800"}`}>{sha256Hash}</div>
                 </div>
                 <button
                   onClick={() => handleCopy(sha256Hash, "SHA-256 Hash")}
-                  className="px-2.5 py-1 text-xs rounded border border-slate-700 hover:bg-slate-800 text-slate-300"
+                  aria-label="Copy SHA-256 Hash"
+                  className={`px-2.5 py-1 text-xs rounded border shrink-0 cursor-pointer ${
+                    theme === "dark" ? "border-slate-700 hover:bg-slate-800 text-slate-300" : "border-slate-300 hover:bg-slate-100 text-slate-700"
+                  }`}
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -759,10 +772,10 @@ export function generateSecureToken(byteLength: number = 32): string {
 
               {/* HMAC-SHA256 */}
               <div className={`p-3.5 rounded-xl border space-y-2 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-amber-400">HMAC-SHA256 (Keyed Hash)</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className={`text-[11px] font-bold ${theme === "dark" ? "text-amber-400" : "text-amber-700"}`}>HMAC-SHA256 (Keyed Hash)</span>
                   <div className="flex items-center gap-1.5 text-xs">
-                    <span className="text-slate-400 text-[11px]">HMAC Key:</span>
+                    <span className={`text-[11px] ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>HMAC Key:</span>
                     <input
                       type="text"
                       value={hmacKey}
@@ -774,10 +787,13 @@ export function generateSecureToken(byteLength: number = 32): string {
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <div className="font-mono text-xs text-slate-300 break-all select-all flex-1">{hmacSha256}</div>
+                  <div className={`font-mono text-xs break-all select-all flex-1 ${theme === "dark" ? "text-slate-300" : "text-slate-800"}`}>{hmacSha256}</div>
                   <button
                     onClick={() => handleCopy(hmacSha256, "HMAC-SHA256 Hash")}
-                    className="px-2.5 py-1 text-xs rounded border border-slate-700 hover:bg-slate-800 text-slate-300"
+                    aria-label="Copy HMAC-SHA256 Hash"
+                    className={`px-2.5 py-1 text-xs rounded border shrink-0 cursor-pointer ${
+                      theme === "dark" ? "border-slate-700 hover:bg-slate-800 text-slate-300" : "border-slate-300 hover:bg-slate-100 text-slate-700"
+                    }`}
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
@@ -787,12 +803,15 @@ export function generateSecureToken(byteLength: number = 32): string {
               {/* SHA-512 */}
               <div className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
                 <div className="min-w-0 flex-1">
-                  <span className="text-[11px] font-bold text-purple-400 block mb-0.5">SHA-512 (512 bits)</span>
-                  <div className="font-mono text-xs text-slate-300 break-all select-all">{sha512Hash}</div>
+                  <span className={`text-[11px] font-bold block mb-0.5 ${theme === "dark" ? "text-purple-400" : "text-purple-700"}`}>SHA-512 (512 bits)</span>
+                  <div className={`font-mono text-xs break-all select-all ${theme === "dark" ? "text-slate-300" : "text-slate-800"}`}>{sha512Hash}</div>
                 </div>
                 <button
                   onClick={() => handleCopy(sha512Hash, "SHA-512 Hash")}
-                  className="px-2.5 py-1 text-xs rounded border border-slate-700 hover:bg-slate-800 text-slate-300"
+                  aria-label="Copy SHA-512 Hash"
+                  className={`px-2.5 py-1 text-xs rounded border shrink-0 cursor-pointer ${
+                    theme === "dark" ? "border-slate-700 hover:bg-slate-800 text-slate-300" : "border-slate-300 hover:bg-slate-100 text-slate-700"
+                  }`}
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -803,18 +822,18 @@ export function generateSecureToken(byteLength: number = 32): string {
 
         {/* VIEW 3: AES-GCM 256-BIT CIPHER */}
         {activeTab === "aes" && (
-          <div className="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+          <div className="flex-1 flex flex-col md:flex-row h-full overflow-y-auto md:overflow-hidden">
             {/* Encryption Side */}
-            <div className={`w-full md:w-1/2 flex flex-col border-r h-full p-4 space-y-4 overflow-y-auto ${theme === "dark" ? "border-slate-800" : "border-slate-200"}`}>
+            <div className={`w-full md:w-1/2 flex flex-col border-b md:border-b-0 md:border-r md:h-full p-3 sm:p-4 space-y-4 md:overflow-y-auto shrink-0 ${theme === "dark" ? "border-slate-800" : "border-slate-200"}`}>
               <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                <Lock className="w-4 h-4 text-emerald-500" />
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>
                   AES-GCM Encryption
                 </h3>
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-slate-400 font-semibold">Plaintext Message</label>
+                <label className={`text-xs font-semibold ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Plaintext Message</label>
                 <textarea
                   value={aesPlaintext}
                   onChange={e => setAesPlaintext(e.target.value)}
@@ -826,7 +845,7 @@ export function generateSecureToken(byteLength: number = 32): string {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-slate-400 font-semibold">Encryption Passphrase</label>
+                <label className={`text-xs font-semibold ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Encryption Passphrase</label>
                 <input
                   type="text"
                   value={aesPassphrase}
@@ -839,7 +858,7 @@ export function generateSecureToken(byteLength: number = 32): string {
 
               <button
                 onClick={handleAesEncrypt}
-                className="w-full py-2 rounded-lg font-semibold text-xs bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 shadow"
+                className="w-full py-2 rounded-lg font-semibold text-xs bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-1.5 shadow cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Encrypt with AES-GCM 256-bit</span>
@@ -847,23 +866,23 @@ export function generateSecureToken(byteLength: number = 32): string {
 
               {aesCiphertext && (
                 <div className={`p-3 rounded-xl border space-y-1.5 ${theme === "dark" ? "bg-slate-900/60 border-slate-800" : "bg-slate-100 border-slate-200"}`}>
-                  <span className="text-[11px] font-bold text-emerald-400 block">Generated Ciphertext (Base64 IV + Tag)</span>
-                  <div className="font-mono text-xs text-slate-300 break-all select-all">{aesCiphertext}</div>
+                  <span className={`text-[11px] font-bold block ${theme === "dark" ? "text-emerald-400" : "text-emerald-700"}`}>Generated Ciphertext (Base64 IV + Tag)</span>
+                  <div className={`font-mono text-xs break-all select-all ${theme === "dark" ? "text-slate-300" : "text-slate-800"}`}>{aesCiphertext}</div>
                 </div>
               )}
             </div>
 
             {/* Decryption Side */}
-            <div className="w-full md:w-1/2 flex flex-col h-full p-4 space-y-4 overflow-y-auto">
+            <div className="w-full md:w-1/2 flex flex-col md:h-full p-3 sm:p-4 space-y-4 md:overflow-y-auto">
               <div className="flex items-center gap-2">
-                <Unlock className="w-4 h-4 text-cyan-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                <Unlock className="w-4 h-4 text-cyan-500" />
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>
                   AES-GCM Decryption
                 </h3>
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-slate-400 font-semibold">Base64 Ciphertext to Decrypt</label>
+                <label className={`text-xs font-semibold ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Base64 Ciphertext to Decrypt</label>
                 <textarea
                   value={aesDecryptInput}
                   onChange={e => setAesDecryptInput(e.target.value)}
@@ -876,22 +895,22 @@ export function generateSecureToken(byteLength: number = 32): string {
 
               <button
                 onClick={handleAesDecrypt}
-                className="w-full py-2 rounded-lg font-semibold text-xs bg-cyan-600 hover:bg-cyan-500 text-white flex items-center justify-center gap-1.5 shadow"
+                className="w-full py-2 rounded-lg font-semibold text-xs bg-cyan-600 hover:bg-cyan-500 text-white flex items-center justify-center gap-1.5 shadow cursor-pointer"
               >
                 <Unlock className="w-3.5 h-3.5" />
                 <span>Decrypt Ciphertext</span>
               </button>
 
               {aesError && (
-                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                <div className={`p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs ${theme === "dark" ? "text-rose-300" : "text-rose-700"}`}>
                   {aesError}
                 </div>
               )}
 
               {aesDecryptResult && (
                 <div className={`p-3 rounded-xl border space-y-1.5 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                  <span className="text-[11px] font-bold text-cyan-400 block">Recovered Plaintext</span>
-                  <div className="font-mono text-xs text-slate-200 break-all select-all font-semibold">
+                  <span className={`text-[11px] font-bold block ${theme === "dark" ? "text-cyan-400" : "text-cyan-700"}`}>Recovered Plaintext</span>
+                  <div className={`font-mono text-xs break-all select-all font-semibold ${theme === "dark" ? "text-slate-200" : "text-slate-900"}`}>
                     {aesDecryptResult}
                   </div>
                 </div>
@@ -902,15 +921,15 @@ export function generateSecureToken(byteLength: number = 32): string {
 
         {/* VIEW 4: TOKENS GENERATOR */}
         {activeTab === "tokens" && (
-          <div className="flex-1 flex flex-col h-full overflow-y-auto p-5 space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="flex-1 flex flex-col h-full overflow-y-auto p-3 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold">Cryptographically Secure Token Generator</h2>
-                <p className="text-xs text-slate-400">Generated using crypto.getRandomValues() with high entropy</p>
+                <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Generated using crypto.getRandomValues() with high entropy</p>
               </div>
               <button
                 onClick={handleGenerateTokens}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-500 text-white flex items-center gap-1.5 shadow"
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-500 text-white flex items-center gap-1.5 shadow cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Generate Fresh Set</span>
@@ -921,14 +940,16 @@ export function generateSecureToken(byteLength: number = 32): string {
               {generatedTokens.map(t => (
                 <div key={t.id} className={`p-4 rounded-xl border flex items-center justify-between gap-4 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs font-bold text-amber-400 block mb-1">{t.type}</span>
-                    <div className="font-mono text-xs text-slate-200 break-all select-all font-semibold">
+                    <span className={`text-xs font-bold block mb-1 ${theme === "dark" ? "text-amber-400" : "text-amber-700"}`}>{t.type}</span>
+                    <div className={`font-mono text-xs break-all select-all font-semibold ${theme === "dark" ? "text-slate-200" : "text-slate-900"}`}>
                       {t.value}
                     </div>
                   </div>
                   <button
                     onClick={() => handleCopy(t.value, t.type)}
-                    className="px-3 py-1.5 text-xs rounded border border-slate-700 hover:bg-slate-800 text-slate-300 flex items-center gap-1"
+                    className={`px-3 py-1.5 text-xs rounded border flex items-center gap-1 shrink-0 cursor-pointer ${
+                      theme === "dark" ? "border-slate-700 hover:bg-slate-800 text-slate-300" : "border-slate-300 hover:bg-slate-100 text-slate-700"
+                    }`}
                   >
                     <Copy className="w-3 h-3" /> Copy
                   </button>
@@ -940,16 +961,16 @@ export function generateSecureToken(byteLength: number = 32): string {
 
         {/* VIEW 5: TYPESCRIPT UTILITIES CODE */}
         {activeTab === "code" && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden p-5">
-            <div className="flex items-center justify-between mb-3">
+          <div className="flex-1 flex flex-col h-full overflow-hidden p-3 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
                 <h2 className="text-sm font-bold">TypeScript Cryptography Utilities (src/utils/cryptoAuth.ts)</h2>
-                <p className="text-xs text-slate-400">Clean, zero-external-dependency security routines using WebCrypto API</p>
+                <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Clean, zero-external-dependency security routines using WebCrypto API</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   onClick={() => handleCopy(generatedCryptoTsCode, "TypeScript Utilities")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${
                     theme === "dark" ? "bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-800"
                   }`}
                 >
@@ -962,7 +983,7 @@ export function generateSecureToken(byteLength: number = 32): string {
                       onSaveFile("src/utils/cryptoAuth.ts", generatedCryptoTsCode);
                       showToast("Saved src/utils/cryptoAuth.ts!");
                     }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 shadow"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 shadow cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>Save src/utils/cryptoAuth.ts</span>

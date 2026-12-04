@@ -312,7 +312,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
           <button
             type="button"
             onClick={() => handleScroll("left")}
-            className={`hidden sm:inline-flex p-1 mr-1 rounded-md border shrink-0 transition-colors cursor-pointer z-10 ${
+            className={`inline-flex p-1 mr-1 rounded-md border shrink-0 transition-colors cursor-pointer z-10 ${
               isDark ? "border-zinc-800 bg-zinc-900/90 text-zinc-400 hover:text-white" : "border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900"
             }`}
             title="Scroll Featured Tabs Left"
@@ -329,7 +329,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
               aria-label="Filter Featured Features"
               value={activeCategoryFilter}
               onChange={(e) => setActiveCategoryFilter(e.target.value as any)}
-              className={`text-[11px] font-semibold px-2 py-1 rounded border focus:outline-none cursor-pointer transition-colors max-w-[125px] sm:max-w-none ${
+              className={`text-[11px] font-semibold px-2 py-1 rounded border focus:outline-none cursor-pointer transition-colors max-w-[115px] sm:max-w-none ${
                 isDark
                   ? "bg-zinc-900 border-zinc-800 text-indigo-300 hover:bg-zinc-800 hover:border-zinc-700"
                   : "bg-slate-100 border-slate-200 text-indigo-700 hover:bg-slate-200"
@@ -347,7 +347,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
           {/* Horizontally Scrollable Featured Tabs Row */}
           <div
             ref={scrollContainerRef}
-            className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 pr-1 scroll-smooth"
+            className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 pr-1 scroll-smooth"
           >
             {displayedBarTabs.map((tab) => {
               const Icon = tab.icon;
@@ -407,7 +407,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
           <button
             type="button"
             onClick={() => handleScroll("right")}
-            className={`hidden sm:inline-flex p-1 ml-1.5 rounded-md border shrink-0 transition-colors cursor-pointer z-10 ${
+            className={`inline-flex p-1 ml-1 rounded-md border shrink-0 transition-colors cursor-pointer z-10 ${
               isDark ? "border-zinc-800 bg-zinc-900/90 text-zinc-400 hover:text-white" : "border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900"
             }`}
             title="Scroll Featured Tabs Right"
@@ -573,7 +573,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                 {MODAL_FILTER_TABS.map((cat) => {
                   const isSelected = modalFilter === cat.id;
                   return (

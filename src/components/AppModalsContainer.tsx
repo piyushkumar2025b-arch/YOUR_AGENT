@@ -198,26 +198,97 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
   setShowGoogleServicesModal,
   handleCreateFile
 }) => {
+  const isDark = theme !== "light";
+
+  React.useEffect(() => {
+    const hasOpenInlineModal =
+      showGoToLineModal ||
+      showLanguagePickerModal ||
+      showVSCodeProModal ||
+      showDocStatsModal ||
+      showEncodingPickerModal ||
+      showDriveModal ||
+      Boolean(deleteConfirmTarget) ||
+      Boolean(renamingPath);
+
+    if (!hasOpenInlineModal) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (renamingPath) {
+        setRenamingPath(null);
+      } else if (deleteConfirmTarget) {
+        setDeleteConfirmTarget(null);
+      } else if (showDriveModal && !isDriveUploading) {
+        setShowDriveModal(false);
+      } else if (showEncodingPickerModal) {
+        setShowEncodingPickerModal(false);
+      } else if (showDocStatsModal) {
+        setShowDocStatsModal(false);
+      } else if (showVSCodeProModal) {
+        setShowVSCodeProModal(false);
+      } else if (showLanguagePickerModal) {
+        setShowLanguagePickerModal(false);
+      } else if (showGoToLineModal) {
+        setShowGoToLineModal(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    showGoToLineModal,
+    showLanguagePickerModal,
+    showVSCodeProModal,
+    showDocStatsModal,
+    showEncodingPickerModal,
+    showDriveModal,
+    isDriveUploading,
+    deleteConfirmTarget,
+    renamingPath,
+    setRenamingPath,
+    setDeleteConfirmTarget,
+    setShowDriveModal,
+    setShowEncodingPickerModal,
+    setShowDocStatsModal,
+    setShowVSCodeProModal,
+    setShowLanguagePickerModal,
+    setShowGoToLineModal
+  ]);
+
   return (
     <>
       {/* GO TO LINE MODAL */}
       <AnimatePresence>
         {showGoToLineModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Go to Line"
+            onClick={() => setShowGoToLineModal(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]"
+          >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+              className={`border rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 space-y-4 ${
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-sky-400" />
+                  <Sparkles className="w-4 h-4 text-sky-500" />
                   Go to Line / Position
                 </h3>
                 <button
+                  type="button"
+                  aria-label="Close Go to Line dialog"
                   onClick={() => setShowGoToLineModal(false)}
-                  className="text-zinc-400 hover:text-white text-xs font-bold cursor-pointer"
+                  className={`text-xs font-bold cursor-pointer p-1 rounded-lg ${
+                    isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
                 >
                   ✕
                 </button>
@@ -235,7 +306,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                 className="space-y-3"
               >
                 <div>
-                  <label className="text-xs text-zinc-400 block mb-1">
+                  <label className={`text-xs block mb-1 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     Enter line number (1 - {activeFile ? (activeFile.content || "").split("\n").length : 1}):
                   </label>
                   <input
@@ -246,7 +317,9 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                     onChange={(e) => setGotoLineInput(e.target.value)}
                     autoFocus
                     placeholder="e.g. 42"
-                    className="w-full p-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-white text-sm outline-none focus:border-sky-500 font-mono"
+                    className={`w-full p-2.5 rounded-xl border text-sm outline-none focus:border-sky-500 font-mono ${
+                      isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                    }`}
                   />
                 </div>
 
@@ -257,7 +330,9 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                       jumpToLine(1);
                       setShowGoToLineModal(false);
                     }}
-                    className="flex-1 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold text-zinc-300 cursor-pointer"
+                    className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      isDark ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                    }`}
                   >
                     Top (Ln 1)
                   </button>
@@ -268,7 +343,9 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                       jumpToLine(Math.ceil(total / 2));
                       setShowGoToLineModal(false);
                     }}
-                    className="flex-1 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold text-zinc-300 cursor-pointer"
+                    className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      isDark ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                    }`}
                   >
                     Middle
                   </button>
@@ -279,7 +356,9 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                       jumpToLine(total);
                       setShowGoToLineModal(false);
                     }}
-                    className="flex-1 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold text-zinc-300 cursor-pointer"
+                    className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                      isDark ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                    }`}
                   >
                     End
                   </button>
@@ -300,60 +379,79 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
       {/* LANGUAGE PICKER MODAL */}
       <AnimatePresence>
         {showLanguagePickerModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Select Language Mode"
+            onClick={() => setShowLanguagePickerModal(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]"
+          >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4 max-h-[85vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+              className={`border rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4 max-h-[85vh] flex flex-col ${
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Code2 className="w-4 h-4 text-sky-400" />
+                  <Code2 className="w-4 h-4 text-sky-500" />
                   Select Language Mode
                 </h3>
                 <button
+                  type="button"
+                  aria-label="Close Language Picker"
                   onClick={() => setShowLanguagePickerModal(false)}
-                  className="text-zinc-400 hover:text-white text-xs font-bold cursor-pointer"
+                  className={`text-xs font-bold cursor-pointer p-1 rounded-lg ${
+                    isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
                 >
                   ✕
                 </button>
               </div>
 
-              <p className="text-xs text-zinc-400">
-                Choose syntax highlighting and code formatting rules for <span className="font-mono text-sky-300">{selectedFilePath}</span>:
+              <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+                Choose syntax highlighting and code formatting rules for{" "}
+                <span className={`font-mono font-semibold ${isDark ? "text-sky-300" : "text-sky-700"}`}>{selectedFilePath}</span>:
               </p>
 
               <div className="grid grid-cols-2 gap-2 overflow-y-auto p-1 max-h-72">
                 {[
-                  { name: "TypeScript", mode: "typescript", color: "text-blue-400" },
-                  { name: "JavaScript", mode: "javascript", color: "text-amber-400" },
-                  { name: "Python", mode: "python", color: "text-emerald-400" },
-                  { name: "Java", mode: "java", color: "text-orange-400" },
-                  { name: "HTML5", mode: "html", color: "text-rose-400" },
-                  { name: "CSS3", mode: "css", color: "text-cyan-400" },
-                  { name: "JSON", mode: "json", color: "text-purple-400" },
-                  { name: "Markdown", mode: "markdown", color: "text-indigo-400" },
-                  { name: "C++", mode: "cpp", color: "text-teal-400" },
-                  { name: "PHP", mode: "php", color: "text-indigo-300" },
-                  { name: "Go", mode: "go", color: "text-sky-300" },
-                  { name: "Rust", mode: "rust", color: "text-orange-300" },
-                  { name: "SQL", mode: "sql", color: "text-amber-300" },
-                  { name: "Shell Script", mode: "shell", color: "text-emerald-300" },
-                  { name: "XML", mode: "xml", color: "text-rose-300" },
-                  { name: "Plain Text", mode: "text", color: "text-slate-300" }
+                  { name: "TypeScript", mode: "typescript", color: isDark ? "text-blue-400" : "text-blue-600" },
+                  { name: "JavaScript", mode: "javascript", color: isDark ? "text-amber-400" : "text-amber-600" },
+                  { name: "Python", mode: "python", color: isDark ? "text-emerald-400" : "text-emerald-600" },
+                  { name: "Java", mode: "java", color: isDark ? "text-orange-400" : "text-orange-600" },
+                  { name: "HTML5", mode: "html", color: isDark ? "text-rose-400" : "text-rose-600" },
+                  { name: "CSS3", mode: "css", color: isDark ? "text-cyan-400" : "text-cyan-600" },
+                  { name: "JSON", mode: "json", color: isDark ? "text-purple-400" : "text-purple-600" },
+                  { name: "Markdown", mode: "markdown", color: isDark ? "text-indigo-400" : "text-indigo-600" },
+                  { name: "C++", mode: "cpp", color: isDark ? "text-teal-400" : "text-teal-600" },
+                  { name: "PHP", mode: "php", color: isDark ? "text-indigo-300" : "text-indigo-600" },
+                  { name: "Go", mode: "go", color: isDark ? "text-sky-300" : "text-sky-600" },
+                  { name: "Rust", mode: "rust", color: isDark ? "text-orange-300" : "text-orange-600" },
+                  { name: "SQL", mode: "sql", color: isDark ? "text-amber-300" : "text-amber-600" },
+                  { name: "Shell Script", mode: "shell", color: isDark ? "text-emerald-300" : "text-emerald-600" },
+                  { name: "XML", mode: "xml", color: isDark ? "text-rose-300" : "text-rose-600" },
+                  { name: "Plain Text", mode: "text", color: isDark ? "text-slate-300" : "text-slate-700" }
                 ].map((item) => (
                   <button
                     key={item.mode}
+                    type="button"
                     onClick={() => handleChangeFileLanguage(item.mode)}
                     className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-between cursor-pointer transition-all ${
                       activeFile?.language === item.mode
-                        ? "bg-sky-600/20 border-sky-500 text-white"
-                        : "bg-zinc-950 border-zinc-800 text-zinc-300 hover:bg-zinc-800 hover:border-zinc-700"
+                        ? isDark
+                          ? "bg-sky-600/20 border-sky-500 text-white"
+                          : "bg-sky-50 border-sky-500 text-sky-900"
+                        : isDark
+                          ? "bg-zinc-950 border-zinc-800 text-zinc-300 hover:bg-zinc-800 hover:border-zinc-700"
+                          : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300"
                     }`}
                   >
                     <span className={item.color}>{item.name}</span>
-                    <span className="text-[10px] font-mono text-zinc-500 uppercase">{item.mode}</span>
+                    <span className={`text-[10px] font-mono uppercase ${isDark ? "text-zinc-500" : "text-slate-500"}`}>{item.mode}</span>
                   </button>
                 ))}
               </div>
@@ -365,49 +463,66 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
       {/* VS CODE PRO DIAGNOSTICS MODAL */}
       <AnimatePresence>
         {showVSCodeProModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="VS Code Pro Workspace Diagnostics"
+            onClick={() => setShowVSCodeProModal(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]"
+          >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+              className={`border rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4 ${
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
                   <h3 className="text-sm font-bold">VS Code Pro Workspace Diagnostics</h3>
                 </div>
                 <button
+                  type="button"
+                  aria-label="Close Workspace Diagnostics"
                   onClick={() => setShowVSCodeProModal(false)}
-                  className="text-zinc-400 hover:text-white text-xs font-bold cursor-pointer"
+                  className={`text-xs font-bold cursor-pointer p-1 rounded-lg ${
+                    isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
                 >
                   ✕
                 </button>
               </div>
 
               <div className="space-y-3 text-xs">
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
-                  <div className="flex justify-between text-zinc-400">
+                <div className={`p-3 rounded-xl border space-y-2 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
+                  <div className={`flex justify-between ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     <span>Environment:</span>
-                    <span className="text-emerald-400 font-mono font-bold">Cloud Run Container</span>
+                    <span className="text-emerald-500 font-mono font-bold">Cloud Run Container</span>
                   </div>
-                  <div className="flex justify-between text-zinc-400">
+                  <div className={`flex justify-between ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     <span>Language Server:</span>
-                    <span className="text-sky-400 font-mono font-bold">Active (TypeScript 5.x)</span>
+                    <span className="text-sky-500 font-mono font-bold">Active (TypeScript 5.x)</span>
                   </div>
-                  <div className="flex justify-between text-zinc-400">
+                  <div className={`flex justify-between ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     <span>Active File:</span>
-                    <span className="text-amber-300 font-mono truncate max-w-[200px]">{selectedFilePath}</span>
+                    <span className={`font-mono truncate max-w-[200px] ${isDark ? "text-amber-300" : "text-amber-700"}`}>{selectedFilePath}</span>
                   </div>
-                  <div className="flex justify-between text-zinc-400">
+                  <div className={`flex justify-between ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     <span>Total Project Files:</span>
-                    <span className="text-indigo-400 font-mono font-bold">{files.length}</span>
+                    <span className="text-indigo-500 font-mono font-bold">{files.length}</span>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-indigo-950/30 border border-indigo-500/30 space-y-1.5">
-                  <h4 className="font-bold text-indigo-300 text-[11px] uppercase tracking-wider">Loaded Extensions & Engines</h4>
-                  <ul className="text-[11px] text-zinc-300 space-y-1 list-disc list-inside">
+                <div className={`p-3 rounded-xl border space-y-1.5 ${
+                  isDark ? "bg-indigo-950/30 border-indigo-500/30" : "bg-indigo-50 border-indigo-200"
+                }`}>
+                  <h4 className={`font-bold text-[11px] uppercase tracking-wider ${isDark ? "text-indigo-300" : "text-indigo-700"}`}>
+                    Loaded Extensions & Engines
+                  </h4>
+                  <ul className={`text-[11px] space-y-1 list-disc list-inside ${isDark ? "text-zinc-300" : "text-slate-700"}`}>
                     <li>VS Code Dark+ Syntax Highlighter & Bracket Colorizer</li>
                     <li>Prettier-compatible Document Formatter Engine</li>
                     <li>Google GenAI Multi-Agent Copilot</li>
@@ -417,6 +532,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
                 <div className="flex gap-2 pt-1">
                   <button
+                    type="button"
                     onClick={() => {
                       handleFormatCode();
                       setShowVSCodeProModal(false);
@@ -426,8 +542,11 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                     Format Code
                   </button>
                   <button
+                    type="button"
                     onClick={() => setShowVSCodeProModal(false)}
-                    className="flex-1 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer transition-all text-center"
+                    className={`flex-1 py-2 rounded-xl font-bold cursor-pointer transition-all text-center ${
+                      isDark ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                    }`}
                   >
                     Close Diagnostics
                   </button>
@@ -441,21 +560,34 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
       {/* DOCUMENT STATISTICS MODAL */}
       <AnimatePresence>
         {showDocStatsModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Document Analytics and Statistics"
+            onClick={() => setShowDocStatsModal(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]"
+          >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+              className={`border rounded-2xl shadow-2xl p-6 max-w-md w-full mx-4 space-y-4 ${
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-emerald-400" />
+                  <FileText className="w-4 h-4 text-emerald-500" />
                   Document Analytics & Statistics
                 </h3>
                 <button
+                  type="button"
+                  aria-label="Close Document Statistics"
                   onClick={() => setShowDocStatsModal(false)}
-                  className="text-zinc-400 hover:text-white text-xs font-bold cursor-pointer"
+                  className={`text-xs font-bold cursor-pointer p-1 rounded-lg ${
+                    isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
                 >
                   ✕
                 </button>
@@ -471,47 +603,52 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
                 return (
                   <div className="space-y-3 text-xs">
-                    <p className="text-zinc-400">
-                      File: <span className="font-mono text-sky-300 font-bold">{selectedFilePath}</span>
+                    <p className={isDark ? "text-zinc-400" : "text-slate-600"}>
+                      File: <span className={`font-mono font-bold ${isDark ? "text-sky-300" : "text-sky-700"}`}>{selectedFilePath}</span>
                     </p>
 
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-0.5">
-                        <span className="text-[10px] text-zinc-500 uppercase font-bold">Total Lines</span>
-                        <p className="text-lg font-mono font-bold text-sky-400">{lines.length}</p>
+                      <div className={`p-3 rounded-xl border space-y-0.5 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
+                        <span className={`text-[10px] uppercase font-bold ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Total Lines</span>
+                        <p className="text-lg font-mono font-bold text-sky-500">{lines.length}</p>
                       </div>
-                      <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-0.5">
-                        <span className="text-[10px] text-zinc-500 uppercase font-bold">Word Count</span>
-                        <p className="text-lg font-mono font-bold text-emerald-400">{words}</p>
+                      <div className={`p-3 rounded-xl border space-y-0.5 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
+                        <span className={`text-[10px] uppercase font-bold ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Word Count</span>
+                        <p className="text-lg font-mono font-bold text-emerald-500">{words}</p>
                       </div>
-                      <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-0.5">
-                        <span className="text-[10px] text-zinc-500 uppercase font-bold">Characters</span>
-                        <p className="text-lg font-mono font-bold text-purple-400">{chars}</p>
+                      <div className={`p-3 rounded-xl border space-y-0.5 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
+                        <span className={`text-[10px] uppercase font-bold ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Characters</span>
+                        <p className="text-lg font-mono font-bold text-purple-500">{chars}</p>
                       </div>
-                      <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-0.5">
-                        <span className="text-[10px] text-zinc-500 uppercase font-bold">Chars (no spaces)</span>
-                        <p className="text-lg font-mono font-bold text-amber-400">{charsNoSpaces}</p>
+                      <div className={`p-3 rounded-xl border space-y-0.5 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
+                        <span className={`text-[10px] uppercase font-bold ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Chars (no spaces)</span>
+                        <p className="text-lg font-mono font-bold text-amber-500">{charsNoSpaces}</p>
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1 text-zinc-300 font-mono text-[11px]">
+                    <div className={`p-3 rounded-xl border space-y-1 font-mono text-[11px] ${
+                      isDark ? "bg-zinc-950 border-zinc-800 text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700"
+                    }`}>
                       <div className="flex justify-between">
                         <span>File Size:</span>
-                        <span className="text-white font-bold">{bytes} bytes</span>
+                        <span className={`font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{bytes} bytes</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Encoding:</span>
-                        <span className="text-white font-bold">{fileEncoding}</span>
+                        <span className={`font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{fileEncoding}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Indentation:</span>
-                        <span className="text-white font-bold">{indentType} ({indentSize})</span>
+                        <span className={`font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{indentType} ({indentSize})</span>
                       </div>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => setShowDocStatsModal(false)}
-                      className="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold cursor-pointer transition-all"
+                      className={`w-full py-2.5 rounded-xl font-bold cursor-pointer transition-all ${
+                        isDark ? "bg-zinc-800 hover:bg-zinc-700 text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+                      }`}
                     >
                       Done
                     </button>
@@ -526,21 +663,34 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
       {/* ENCODING PICKER MODAL */}
       <AnimatePresence>
         {showEncodingPickerModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Select File Encoding"
+            onClick={() => setShowEncodingPickerModal(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[120]"
+          >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+              className={`border rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 space-y-4 ${
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-amber-400" />
+                  <Globe className="w-4 h-4 text-amber-500" />
                   Select File Encoding
                 </h3>
                 <button
+                  type="button"
+                  aria-label="Close Encoding Picker"
                   onClick={() => setShowEncodingPickerModal(false)}
-                  className="text-zinc-400 hover:text-white text-xs font-bold cursor-pointer"
+                  className={`text-xs font-bold cursor-pointer p-1 rounded-lg ${
+                    isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
                 >
                   ✕
                 </button>
@@ -550,6 +700,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                 {["UTF-8", "UTF-16 LE", "UTF-16 BE", "ASCII / US-ASCII", "ISO-8859-1 (Latin-1)"].map((enc) => (
                   <button
                     key={enc}
+                    type="button"
                     onClick={() => {
                       setFileEncoding(enc);
                       addAgentAction("edit", `Configured character encoding to ${enc} for "${selectedFilePath}".`, selectedFilePath);
@@ -557,12 +708,16 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                     }}
                     className={`w-full p-2.5 rounded-xl border text-xs font-bold text-left flex items-center justify-between cursor-pointer transition-all ${
                       fileEncoding === enc
-                        ? "bg-amber-500/20 border-amber-500 text-amber-200"
-                        : "bg-zinc-950 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
+                        ? isDark
+                          ? "bg-amber-500/20 border-amber-500 text-amber-200"
+                          : "bg-amber-50 border-amber-500 text-amber-900"
+                        : isDark
+                          ? "bg-zinc-950 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
+                          : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <span>{enc}</span>
-                    {fileEncoding === enc && <Check className="w-4 h-4 text-amber-400" />}
+                    {fileEncoding === enc && <Check className="w-4 h-4 text-amber-500" />}
                   </button>
                 ))}
               </div>
@@ -574,22 +729,35 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
       {/* GOOGLE DRIVE UPLOAD MODAL */}
       <AnimatePresence>
         {showDriveModal && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[100]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Google Drive Export Sync"
+            onClick={() => { if (!isDriveUploading) setShowDriveModal(false); }}
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[100]"
+          >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl shadow-xl border border-slate-200 p-6 max-w-md w-full mx-4 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+              className={`rounded-2xl shadow-xl border p-6 max-w-md w-full mx-4 space-y-4 ${
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                  <Globe className="w-5 h-5 text-emerald-600 animate-pulse" />
+              <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-100"}`}>
+                <h3 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-white" : "text-slate-800"}`}>
+                  <Globe className="w-5 h-5 text-emerald-500 animate-pulse" />
                   Google Drive Export Sync
                 </h3>
                 {!isDriveUploading && (
                   <button
+                    type="button"
+                    aria-label="Close Google Drive Sync modal"
                     onClick={() => setShowDriveModal(false)}
-                    className="text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer p-1"
+                    className={`font-bold text-xs cursor-pointer p-1 rounded-lg ${
+                      isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                    }`}
                   >
                     Close
                   </button>
@@ -598,24 +766,30 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
               <div className="space-y-3">
                 {isDriveUploading ? (
-                  <div className="flex items-center gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                    <RefreshCw className="w-5 h-5 text-emerald-600 animate-spin shrink-0" />
-                    <div className="text-xs text-slate-600 font-mono leading-normal break-all">
+                  <div className={`flex items-center gap-3 p-4 rounded-xl border ${
+                    isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-100"
+                  }`}>
+                    <RefreshCw className="w-5 h-5 text-emerald-500 animate-spin shrink-0" />
+                    <div className={`text-xs font-mono leading-normal break-all ${isDark ? "text-zinc-300" : "text-slate-600"}`}>
                       {driveUploadProgress}
                     </div>
                   </div>
                 ) : driveUploadLink ? (
-                  <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-xs space-y-2">
+                  <div className={`border p-4 rounded-xl text-xs space-y-2 ${
+                    isDark ? "bg-emerald-950/40 border-emerald-500/30 text-emerald-200" : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  }`}>
                     <p className="font-semibold flex items-center gap-1.5">
-                      <Check className="w-4 h-4 text-emerald-600" />
+                      <Check className="w-4 h-4 text-emerald-500" />
                       All files successfully synced to Google Drive!
                     </p>
-                    <p className="text-slate-600">
+                    <p className={isDark ? "text-zinc-300" : "text-slate-600"}>
                       Your full virtual directory tree was recreated, and all source codes have been saved.
                     </p>
                   </div>
                 ) : (
-                  <div className="bg-rose-50 border border-rose-100 text-rose-800 p-4 rounded-xl text-xs">
+                  <div className={`border p-4 rounded-xl text-xs ${
+                    isDark ? "bg-rose-950/40 border-rose-500/30 text-rose-200" : "bg-rose-50 border-rose-100 text-rose-800"
+                  }`}>
                     {driveUploadProgress}
                   </div>
                 )}
@@ -640,34 +814,41 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
       {/* FILE DELETION CONFIRMATION MODAL */}
       <AnimatePresence>
         {deleteConfirmTarget && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[110]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm Deletion"
+            onClick={() => setDeleteConfirmTarget(null)}
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[110]"
+          >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
               className={`rounded-2xl shadow-xl border p-6 max-w-sm w-full mx-4 space-y-4 ${
-                theme === "dark" ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-800"
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-800"
               }`}
             >
-              <div className="flex items-center gap-3 border-b pb-3 border-slate-100 dark:border-zinc-800">
-                <div className="p-2 bg-rose-50 dark:bg-rose-950/30 rounded-xl text-rose-500 border border-rose-100 dark:border-rose-900/30">
+              <div className={`flex items-center gap-3 border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-100"}`}>
+                <div className={`p-2 rounded-xl text-rose-500 border ${isDark ? "bg-rose-950/30 border-rose-900/30" : "bg-rose-50 border-rose-100"}`}>
                   <AlertTriangle className="w-5 h-5" />
                 </div>
-                <h3 className={`text-sm font-bold ${theme === "dark" ? "text-white" : "text-slate-800"}`}>
+                <h3 className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-800"}`}>
                   Confirm Deletion
                 </h3>
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
+                <p className={`text-xs leading-relaxed ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                   Are you absolutely sure you want to delete this {deleteConfirmTarget?.type}?
                 </p>
                 <div className={`border rounded-lg p-2.5 text-[11px] font-mono break-all font-medium ${
-                  theme === "dark" ? "bg-zinc-950 border-zinc-850 text-rose-400" : "bg-slate-50 border-slate-200/60 text-rose-700"
+                  isDark ? "bg-zinc-950 border-zinc-800 text-rose-400" : "bg-slate-50 border-slate-200/60 text-rose-700"
                 }`}>
                   {deleteConfirmTarget?.path}
                 </div>
-                <p className="text-[10px] text-slate-400 dark:text-zinc-500">
+                <p className={`text-[10px] ${isDark ? "text-zinc-500" : "text-slate-500"}`}>
                   Warning: This action is permanent and cannot be undone.
                 </p>
               </div>
@@ -677,7 +858,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                   type="button"
                   onClick={() => setDeleteConfirmTarget(null)}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-all border ${
-                    theme === "dark"
+                    isDark
                       ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-300"
                       : "bg-slate-100 hover:bg-slate-200 border-slate-200/40 text-slate-600"
                   }`}
@@ -709,30 +890,37 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
       {/* FILE & FOLDER RENAME MODAL */}
       <AnimatePresence>
         {renamingPath && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[110]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Rename File or Folder"
+            onClick={() => setRenamingPath(null)}
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[110]"
+          >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
               className={`rounded-2xl shadow-xl border p-6 max-w-sm w-full mx-4 space-y-4 ${
-                theme === "dark" ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-800"
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-800"
               }`}
             >
-              <div className="flex items-center gap-3 border-b pb-3 border-slate-100 dark:border-zinc-800">
-                <div className="p-2 bg-indigo-50 dark:bg-indigo-950/30 rounded-xl text-indigo-500 border border-indigo-100 dark:border-indigo-900/30">
+              <div className={`flex items-center gap-3 border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-100"}`}>
+                <div className={`p-2 rounded-xl text-indigo-500 border ${isDark ? "bg-indigo-950/30 border-indigo-900/30" : "bg-indigo-50 border-indigo-100"}`}>
                   <Edit3 className="w-5 h-5" />
                 </div>
-                <h3 className={`text-sm font-bold ${theme === "dark" ? "text-white" : "text-slate-800"}`}>
+                <h3 className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-800"}`}>
                   Rename {renamingPath?.type === "file" ? "File" : "Folder"}
                 </h3>
               </div>
 
               <div className="space-y-3">
-                <div className="text-xs text-slate-500 dark:text-zinc-400">
+                <div className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                   Current path: <span className="font-mono text-indigo-500 font-semibold">{renamingPath?.path}</span>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">New Name or Path</label>
+                  <label className={`block text-[11px] font-bold uppercase mb-1 ${isDark ? "text-zinc-400" : "text-slate-500"}`}>New Name or Path</label>
                   <input
                     type="text"
                     value={renameInputValue}
@@ -740,7 +928,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                     placeholder={renamingPath?.type === "file" ? "main.c" : "src/components"}
                     autoFocus
                     className={`w-full px-3 py-2 rounded-lg text-xs font-mono border focus:outline-none ${
-                      theme === "dark"
+                      isDark
                         ? "bg-zinc-950 border-zinc-700 text-white focus:border-indigo-500"
                         : "bg-slate-50 border-slate-300 text-slate-900 focus:border-indigo-500"
                     }`}
@@ -762,7 +950,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                   type="button"
                   onClick={() => setRenamingPath(null)}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-all border ${
-                    theme === "dark"
+                    isDark
                       ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-300"
                       : "bg-slate-100 hover:bg-slate-200 border-slate-200/40 text-slate-600"
                   }`}

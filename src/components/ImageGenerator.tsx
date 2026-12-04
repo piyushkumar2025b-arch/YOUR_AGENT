@@ -113,6 +113,15 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
     }
   }, [gallery]);
 
+  useEffect(() => {
+    if (!activeModalImage) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveModalImage(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeModalImage]);
+
   // Prompt Enhancer via OpenRouter / Gemini AI
   const handleEnhancePrompt = async () => {
     if (!prompt.trim()) {
@@ -177,55 +186,41 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
     try {
       if (onAddLog) onAddLog("image", `Generating image with model: ${selectedModel}...`);
 
-      let data: any = null;
-      try {
-        const res = await fetchWithAuth(
-          "/api/generate-image",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              prompt,
-              model: selectedModel,
-              style: selectedStyle,
-              aspect_ratio: selectedRatio,
-              width: targetRatio.width,
-              height: targetRatio.height
-            })
-          },
-          apiKey
-        );
+      const res = await fetchWithAuth(
+        "/api/generate-image",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            prompt: prompt.trim(),
+            model: selectedModel,
+            style: selectedStyle,
+            aspect_ratio: selectedRatio,
+            width: targetRatio.width,
+            height: targetRatio.height
+          })
+        },
+        apiKey
+      );
 
-        if (res.ok) {
-          data = await res.json();
-        }
-      } catch (networkErr) {
-        console.warn("API generate-image endpoint unreachable, switching to direct client generation engine:", networkErr);
+      if (!res.ok) {
+        const { message } = await extractApiErrorMessage(res, "Image generation failed. Please check your configuration and try again.");
+        throw new Error(message);
       }
 
-      // If backend call failed or was unreachable, construct a direct Pollinations URL
-      if (!data || !data.url || data.error) {
-        const seed = Math.floor(Math.random() * 1000000);
-        const stylePrefix = selectedStyle && selectedStyle !== "none" ? `${selectedStyle} style, ` : "";
-        const encoded = encodeURIComponent(`${stylePrefix}${prompt.trim()}, high quality 8k`);
-        const directUrl = `https://image.pollinations.ai/prompt/${encoded}?width=${targetRatio.width}&height=${targetRatio.height}&seed=${seed}&nologo=true&enhance=true`;
-
-        data = {
-          url: directUrl,
-          prompt: prompt.trim(),
-          model: selectedModel,
-          source: "Direct Free Pollinations Engine"
-        };
+      const data = await res.json();
+      if (!data?.url) {
+        throw new Error(data?.error || "Image generation provider returned no image URL.");
       }
 
       const newImg: GeneratedImage = {
         id: `img_${Date.now()}`,
         url: data.url,
-        prompt: data.prompt || prompt,
+        prompt: data.prompt || prompt.trim(),
         model: data.model || selectedModel,
         style: selectedStyle,
         aspectRatio: selectedRatio,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        source: data.source || "OpenRouter / Free AI API"
+        source: data.source || "OpenRouter / Pollinations Engine"
       };
 
       setGallery(prev => [newImg, ...prev]);
@@ -234,20 +229,9 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
       if (onAddLog) onAddLog("image", `Image generated successfully via ${newImg.source}!`);
     } catch (err: any) {
       console.error("Image generation error:", err);
-      // Fallback instead of throwing
-      const seed = Math.floor(Math.random() * 1000);
-      const fallbackImg: GeneratedImage = {
-        id: `img_${Date.now()}`,
-        url: `https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1024&q=80&sig=${seed}`,
-        prompt: prompt,
-        model: selectedModel,
-        style: selectedStyle,
-        aspectRatio: selectedRatio,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        source: "Curated AI Visual Fallback"
-      };
-      setGallery(prev => [fallbackImg, ...prev]);
-      setActiveModalImage(fallbackImg);
+      const message = err?.message || "Failed to generate image. Please try again.";
+      setErrorMsg(message);
+      if (onAddLog) onAddLog("error", message);
     } finally {
       setIsGenerating(false);
     }
@@ -353,21 +337,25 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
       theme === "dark" ? "bg-[#0b0f19] text-slate-100" : "bg-slate-50 text-slate-900"
     }`}>
       {/* Top Header */}
-      <div className={`px-6 py-4 border-b flex items-center justify-between shrink-0 ${
+      <div className={`px-4 sm:px-6 py-4 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
         theme === "dark" ? "bg-[#111827] border-zinc-800" : "bg-white border-slate-200"
       }`}>
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-violet-600 via-indigo-600 to-cyan-500 text-white shadow-lg shadow-indigo-500/20">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-violet-600 via-indigo-600 to-cyan-500 text-white shadow-lg shadow-indigo-500/20 shrink-0">
             <Wand2 className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="text-base font-bold tracking-tight flex items-center gap-2">
+          <div className="min-w-0">
+            <h1 className="text-base font-bold tracking-tight flex flex-wrap items-center gap-2">
               OpenRouter AI Image Studio
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                theme === "dark"
+                  ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              }`}>
                 Free Open Router Models
               </span>
             </h1>
-            <p className="text-xs text-slate-400 font-medium">
+            <p className={`text-xs font-medium ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
               Generate photorealistic images, digital artwork, and creative visuals with FLUX & OpenRouter APIs
             </p>
           </div>
@@ -376,7 +364,11 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
         {gallery.length > 0 && (
           <button
             onClick={handleClearGallery}
-            className="text-xs text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer font-medium"
+            className={`text-xs px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer font-medium shrink-0 ${
+              theme === "dark"
+                ? "text-rose-400 hover:text-rose-300 bg-rose-500/10 border-rose-500/20 hover:bg-rose-500/20"
+                : "text-rose-700 hover:text-rose-800 bg-rose-50 border-rose-200 hover:bg-rose-100"
+            }`}
           >
             <Trash2 className="w-3.5 h-3.5" />
             {confirmClear ? "Confirm Clear All?" : `Clear Gallery (${gallery.length})`}
@@ -385,16 +377,16 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
       </div>
 
       {/* Main Container */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-8 max-w-7xl mx-auto w-full">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-8 max-w-7xl mx-auto w-full">
         {/* Controls Card */}
-        <div className={`p-6 rounded-3xl border shadow-xl space-y-6 ${
+        <div className={`p-4 sm:p-6 rounded-3xl border shadow-xl space-y-6 ${
           theme === "dark" ? "bg-[#111827] border-zinc-800" : "bg-white border-slate-200"
         }`}>
           {/* Prompt Input Box */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className={`text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+                <Sparkles className="w-4 h-4 text-amber-500" />
                 Prompt / Image Description
               </label>
               
@@ -402,12 +394,16 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                 type="button"
                 onClick={handleEnhancePrompt}
                 disabled={isEnhancing || !prompt.trim()}
-                className="text-xs font-semibold px-3 py-1 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className={`text-xs font-semibold px-3 py-1 rounded-xl border transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer ${
+                  theme === "dark"
+                    ? "bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border-indigo-500/30"
+                    : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200"
+                }`}
               >
                 {isEnhancing ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-400" />
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-500" />
                 ) : (
-                  <Wand2 className="w-3.5 h-3.5 text-indigo-400" />
+                  <Wand2 className="w-3.5 h-3.5 text-indigo-500" />
                 )}
                 <span>{isEnhancing ? "Enhancing..." : "Magic Prompt Expander"}</span>
               </button>
@@ -419,7 +415,7 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="Describe the image you want to create... e.g. 'A futuristic cybernetic owl perched on a rain-slicked Tokyo neon skyscraper, photorealistic 8k'"
                 rows={3}
-                className={`w-full p-4 rounded-2xl border text-sm font-medium focus:outline-none focus:ring-2 transition-all resize-none ${
+                className={`w-full p-4 pr-10 rounded-2xl border text-sm font-medium focus:outline-none focus:ring-2 transition-all resize-none ${
                   theme === "dark"
                     ? "bg-[#090d16] border-zinc-800 text-slate-100 focus:border-indigo-500 focus:ring-indigo-500/20"
                     : "bg-slate-50 border-slate-300 text-slate-900 focus:border-indigo-500 focus:ring-indigo-500/20"
@@ -428,8 +424,12 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
 
               {prompt && (
                 <button
+                  type="button"
+                  aria-label="Clear prompt"
                   onClick={() => setPrompt("")}
-                  className="absolute top-3 right-3 p-1 rounded-full text-slate-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                  className={`absolute top-3 right-3 p-1 rounded-full cursor-pointer ${
+                    theme === "dark" ? "text-slate-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"
+                  }`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -444,7 +444,11 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                   key={i}
                   type="button"
                   onClick={() => setPrompt(sug)}
-                  className="shrink-0 px-3 py-1 rounded-xl bg-zinc-800/60 hover:bg-zinc-800 text-zinc-300 text-[11px] border border-zinc-700/60 transition-all cursor-pointer truncate max-w-[280px]"
+                  className={`shrink-0 px-3 py-1 rounded-xl text-[11px] border transition-all cursor-pointer truncate max-w-[280px] ${
+                    theme === "dark"
+                      ? "bg-zinc-800/60 hover:bg-zinc-800 text-zinc-300 border-zinc-700/60"
+                      : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
+                  }`}
                 >
                   "{sug}"
                 </button>
@@ -453,11 +457,11 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
           </div>
 
           {/* Model & Aspect Ratio Selectors */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-zinc-800/80">
+          <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t ${theme === "dark" ? "border-zinc-800/80" : "border-slate-200"}`}>
             {/* Model Selection */}
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-cyan-400" />
+              <label className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+                <Zap className="w-3.5 h-3.5 text-cyan-500" />
                 OpenRouter Image Model
               </label>
               <div className="grid grid-cols-1 gap-2">
@@ -466,19 +470,25 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setSelectedModel(m.id)}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                       selectedModel === m.id
-                        ? "bg-indigo-600/20 border-indigo-500 ring-1 ring-indigo-500 text-white"
+                        ? theme === "dark"
+                          ? "bg-indigo-600/20 border-indigo-500 ring-1 ring-indigo-500 text-white"
+                          : "bg-indigo-50 border-indigo-500 ring-1 ring-indigo-500 text-indigo-950"
                         : theme === "dark"
                         ? "bg-[#090d16] border-zinc-800 hover:border-zinc-700 text-slate-300"
                         : "bg-slate-50 border-slate-200 hover:border-slate-300 text-slate-700"
                     }`}
                   >
-                    <div>
-                      <div className="text-xs font-bold">{m.name}</div>
-                      <div className="text-[10px] text-slate-400">{m.provider}</div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">{m.name}</div>
+                      <div className={`text-[10px] ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{m.provider}</div>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
+                      theme === "dark"
+                        ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/30"
+                        : "bg-cyan-50 text-cyan-800 border-cyan-200"
+                    }`}>
                       {m.badge}
                     </span>
                   </button>
@@ -488,8 +498,8 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
 
             {/* Aspect Ratio */}
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Sliders className="w-3.5 h-3.5 text-violet-400" />
+              <label className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+                <Sliders className="w-3.5 h-3.5 text-violet-500" />
                 Aspect Ratio
               </label>
               <div className="grid grid-cols-1 gap-2">
@@ -498,9 +508,11 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                     key={r.id}
                     type="button"
                     onClick={() => setSelectedRatio(r.id)}
-                    className={`p-2.5 px-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                    className={`p-2.5 px-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                       selectedRatio === r.id
-                        ? "bg-violet-600/20 border-violet-500 ring-1 ring-violet-500 text-white"
+                        ? theme === "dark"
+                          ? "bg-violet-600/20 border-violet-500 ring-1 ring-violet-500 text-white"
+                          : "bg-violet-50 border-violet-500 ring-1 ring-violet-500 text-violet-950"
                         : theme === "dark"
                         ? "bg-[#090d16] border-zinc-800 hover:border-zinc-700 text-slate-300"
                         : "bg-slate-50 border-slate-200 hover:border-slate-300 text-slate-700"
@@ -510,7 +522,7 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                       <span className="text-xs font-bold font-mono">{r.id}</span>
                       <span className="text-xs font-semibold">{r.label}</span>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono">{r.desc} ({r.width}x{r.height})</span>
+                    <span className={`text-[10px] font-mono ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{r.desc} ({r.width}x{r.height})</span>
                   </button>
                 ))}
               </div>
@@ -518,9 +530,9 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
           </div>
 
           {/* Style Presets */}
-          <div className="space-y-3 pt-2 border-t border-zinc-800/80">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-amber-400" />
+          <div className={`space-y-3 pt-4 border-t ${theme === "dark" ? "border-zinc-800/80" : "border-slate-200"}`}>
+            <label className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+              <Layers className="w-3.5 h-3.5 text-amber-500" />
               Style Preset
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -531,7 +543,9 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                   onClick={() => setSelectedStyle(st.id)}
                   className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                     selectedStyle === st.id
-                      ? "bg-amber-500/20 border-amber-500 ring-1 ring-amber-500 text-white"
+                      ? theme === "dark"
+                        ? "bg-amber-500/20 border-amber-500 ring-1 ring-amber-500 text-white"
+                        : "bg-amber-50 border-amber-500 ring-1 ring-amber-500 text-amber-950"
                       : theme === "dark"
                       ? "bg-[#090d16] border-zinc-800 hover:border-zinc-700 text-slate-300"
                       : "bg-slate-50 border-slate-200 hover:border-slate-300 text-slate-700"
@@ -541,7 +555,7 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                     <span className="text-base">{st.icon}</span>
                     <span className="text-xs font-bold">{st.name}</span>
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-1 line-clamp-1">{st.desc}</div>
+                  <div className={`text-[10px] mt-1 line-clamp-1 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{st.desc}</div>
                 </button>
               ))}
             </div>
@@ -651,14 +665,18 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                   <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                     <p className="text-xs font-medium line-clamp-2 leading-relaxed">{img.prompt}</p>
 
-                    <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px] text-slate-400">
+                    <div className={`pt-2 border-t flex items-center justify-between text-[11px] ${
+                      theme === "dark" ? "border-zinc-800/60 text-slate-400" : "border-slate-200 text-slate-600"
+                    }`}>
                       <span>{img.style} • {img.aspectRatio}</span>
                       {onInsertCode && (
                         <button
                           onClick={() => handleInsertToWorkspace(img)}
-                          className="text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1 cursor-pointer"
+                          className={`font-bold flex items-center gap-1 cursor-pointer ${
+                            theme === "dark" ? "text-indigo-400 hover:text-indigo-300" : "text-indigo-600 hover:text-indigo-700"
+                          }`}
                         >
-                          {insertedId === img.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <FileCode className="w-3.5 h-3.5" />}
+                          {insertedId === img.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <FileCode className="w-3.5 h-3.5" />}
                           <span>{insertedId === img.id ? "Inserted" : "To Workspace"}</span>
                         </button>
                       )}
@@ -678,30 +696,43 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Generated image fullscreen preview"
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl flex items-center justify-center p-4"
             onClick={() => setActiveModalImage(null)}
           >
             <div
-              className="relative max-w-4xl w-full bg-[#111827] border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl space-y-0"
+              className={`relative max-w-4xl w-full border rounded-3xl overflow-hidden shadow-2xl space-y-0 ${
+                theme === "dark" ? "bg-[#111827] border-zinc-800 text-slate-100" : "bg-white border-slate-200 text-slate-900"
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
+              <div className={`p-4 border-b flex items-center justify-between ${theme === "dark" ? "border-zinc-800" : "border-slate-200"}`}>
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    theme === "dark"
+                      ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/30"
+                      : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                  }`}>
                     {activeModalImage.model}
                   </span>
-                  <span className="text-xs text-slate-400">• {activeModalImage.timestamp}</span>
+                  <span className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-500"}`}>• {activeModalImage.timestamp}</span>
                 </div>
 
                 <button
+                  type="button"
+                  aria-label="Close image preview"
                   onClick={() => setActiveModalImage(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
+                  className={`p-2 rounded-xl transition-all cursor-pointer ${
+                    theme === "dark" ? "text-slate-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="max-h-[70vh] bg-black/80 flex items-center justify-center p-2">
+              <div className="max-h-[70vh] bg-black/90 flex items-center justify-center p-2">
                 <img
                   src={activeModalImage.url}
                   alt={activeModalImage.prompt}
@@ -709,23 +740,27 @@ export const ImageGenerator: React.FC<ImageGeneratorProps> = ({
                 />
               </div>
 
-              <div className="p-6 space-y-4 bg-[#090d16]">
+              <div className={`p-5 sm:p-6 space-y-4 ${theme === "dark" ? "bg-[#090d16]" : "bg-slate-50"}`}>
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Prompt</h4>
-                  <p className="text-sm font-semibold text-slate-100 mt-1">{activeModalImage.prompt}</p>
+                  <h4 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-500"}`}>Prompt</h4>
+                  <p className={`text-sm font-semibold mt-1 ${theme === "dark" ? "text-slate-100" : "text-slate-900"}`}>{activeModalImage.prompt}</p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-zinc-800">
-                  <div className="text-xs text-slate-400">
-                    Source: <strong className="text-slate-200">{activeModalImage.source}</strong>
+                <div className={`flex flex-wrap items-center justify-between gap-4 pt-2 border-t ${theme === "dark" ? "border-zinc-800" : "border-slate-200"}`}>
+                  <div className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+                    Source: <strong className={theme === "dark" ? "text-slate-200" : "text-slate-900"}>{activeModalImage.source}</strong>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() => handleCopyLink(activeModalImage)}
-                      className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border border-zinc-700"
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
+                        theme === "dark"
+                          ? "bg-zinc-800 hover:bg-zinc-700 text-white border-zinc-700"
+                          : "bg-white hover:bg-slate-100 text-slate-800 border-slate-300"
+                      }`}
                     >
-                      {copiedId === activeModalImage.id ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      {copiedId === activeModalImage.id ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                       <span>{copiedId === activeModalImage.id ? "Link Copied" : "Copy Image Link"}</span>
                     </button>
 

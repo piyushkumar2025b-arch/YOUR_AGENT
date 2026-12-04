@@ -70,7 +70,7 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
   agentActions,
   addAgentAction,
 }) => {
-  const isDark = theme === "dark";
+  const isDark = theme !== "light";
   const [activeSubTab, setActiveSubTab] = useState<"overview" | "collections" | "sync" | "security">("overview");
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncSuccessMsg, setSyncSuccessMsg] = useState<string>("");
@@ -228,29 +228,31 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
       isDark ? "bg-[#09090b] text-zinc-100" : "bg-slate-50 text-slate-800"
     }`}>
       {/* HEADER BANNER */}
-      <div className={`p-6 border-b flex flex-wrap items-center justify-between gap-4 ${
+      <div className={`p-4 sm:p-6 border-b flex flex-wrap items-center justify-between gap-4 ${
         isDark ? "bg-[#111114] border-zinc-800" : "bg-white border-slate-200"
       }`}>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-orange-500/20 shrink-0">
             <Flame className="w-6 h-6 animate-pulse" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold tracking-tight">Firebase Firestore Database</h2>
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+              <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              }`}>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
                 Connected
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Project ID: <span className="font-mono text-amber-500 font-semibold">{firebaseConfig.projectId}</span> • Database: <span className="font-mono text-slate-300">{firebaseConfig.firestoreDatabaseId || "(default)"}</span>
+            <p className={`text-xs mt-0.5 break-words ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+              Project ID: <span className={`font-mono font-semibold ${isDark ? "text-amber-500" : "text-amber-700"}`}>{firebaseConfig.projectId}</span> • Database: <span className={`font-mono ${isDark ? "text-slate-300" : "text-slate-800"}`}>{firebaseConfig.firestoreDatabaseId || "(default)"}</span>
             </p>
           </div>
         </div>
 
         {/* TOP ACTIONS */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={refreshFirestoreStats}
             disabled={isLoadingDocs}
@@ -282,52 +284,54 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
 
       {/* SYNC NOTIFICATION BANNER */}
       {syncSuccessMsg && (
-        <div className="p-3 bg-emerald-500/10 border-b border-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center justify-center gap-2 animate-fadeIn">
+        <div className={`p-3 border-b text-xs font-semibold flex items-center justify-center gap-2 animate-fadeIn ${
+          isDark ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700"
+        }`}>
           <Check className="w-4 h-4" />
           {syncSuccessMsg}
         </div>
       )}
 
       {/* SUB-TABS */}
-      <div className={`flex border-b px-6 gap-2 text-xs font-semibold ${
+      <div className={`flex border-b px-4 sm:px-6 gap-2 text-xs font-semibold overflow-x-auto no-scrollbar shrink-0 ${
         isDark ? "border-zinc-800 bg-[#0f0f12]" : "border-slate-200 bg-slate-100/50"
       }`}>
         <button
           onClick={() => setActiveSubTab("overview")}
-          className={`py-3 px-3 border-b-2 transition-all cursor-pointer ${
+          className={`py-3 px-3 border-b-2 transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeSubTab === "overview"
-              ? "border-amber-500 text-amber-500"
-              : isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-500 hover:text-slate-900"
+              ? (isDark ? "border-amber-500 text-amber-500" : "border-amber-600 text-amber-700")
+              : isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-600 hover:text-slate-900"
           }`}
         >
           Overview & Live Metrics
         </button>
         <button
           onClick={() => setActiveSubTab("collections")}
-          className={`py-3 px-3 border-b-2 transition-all cursor-pointer ${
+          className={`py-3 px-3 border-b-2 transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeSubTab === "collections"
-              ? "border-amber-500 text-amber-500"
-              : isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-500 hover:text-slate-900"
+              ? (isDark ? "border-amber-500 text-amber-500" : "border-amber-600 text-amber-700")
+              : isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-600 hover:text-slate-900"
           }`}
         >
           Firestore Collections & Explorer
         </button>
         <button
           onClick={() => setActiveSubTab("sync")}
-          className={`py-3 px-3 border-b-2 transition-all cursor-pointer ${
+          className={`py-3 px-3 border-b-2 transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeSubTab === "sync"
-              ? "border-amber-500 text-amber-500"
-              : isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-500 hover:text-slate-900"
+              ? (isDark ? "border-amber-500 text-amber-500" : "border-amber-600 text-amber-700")
+              : isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-600 hover:text-slate-900"
           }`}
         >
           Two-Way Cloud Synchronizer
         </button>
         <button
           onClick={() => setActiveSubTab("security")}
-          className={`py-3 px-3 border-b-2 transition-all cursor-pointer ${
+          className={`py-3 px-3 border-b-2 transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeSubTab === "security"
-              ? "border-amber-500 text-amber-500"
-              : isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-500 hover:text-slate-900"
+              ? (isDark ? "border-amber-500 text-amber-500" : "border-amber-600 text-amber-700")
+              : isDark ? "border-transparent text-zinc-400 hover:text-zinc-200" : "border-transparent text-slate-600 hover:text-slate-900"
           }`}
         >
           Config & Security Rules
@@ -335,7 +339,7 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
       </div>
 
       {/* CONTENT AREA */}
-      <div className="p-6 max-w-6xl w-full mx-auto space-y-6 flex-1">
+      <div className="p-4 sm:p-6 max-w-6xl w-full mx-auto space-y-6 flex-1">
         {activeSubTab === "overview" && (
           <div className="space-y-6">
             {/* STAT CARDS */}
@@ -343,52 +347,52 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
               <div className={`p-4 rounded-xl border ${
                 isDark ? "bg-[#141417] border-zinc-800" : "bg-white border-slate-200"
               }`}>
-                <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <div className={`flex items-center justify-between text-xs font-semibold mb-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                   <span>Workspace Files</span>
-                  <FolderTree className="w-4 h-4 text-indigo-400" />
+                  <FolderTree className="w-4 h-4 text-indigo-500" />
                 </div>
-                <div className="text-2xl font-bold text-indigo-400">{files.length}</div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  Cloud Copy: <span className="font-semibold text-emerald-400">{cloudFilesCount !== null ? `${cloudFilesCount} stored` : "Synced"}</span>
+                <div className={`text-2xl font-bold ${isDark ? "text-indigo-400" : "text-indigo-600"}`}>{files.length}</div>
+                <div className={`text-[11px] mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                  Cloud Copy: <span className={`font-semibold ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>{cloudFilesCount !== null ? `${cloudFilesCount} stored` : "Synced"}</span>
                 </div>
               </div>
 
               <div className={`p-4 rounded-xl border ${
                 isDark ? "bg-[#141417] border-zinc-800" : "bg-white border-slate-200"
               }`}>
-                <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <div className={`flex items-center justify-between text-xs font-semibold mb-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                   <span>Chat Interactions</span>
-                  <MessageSquare className="w-4 h-4 text-emerald-400" />
+                  <MessageSquare className="w-4 h-4 text-emerald-500" />
                 </div>
-                <div className="text-2xl font-bold text-emerald-400">{messages.length}</div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  Synced: <span className="font-semibold text-emerald-400">{cloudMessagesCount !== null ? `${cloudMessagesCount} in Cloud` : "Live"}</span>
+                <div className={`text-2xl font-bold ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>{messages.length}</div>
+                <div className={`text-[11px] mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                  Synced: <span className={`font-semibold ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>{cloudMessagesCount !== null ? `${cloudMessagesCount} in Cloud` : "Live"}</span>
                 </div>
               </div>
 
               <div className={`p-4 rounded-xl border ${
                 isDark ? "bg-[#141417] border-zinc-800" : "bg-white border-slate-200"
               }`}>
-                <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <div className={`flex items-center justify-between text-xs font-semibold mb-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                   <span>Database Status</span>
                   <Zap className="w-4 h-4 text-amber-500" />
                 </div>
-                <div className="text-2xl font-bold text-amber-500">Active</div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  Latency: <span className="font-semibold text-emerald-400">&lt; 35ms</span>
+                <div className={`text-2xl font-bold ${isDark ? "text-amber-500" : "text-amber-600"}`}>Active</div>
+                <div className={`text-[11px] mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                  Latency: <span className={`font-semibold ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>&lt; 35ms</span>
                 </div>
               </div>
 
               <div className={`p-4 rounded-xl border ${
                 isDark ? "bg-[#141417] border-zinc-800" : "bg-white border-slate-200"
               }`}>
-                <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <div className={`flex items-center justify-between text-xs font-semibold mb-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                   <span>Security Rules</span>
-                  <ShieldCheck className="w-4 h-4 text-blue-400" />
+                  <ShieldCheck className="w-4 h-4 text-blue-500" />
                 </div>
-                <div className="text-2xl font-bold text-blue-400">Deployed</div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  Auth: <span className="font-semibold text-slate-200">Enabled</span>
+                <div className={`text-2xl font-bold ${isDark ? "text-blue-400" : "text-blue-600"}`}>Deployed</div>
+                <div className={`text-[11px] mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                  Auth: <span className={`font-semibold ${isDark ? "text-slate-200" : "text-slate-800"}`}>Enabled</span>
                 </div>
               </div>
             </div>
@@ -401,43 +405,49 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
                 <Database className="w-4 h-4 text-amber-500" />
                 Active Database Connections
               </h3>
-              <p className="text-xs text-slate-400 mb-4">
+              <p className={`text-xs mb-4 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                 Your workspace files, code edits, AI agent plans, and chat logs are connected to Firebase Firestore with automatic cloud synchronization.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className={`p-3 rounded-lg border flex items-center justify-between ${
+                <div className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${
                   isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div>
-                    <div className="text-xs font-bold">workspaces / default_workspace</div>
-                    <div className="text-[10px] text-slate-400">Stores code files & directory tree</div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold truncate">workspaces / user_workspace</div>
+                    <div className={`text-[10px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>Stores code files & directory tree</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                    isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  }`}>
                     Live
                   </span>
                 </div>
 
-                <div className={`p-3 rounded-lg border flex items-center justify-between ${
+                <div className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${
                   isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div>
-                    <div className="text-xs font-bold">chat_sessions / current_session</div>
-                    <div className="text-[10px] text-slate-400">Stores conversation & agent history</div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold truncate">chat_sessions / user_session</div>
+                    <div className={`text-[10px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>Stores conversation & agent history</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                    isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  }`}>
                     Live
                   </span>
                 </div>
 
-                <div className={`p-3 rounded-lg border flex items-center justify-between ${
+                <div className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${
                   isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div>
-                    <div className="text-xs font-bold">agent_audit_logs / [docId]</div>
-                    <div className="text-[10px] text-slate-400">Real-time action audit trail</div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold truncate">agent_audit_logs / [docId]</div>
+                    <div className={`text-[10px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>Real-time action audit trail</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                    isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  }`}>
                     Live
                   </span>
                 </div>
@@ -448,14 +458,14 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
 
         {activeSubTab === "collections" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <FolderTree className="w-4 h-4 text-indigo-400" />
+                <FolderTree className="w-4 h-4 text-indigo-500" />
                 Firestore Documents & Records ({recentFirestoreDocs.length})
               </h3>
               <button
                 onClick={refreshFirestoreStats}
-                className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer"
+                className={`text-xs font-semibold cursor-pointer ${isDark ? "text-indigo-400 hover:text-indigo-300" : "text-indigo-600 hover:text-indigo-700"}`}
               >
                 Reload documents
               </button>
@@ -464,7 +474,7 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
             <div className="space-y-2">
               {recentFirestoreDocs.length === 0 ? (
                 <div className={`p-8 rounded-xl border text-center ${
-                  isDark ? "bg-[#141417] border-zinc-800 text-zinc-400" : "bg-white border-slate-200 text-slate-500"
+                  isDark ? "bg-[#141417] border-zinc-800 text-zinc-400" : "bg-white border-slate-200 text-slate-600"
                 }`}>
                   <Database className="w-8 h-8 mx-auto mb-2 text-slate-400 opacity-40" />
                   <p className="text-xs">No documents stored in Firestore yet or collections refreshing.</p>
@@ -483,19 +493,21 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
                       isDark ? "bg-[#141417] border-zinc-800" : "bg-white border-slate-200"
                     }`}
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                          isDark ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : "bg-amber-100 text-amber-800 border-amber-200"
+                        }`}>
                           {docItem.collection}
                         </span>
-                        <span className="text-xs font-mono font-bold text-slate-300">{docItem.id}</span>
+                        <span className={`text-xs font-mono font-bold truncate ${isDark ? "text-slate-300" : "text-slate-800"}`}>{docItem.id}</span>
                       </div>
-                      <p className="text-xs text-slate-400 font-mono">{docItem.dataPreview}</p>
+                      <p className={`text-xs font-mono break-words ${isDark ? "text-slate-400" : "text-slate-600"}`}>{docItem.dataPreview}</p>
                     </div>
 
-                    <div className="text-right text-[11px] text-slate-400 shrink-0">
+                    <div className={`text-left md:text-right text-[11px] shrink-0 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       <div>{docItem.fieldCount} fields</div>
-                      {docItem.updatedAt && <div className="text-[10px] text-slate-400">{docItem.updatedAt}</div>}
+                      {docItem.updatedAt && <div className="text-[10px]">{docItem.updatedAt}</div>}
                     </div>
                   </div>
                 ))
@@ -510,10 +522,10 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
               isDark ? "bg-[#141417] border-zinc-800" : "bg-white border-slate-200"
             }`}>
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 text-emerald-400" />
+                <RefreshCw className="w-4 h-4 text-emerald-500" />
                 Two-Way Firestore Cloud Synchronization
               </h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className={`text-xs leading-relaxed ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                 Seamlessly sync your local workspace files, folders, and message histories to your Firebase project. Every change can be saved directly to the database or restored into this workspace.
               </p>
 
@@ -521,11 +533,11 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
                 <div className={`p-4 rounded-xl border space-y-2 ${
                   isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div className="flex items-center gap-2 text-xs font-bold text-amber-500">
+                  <div className={`flex items-center gap-2 text-xs font-bold ${isDark ? "text-amber-500" : "text-amber-700"}`}>
                     <ArrowUpFromLine className="w-4 h-4" />
                     Push to Cloud (Upload)
                   </div>
-                  <p className="text-[11px] text-slate-400">
+                  <p className={`text-[11px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                     Uploads your current {files.length} workspace files and {messages.length} chat messages to your Firebase Firestore database.
                   </p>
                   <button
@@ -540,11 +552,11 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
                 <div className={`p-4 rounded-xl border space-y-2 ${
                   isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div className="flex items-center gap-2 text-xs font-bold text-indigo-400">
+                  <div className={`flex items-center gap-2 text-xs font-bold ${isDark ? "text-indigo-400" : "text-indigo-600"}`}>
                     <ArrowDownToLine className="w-4 h-4" />
                     Pull from Cloud (Download)
                   </div>
-                  <p className="text-[11px] text-slate-400">
+                  <p className={`text-[11px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                     Restores your saved workspace files and conversation history from your Firebase Firestore database into the active editor.
                   </p>
                   <button
@@ -566,7 +578,7 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
               isDark ? "bg-[#141417] border-zinc-800" : "bg-white border-slate-200"
             }`}>
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-400" />
+                <ShieldCheck className="w-4 h-4 text-blue-500" />
                 Firebase Credentials & Environment
               </h3>
 
@@ -574,14 +586,15 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
                 <div className={`p-3 rounded-lg border ${
                   isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div className="text-[10px] text-slate-400 uppercase font-sans font-bold">Project ID</div>
-                  <div className="text-amber-400 font-bold mt-1 flex items-center justify-between">
-                    <span>{firebaseConfig.projectId}</span>
+                  <div className={`text-[10px] uppercase font-sans font-bold ${isDark ? "text-slate-400" : "text-slate-600"}`}>Project ID</div>
+                  <div className={`font-bold mt-1 flex items-center justify-between gap-2 ${isDark ? "text-amber-400" : "text-amber-700"}`}>
+                    <span className="truncate">{firebaseConfig.projectId}</span>
                     <button 
                       onClick={() => copyToClipboard(firebaseConfig.projectId, "projectId")}
-                      className="text-slate-400 hover:text-white cursor-pointer"
+                      aria-label="Copy Project ID"
+                      className={`cursor-pointer shrink-0 ${isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}`}
                     >
-                      {copiedKey === "projectId" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedKey === "projectId" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
                 </div>
@@ -589,14 +602,15 @@ export const FirebaseDatabaseDashboard: React.FC<FirebaseDatabaseDashboardProps>
                 <div className={`p-3 rounded-lg border ${
                   isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div className="text-[10px] text-slate-400 uppercase font-sans font-bold">Database ID</div>
-                  <div className="text-slate-200 font-bold mt-1 flex items-center justify-between">
+                  <div className={`text-[10px] uppercase font-sans font-bold ${isDark ? "text-slate-400" : "text-slate-600"}`}>Database ID</div>
+                  <div className={`font-bold mt-1 flex items-center justify-between gap-2 ${isDark ? "text-slate-200" : "text-slate-900"}`}>
                     <span className="truncate">{firebaseConfig.firestoreDatabaseId || "(default)"}</span>
                     <button 
                       onClick={() => copyToClipboard(firebaseConfig.firestoreDatabaseId, "dbId")}
-                      className="text-slate-400 hover:text-white cursor-pointer"
+                      aria-label="Copy Database ID"
+                      className={`cursor-pointer shrink-0 ${isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}`}
                     >
-                      {copiedKey === "dbId" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedKey === "dbId" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
                 </div>

@@ -47,64 +47,6 @@ export interface PublicApiEndpoint {
   };
 }
 
-// Curated Fallback Jokes in case network is offline
-const FALLBACK_JOKES: JokeItem[] = [
-  {
-    id: "fb-1",
-    setup: "Why do programmers prefer dark mode?",
-    delivery: "Because light attracts bugs!",
-    category: "Programming",
-    source: "Offline Library"
-  },
-  {
-    id: "fb-2",
-    setup: "There are 10 types of people in the world...",
-    delivery: "Those who understand binary, and those who don't!",
-    category: "Programming",
-    source: "Offline Library"
-  },
-  {
-    id: "fb-3",
-    setup: "Why did the developer break up with C++?",
-    delivery: "Because it didn't give them enough class!",
-    category: "Programming",
-    source: "Offline Library"
-  },
-  {
-    id: "fb-4",
-    joke: "Chuck Norris can divide by zero and unit test in production with 100% code coverage.",
-    category: "Chuck Norris",
-    source: "Offline Library"
-  },
-  {
-    id: "fb-5",
-    setup: "Why don't scientists trust atoms?",
-    delivery: "Because they make up everything!",
-    category: "Dad Joke",
-    source: "Offline Library"
-  },
-  {
-    id: "fb-6",
-    setup: "What is a programmer's favorite place to hang out?",
-    delivery: "Foo Bar!",
-    category: "Programming",
-    source: "Offline Library"
-  },
-  {
-    id: "fb-7",
-    joke: "A SQL query walks into a bar, walks up to two tables and asks: 'Can I join you?'",
-    category: "Programming",
-    source: "Offline Library"
-  },
-  {
-    id: "fb-8",
-    setup: "How many programmers does it take to change a light bulb?",
-    delivery: "None. It's a hardware problem!",
-    category: "Tech",
-    source: "Offline Library"
-  }
-];
-
 export const PUBLIC_API_DIRECTORY: PublicApiEndpoint[] = [
   {
     id: "jokeapi-v2",
@@ -336,13 +278,13 @@ export const PUBLIC_API_DIRECTORY: PublicApiEndpoint[] = [
     name: "NASA Astronomy Picture of the Day",
     category: "Weather & Nature",
     description: "Daily high-res space imagery, nebula photography, and astronomical explanations directly from NASA.",
-    endpoint: "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY",
+    endpoint: "/api/space/apod",
     method: "GET",
     authRequired: false,
     sampleCode: {
-      curl: "curl -X GET 'https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY'",
-      javascript: "fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY').then(res => res.json())",
-      python: "import requests\nres = requests.get('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY').json()"
+      curl: "curl -X GET '/api/space/apod'",
+      javascript: "fetch('/api/space/apod').then(res => res.json())",
+      python: "import requests\nres = requests.get('https://apod.ellanan.com/api').json()"
     }
   },
   {
@@ -546,13 +488,13 @@ export const PUBLIC_API_DIRECTORY: PublicApiEndpoint[] = [
     name: "REST Countries Worldwide API",
     category: "Trivia & Facts",
     description: "Information about country flags, capitals, populations, regions, and currencies.",
-    endpoint: "https://restcountries.com/v3.1/name/japan",
+    endpoint: "/api/countries/search?q=japan",
     method: "GET",
     authRequired: false,
     sampleCode: {
-      curl: "curl -X GET 'https://restcountries.com/v3.1/name/japan'",
-      javascript: "fetch('https://restcountries.com/v3.1/name/japan').then(res => res.json())",
-      python: "import requests\nres = requests.get('https://restcountries.com/v3.1/name/japan').json()"
+      curl: "curl -X GET 'https://www.apicountries.com/name/japan'",
+      javascript: "fetch('/api/countries/search?q=japan').then(res => res.json())",
+      python: "import requests\nres = requests.get('https://www.apicountries.com/name/japan').json()"
     }
   },
   {
@@ -642,101 +584,71 @@ export const PUBLIC_API_DIRECTORY: PublicApiEndpoint[] = [
 ];
 
 /**
- * Fetch a joke from backend resilient endpoint with automatic fallback
+ * Fetch a live joke from backend proxy endpoints without fabricated offline fallbacks
  */
 export async function fetchLiveJoke(category: string = "any"): Promise<JokeItem> {
   const cat = category.toLowerCase();
-
-  try {
-    const res = await fetchWithAuth(`/api/jokes/random?category=${encodeURIComponent(cat)}`);
-    if (res.ok) {
-      const data = await res.json();
-      return {
-        id: data.id || `joke-${Date.now()}`,
-        joke: data.joke,
-        setup: data.setup,
-        delivery: data.delivery,
-        category: data.category || "Humor",
-        source: data.source || "backend-proxy"
-      };
-    }
-  } catch (err) {
-    console.warn("Live joke fetch network issue, returning curated library item:", err);
+  const res = await fetchWithAuth(`/api/jokes/random?category=${encodeURIComponent(cat)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Jokes service unavailable (HTTP ${res.status})`);
   }
-
-  // Fallback random selection
-  const filtered = FALLBACK_JOKES.filter(j => cat === "any" || j.category.toLowerCase().includes(cat));
-  const pool = filtered.length > 0 ? filtered : FALLBACK_JOKES;
-  const randomIndex = Math.floor(Math.random() * pool.length);
-  return pool[randomIndex];
+  if (!data.joke && !data.setup) {
+    throw new Error("Jokes provider returned an empty payload.");
+  }
+  return {
+    id: data.id || `joke-${Date.now()}`,
+    joke: data.joke,
+    setup: data.setup,
+    delivery: data.delivery,
+    category: data.category || "Humor",
+    source: data.source || "Live API"
+  };
 }
 
 /**
- * Fetch advice slip from backend resilient endpoint
+ * Fetch advice slip from backend live endpoint
  */
 export async function fetchLiveAdvice(): Promise<AdviceItem> {
-  try {
-    const res = await fetchWithAuth("/api/advice/random");
-    if (res.ok) {
-      const data = await res.json();
-      if (data.advice) {
-        return {
-          id: data.id || Math.floor(Math.random() * 1000),
-          advice: data.advice
-        };
-      }
-    }
-  } catch (e) {
-    console.warn("Advice API fallback triggered:", e);
+  const res = await fetchWithAuth("/api/advice/random");
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.advice) {
+    throw new Error(data?.error || `Advice service unavailable (HTTP ${res.status})`);
   }
   return {
-    id: Math.floor(Math.random() * 1000),
-    advice: "Always write clean, modular code with clear comments and zero placeholders!"
+    id: Number(data.id) || Date.now(),
+    advice: data.advice
   };
 }
 
 /**
- * Fetch quote from backend resilient endpoint
+ * Fetch quote from backend live endpoint
  */
 export async function fetchLiveQuote(): Promise<QuoteItem> {
-  try {
-    const res = await fetchWithAuth("/api/quotes/random");
-    if (res.ok) {
-      const data = await res.json();
-      return {
-        id: data.id || 101,
-        quote: data.quote || "Simplicity is prerequisite for reliability.",
-        author: data.author || "Edsger W. Dijkstra"
-      };
-    }
-  } catch (e) {
-    console.warn("Quote API fallback triggered:", e);
+  const res = await fetchWithAuth("/api/quotes/random");
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.quote) {
+    throw new Error(data?.error || `Quotes service unavailable (HTTP ${res.status})`);
   }
   return {
-    id: 101,
-    quote: "Simplicity is prerequisite for reliability.",
-    author: "Edsger W. Dijkstra"
+    id: data.id || Date.now(),
+    quote: data.quote,
+    author: data.author || "Unknown"
   };
 }
 
 /**
- * Fetch random fact from backend resilient endpoint
+ * Fetch random animal/number fact from backend live endpoint
  */
 export async function fetchLiveFact(type: "cat" | "dog" | "number" = "cat"): Promise<FactItem> {
-  try {
-    const res = await fetchWithAuth(`/api/facts/random?type=${encodeURIComponent(type)}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (data.fact) {
-        return { fact: data.fact, type: data.type || type };
-      }
-    }
-  } catch (e) {
-    console.warn("Fact API fallback triggered:", e);
+  const res = await fetchWithAuth(`/api/facts/random?type=${encodeURIComponent(type)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.fact) {
+    throw new Error(data?.error || `Facts service unavailable (HTTP ${res.status})`);
   }
   return {
-    fact: type === "dog" ? "Dogs have three eyelids, including one called a nictitating membrane." : "Cats sleep for 70% of their lives on average.",
-    type: type
+    fact: data.fact,
+    type: data.type || type
   };
 }
 

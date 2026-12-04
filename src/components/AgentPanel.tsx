@@ -841,15 +841,15 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
                 {/* Personal Wish / Goal */}
                 {agent.personalWish && (
-                  <div className="mt-2.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-500 flex items-start gap-2 font-medium">
-                    <Target className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                  <div className="mt-2.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-400 flex items-start gap-2 font-medium">
+                    <Target className="w-4 h-4 text-amber-600 dark:text-amber-500 shrink-0 mt-0.5" />
                     <span><strong>Goal:</strong> "{agent.personalWish}"</span>
                   </div>
                 )}
 
                 {/* Instructions preview */}
                 {agent.instructions && (
-                  <p className="mt-2 text-[10px] text-slate-400 font-mono line-clamp-1 bg-slate-100 dark:bg-zinc-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-800">
+                  <p className="mt-2 text-[10px] text-slate-600 dark:text-slate-400 font-mono truncate bg-slate-100 dark:bg-zinc-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-800">
                     📋 {agent.instructions}
                   </p>
                 )}
@@ -914,7 +914,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
             </div>
 
             {/* Quick Chain Presets Selector Bar */}
-            <div className="mb-3 shrink-0 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <div className="mb-3 shrink-0 flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-amber-400" /> Presets:
               </span>

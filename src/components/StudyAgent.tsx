@@ -43,7 +43,7 @@ import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import mammoth from "mammoth";
 import { parseUploadedFile } from "../utils/documentParser";
-import { fetchWithAuth } from "../utils/apiAuth";
+import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
 // Configure pdfjs worker locally via bundled module asset
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -254,6 +254,18 @@ export const StudyAgent: React.FC<StudyAgentProps> = ({
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   const isLight = theme === "light";
+
+  useEffect(() => {
+    if (!inspectingDoc && !previewingHtmlNotes) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (previewingHtmlNotes) setPreviewingHtmlNotes(null);
+        else if (inspectingDoc) setInspectingDoc(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [inspectingDoc, previewingHtmlNotes]);
 
   // Initialize Speech Recognition if supported
   useEffect(() => {
@@ -505,106 +517,30 @@ ${documentContext}`;
         userTurnItem
       ];
 
-      let rawResponse = "";
-      try {
-        const res = await fetchWithAuth(
-          "/api/openrouter/chat",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              model: selectedModel,
-              messages: chatPayload,
-              temperature: 0.3,
-              max_tokens: 65536,
-              top_p: 0.95
-            })
-          },
-          apiKey
-        );
+      const res = await fetchWithAuth(
+        "/api/openrouter/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            model: selectedModel,
+            messages: chatPayload,
+            temperature: 0.3,
+            max_tokens: 65536,
+            top_p: 0.95
+          })
+        },
+        apiKey
+      );
 
-        if (res.ok) {
-          const data = await res.json();
-          rawResponse = data.choices?.[0]?.message?.content || "";
-        }
-      } catch (fetchErr) {
-        console.warn("Study Agent online endpoint unreachable, using local study intelligence fallback:", fetchErr);
+      if (!res.ok) {
+        const { message } = await extractApiErrorMessage(res, `AI request failed (${res.status})`);
+        throw new Error(message);
       }
 
-      // If online response empty or fetch failed, generate smart fallback based on documents and mode
-      if (!rawResponse || !rawResponse.trim()) {
-        const docTitle = documents[0]?.name || "Study Subject";
-        const docExcerpt = documents[0]?.extractedText ? documents[0].extractedText.slice(0, 300) : promptToSend;
-
-        if (currentMode === "quiz") {
-          rawResponse = `I have generated an interactive study quiz based on **"${docTitle}"**!
-
-\`\`\`json
-[
-  {
-    "id": "q1",
-    "question": "What is the primary core concept highlighted in ${docTitle}?",
-    "options": [
-      "Modular components and clean state management",
-      "Manual memory allocation in C",
-      "Database schema truncation",
-      "Unsynchronized async threads"
-    ],
-    "correctAnswerIndex": 0,
-    "explanation": "Modern application architecture prioritizes modular components, reactive state management, and clear data contracts.",
-    "pageCitation": "Page 1"
-  },
-  {
-    "id": "q2",
-    "question": "Which rule should always be applied when handling complex asynchronous tasks?",
-    "options": [
-      "Ignore rejection bounds",
-      "Implement robust error boundaries and graceful fallbacks",
-      "Block main thread indefinitely",
-      "Hardcode sensitive API tokens"
-    ],
-    "correctAnswerIndex": 1,
-    "explanation": "Resilient systems rely on error boundaries, fallback state handlers, and proper token security.",
-    "pageCitation": "Page 1"
-  }
-]
-\`\`\``;
-        } else if (currentMode === "html_notes") {
-          rawResponse = `Here is your customized HTML Study Cheatsheet for **"${docTitle}"**:
-
-\`\`\`html
-<!DOCTYPE html>
-<html>
-<head>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; }
-    .card { background: #1e293b; border-radius: 12px; padding: 1.5rem; border: 1px solid #334155; margin-bottom: 1rem; }
-    h1 { color: #38bdf8; margin-top: 0; }
-    .tag { background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>📚 Study Guide: ${docTitle}</h1>
-    <span class="tag">💡 CORE CONCEPT</span>
-    <p>${docExcerpt || "Comprehensive study cheatsheet automatically structured for fast learning."}</p>
-  </div>
-</body>
-</html>
-\`\`\``;
-        } else {
-          rawResponse = `**Study Analysis: ${docTitle}**
-
-**Topic Overview**
-${promptToSend}
-
-**Detailed Breakdown**
-${docExcerpt}
-
-**Key Takeaways**
-- **Core Principles**: Comprehensive coverage of the material with maximum depth and clarity.
-- **Essential Rules**: Understand core concepts and logical flows before applying advanced techniques.
-- **Best Practices**: Structure study notes cleanly with simple bold headings for effortless review.`;
-        }
+      const data = await res.json();
+      const rawResponse: string = data.choices?.[0]?.message?.content || "";
+      if (!rawResponse.trim()) {
+        throw new Error("AI model returned an empty study response.");
       }
 
       // Parse JSON quiz block if in quiz mode
@@ -889,9 +825,9 @@ ${docExcerpt}
   };
 
   return (
-    <div className={`h-full w-full flex-1 flex flex-col md:flex-row overflow-hidden ${isLight ? "bg-slate-50 text-slate-800" : "bg-[#0b1120] text-slate-100"}`}>
+    <div className={`h-full w-full flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden ${isLight ? "bg-slate-50 text-slate-800" : "bg-[#0b1120] text-slate-100"}`}>
       {/* Left Sidebar: Documents, Pages, & Audio Controls */}
-      <div className={`w-full md:w-80 border-r flex flex-col shrink-0 ${isLight ? "bg-white border-slate-200" : "bg-[#0f172a] border-slate-800"}`}>
+      <div className={`w-full md:w-80 border-b md:border-b-0 md:border-r flex flex-col shrink-0 md:overflow-y-auto ${isLight ? "bg-white border-slate-200" : "bg-[#0f172a] border-slate-800"}`}>
         {/* Sidebar Header */}
         <div className="p-4 border-b border-inherit flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -1052,6 +988,7 @@ ${docExcerpt}
                     onClick={() => setInspectingDoc(doc)}
                     className="p-1 rounded text-slate-400 hover:text-amber-500 hover:bg-amber-500/10 cursor-pointer"
                     title="View Parsed Pages"
+                    aria-label={`View parsed pages for ${doc.name}`}
                   >
                     <Eye className="w-3.5 h-3.5" />
                   </button>
@@ -1059,6 +996,7 @@ ${docExcerpt}
                     onClick={() => handleRemoveDoc(doc.id)}
                     className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
                     title="Remove Document"
+                    aria-label={`Remove ${doc.name}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1103,16 +1041,18 @@ ${docExcerpt}
       </div>
 
       {/* Main Workspace */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
+      <div className="flex-1 flex flex-col min-h-[480px] md:min-h-0 md:h-full md:overflow-hidden">
         {/* Mode Selector Header */}
         <div className={`p-3 border-b flex flex-wrap items-center justify-between gap-3 ${isLight ? "bg-white border-slate-200" : "bg-[#0f172a] border-slate-800"}`}>
-          <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-1">
             <button
               onClick={() => setActiveMode("explain")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
                 activeMode === "explain"
                   ? "bg-amber-500 text-white shadow-md shadow-amber-500/20 font-semibold"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/10"
+                  : isLight
+                  ? "bg-slate-100 text-slate-700 hover:bg-amber-500/10"
+                  : "bg-slate-800 text-slate-300 hover:bg-amber-500/10"
               }`}
             >
               <GraduationCap className="w-3.5 h-3.5" />
@@ -1121,10 +1061,12 @@ ${docExcerpt}
 
             <button
               onClick={() => setActiveMode("quiz")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
                 activeMode === "quiz"
                   ? "bg-amber-500 text-white shadow-md shadow-amber-500/20 font-semibold"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/10"
+                  : isLight
+                  ? "bg-slate-100 text-slate-700 hover:bg-amber-500/10"
+                  : "bg-slate-800 text-slate-300 hover:bg-amber-500/10"
               }`}
             >
               <HelpCircle className="w-3.5 h-3.5" />
@@ -1133,10 +1075,12 @@ ${docExcerpt}
 
             <button
               onClick={() => setActiveMode("html_notes")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
                 activeMode === "html_notes"
                   ? "bg-amber-500 text-white shadow-md shadow-amber-500/20 font-semibold"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/10"
+                  : isLight
+                  ? "bg-slate-100 text-slate-700 hover:bg-amber-500/10"
+                  : "bg-slate-800 text-slate-300 hover:bg-amber-500/10"
               }`}
             >
               <Code className="w-3.5 h-3.5" />
@@ -1145,10 +1089,12 @@ ${docExcerpt}
 
             <button
               onClick={() => setActiveMode("summary")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all ${
                 activeMode === "summary"
                   ? "bg-amber-500 text-white shadow-md shadow-amber-500/20 font-semibold"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/10"
+                  : isLight
+                  ? "bg-slate-100 text-slate-700 hover:bg-amber-500/10"
+                  : "bg-slate-800 text-slate-300 hover:bg-amber-500/10"
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -1157,7 +1103,7 @@ ${docExcerpt}
           </div>
 
           {/* Preset Buttons */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => handleSendMessage("Please give me a complete, jargon-free explanation with real-world analogies.", "explain")}
               disabled={isGenerating}
@@ -1208,7 +1154,7 @@ ${docExcerpt}
                       : "bg-[#1e293b] border border-slate-700 text-slate-100 rounded-bl-none"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-3 text-[10px] opacity-70 border-b border-white/10 pb-1">
+                  <div className={`flex items-center justify-between gap-3 text-[10px] opacity-80 border-b pb-1 ${msg.role === "user" ? "border-white/25" : isLight ? "border-slate-200" : "border-white/10"}`}>
                     <span className="font-semibold">
                       {msg.role === "user" ? "You (Student)" : "Study Agent Teacher"}
                     </span>
@@ -1219,6 +1165,7 @@ ${docExcerpt}
                           onClick={() => toggleSpeech(msg.id, msg.content)}
                           className="hover:opacity-100 opacity-70 transition-opacity cursor-pointer p-0.5"
                           title="Listen to explanation"
+                          aria-label={isSpeaking && speakingMsgId === msg.id ? "Stop reading explanation" : "Listen to explanation"}
                         >
                           {isSpeaking && speakingMsgId === msg.id ? (
                             <VolumeX className="w-3.5 h-3.5 text-amber-400" />
@@ -1237,26 +1184,26 @@ ${docExcerpt}
 
                   {/* Interactive Quiz Engine Card */}
                   {msg.quizData && msg.quizData.length > 0 && (
-                    <div className="mt-3 p-4 rounded-xl border bg-slate-900/90 text-slate-100 border-amber-500/30 space-y-4">
-                      <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                        <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                    <div className={`mt-3 p-4 rounded-xl border space-y-4 ${isLight ? "bg-slate-50 text-slate-900 border-amber-200" : "bg-slate-900/90 text-slate-100 border-amber-500/30"}`}>
+                      <div className={`flex flex-wrap items-center justify-between gap-2 border-b pb-2 ${isLight ? "border-slate-200" : "border-slate-800"}`}>
+                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                           <HelpCircle className="w-4 h-4" />
                           Interactive Quiz ({msg.quizData.length} Questions)
                         </span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 bg-amber-500/20 text-amber-300 rounded-full">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 bg-amber-500/20 text-amber-700 dark:text-amber-300 rounded-full">
                           Score: {msg.quizData.filter((q) => q.isSubmitted && q.userSelectedIndex === q.correctAnswerIndex).length} / {msg.quizData.length}
                         </span>
                       </div>
 
                       <div className="space-y-4">
                         {msg.quizData.map((q, qIdx) => (
-                          <div key={q.id || qIdx} className="p-3 rounded-lg bg-slate-800/80 border border-slate-700/80 space-y-2">
+                          <div key={q.id || qIdx} className={`p-3 rounded-lg border space-y-2 ${isLight ? "bg-white border-slate-200" : "bg-slate-800/80 border-slate-700/80"}`}>
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-xs font-semibold text-slate-100">
+                              <p className={`text-xs font-semibold ${isLight ? "text-slate-900" : "text-slate-100"}`}>
                                 {qIdx + 1}. {q.question}
                               </p>
                               {q.pageCitation && (
-                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono shrink-0">
+                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 font-mono shrink-0">
                                   {q.pageCitation}
                                 </span>
                               )}
@@ -1267,12 +1214,18 @@ ${docExcerpt}
                                 const isSelected = q.userSelectedIndex === optIdx;
                                 const isCorrect = q.correctAnswerIndex === optIdx;
 
-                                let btnClass = "bg-slate-700/50 hover:bg-slate-700 text-slate-200 border-slate-600";
+                                let btnClass = isLight
+                                  ? "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-300"
+                                  : "bg-slate-700/50 hover:bg-slate-700 text-slate-200 border-slate-600";
                                 if (q.isSubmitted) {
                                   if (isCorrect) {
-                                    btnClass = "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-semibold";
+                                    btnClass = isLight
+                                      ? "bg-emerald-50 border-emerald-500 text-emerald-700 font-semibold"
+                                      : "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-semibold";
                                   } else if (isSelected && !isCorrect) {
-                                    btnClass = "bg-rose-500/20 border-rose-500 text-rose-300";
+                                    btnClass = isLight
+                                      ? "bg-rose-50 border-rose-500 text-rose-700"
+                                      : "bg-rose-500/20 border-rose-500 text-rose-300";
                                   }
                                 }
 
@@ -1283,16 +1236,16 @@ ${docExcerpt}
                                     className={`p-2 rounded-lg border text-left text-xs transition-all flex items-center justify-between cursor-pointer ${btnClass}`}
                                   >
                                     <span>{opt}</span>
-                                    {q.isSubmitted && isCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 ml-1" />}
-                                    {q.isSubmitted && isSelected && !isCorrect && <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 ml-1" />}
+                                    {q.isSubmitted && isCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0 ml-1" />}
+                                    {q.isSubmitted && isSelected && !isCorrect && <XCircle className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400 shrink-0 ml-1" />}
                                   </button>
                                 );
                               })}
                             </div>
 
                             {q.isSubmitted && (
-                              <div className="p-2.5 rounded bg-slate-900 border border-slate-800 text-[11px] text-slate-300 space-y-1">
-                                <span className="font-bold text-amber-400">Explanation: </span>
+                              <div className={`p-2.5 rounded border text-[11px] space-y-1 ${isLight ? "bg-amber-50/70 border-amber-200 text-slate-700" : "bg-slate-900 border-slate-800 text-slate-300"}`}>
+                                <span className="font-bold text-amber-600 dark:text-amber-400">Explanation: </span>
                                 {q.explanation}
                               </div>
                             )}
@@ -1304,12 +1257,12 @@ ${docExcerpt}
 
                   {/* HTML Notes Cheatsheet Box */}
                   {msg.htmlNotesContent && (
-                    <div className="mt-3 p-3 rounded-xl border bg-gradient-to-r from-amber-500/10 to-orange-500/10 border-amber-500/30 flex items-center justify-between gap-3">
+                    <div className="mt-3 p-3 rounded-xl border bg-gradient-to-r from-amber-500/10 to-orange-500/10 border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <Code className="w-5 h-5 text-amber-500" />
                         <div>
                           <p className="text-xs font-bold text-amber-600 dark:text-amber-400">Interactive HTML Cheatsheet Ready</p>
-                          <p className="text-[10px] text-slate-400">Complete standalone formatted document</p>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400">Complete standalone formatted document</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1321,7 +1274,7 @@ ${docExcerpt}
                         </button>
                         <button
                           onClick={() => handleDownloadHtml(msg.htmlNotesContent || "")}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs font-medium flex items-center gap-1 cursor-pointer hover:bg-slate-700"
+                          className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1 cursor-pointer ${isLight ? "bg-slate-200 text-slate-800 hover:bg-slate-300" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`}
                         >
                           <Download className="w-3 h-3" /> Download .html
                         </button>
@@ -1369,9 +1322,12 @@ ${docExcerpt}
               className={`p-2.5 rounded-xl border transition-all cursor-pointer shrink-0 ${
                 isListening
                   ? "bg-rose-500 text-white border-rose-600 animate-pulse"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:text-amber-500"
+                  : isLight
+                  ? "bg-slate-100 text-slate-700 border-slate-300 hover:text-amber-600"
+                  : "bg-slate-800 text-slate-300 border-slate-700 hover:text-amber-400"
               }`}
               title={isListening ? "Listening... click to stop" : "Speak to AI Teacher"}
+              aria-label={isListening ? "Stop voice input" : "Speak to AI Teacher"}
             >
               {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
             </button>
@@ -1409,30 +1365,43 @@ ${docExcerpt}
 
       {/* Document Inspector Modal */}
       {inspectingDoc && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`w-full max-w-3xl max-h-[80vh] rounded-2xl border flex flex-col shadow-2xl ${isLight ? "bg-white border-slate-200" : "bg-[#0f172a] border-slate-800"}`}>
-            <div className="p-4 border-b flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-amber-500" />
-                <h3 className="font-bold text-sm">{inspectingDoc.name} ({inspectingDoc.pages.length} Pages)</h3>
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setInspectingDoc(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Inspecting ${inspectingDoc.name}`}
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-3xl max-h-[80vh] rounded-2xl border flex flex-col shadow-2xl overflow-hidden ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#0f172a] border-slate-800 text-slate-100"}`}
+          >
+            <div className={`p-4 border-b flex items-center justify-between ${isLight ? "border-slate-200" : "border-slate-800"}`}>
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-5 h-5 text-amber-500 shrink-0" />
+                <h3 className="font-bold text-sm truncate">{inspectingDoc.name} ({inspectingDoc.pages.length} Pages)</h3>
               </div>
-              <button onClick={() => setInspectingDoc(null)} className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer">
+              <button
+                onClick={() => setInspectingDoc(null)}
+                aria-label="Close document inspector"
+                className={`p-1 rounded-lg cursor-pointer ${isLight ? "hover:bg-slate-100 text-slate-600" : "hover:bg-slate-800 text-slate-300"}`}
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-4 overflow-y-auto font-mono text-xs leading-relaxed whitespace-pre-wrap flex-1 bg-slate-950 text-slate-200 rounded-b-2xl space-y-4">
+            <div className={`p-4 overflow-y-auto font-mono text-xs leading-relaxed whitespace-pre-wrap flex-1 space-y-4 ${isLight ? "bg-slate-50 text-slate-800" : "bg-slate-950 text-slate-200"}`}>
               {inspectingDoc.pages.map((p) => (
-                <div key={p.pageNum} className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
-                  <div className="text-amber-400 font-bold border-b border-slate-800 pb-1.5 flex items-center justify-between">
+                <div key={p.pageNum} className={`p-3 rounded-lg border space-y-2 ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-800"}`}>
+                  <div className={`font-bold border-b pb-1.5 flex items-center justify-between ${isLight ? "text-amber-600 border-slate-200" : "text-amber-400 border-slate-800"}`}>
                     <span>--- Page {p.pageNum} ---</span>
                     {p.imageDataUrl && (
-                      <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-sans">
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 font-sans">
                         📷 Visual Canvas Loaded
                       </span>
                     )}
                   </div>
                   {p.imageDataUrl && (
-                    <div className="my-2 p-2 bg-slate-950 border border-slate-800 rounded-lg flex items-center justify-center max-h-64 overflow-hidden">
+                    <div className={`my-2 p-2 border rounded-lg flex items-center justify-center max-h-64 overflow-hidden ${isLight ? "bg-slate-100 border-slate-200" : "bg-slate-950 border-slate-800"}`}>
                       <img src={p.imageDataUrl} alt={`Visual Page ${p.pageNum}`} className="max-h-60 object-contain rounded" />
                     </div>
                   )}
@@ -1446,8 +1415,17 @@ ${docExcerpt}
 
       {/* HTML Notes Live Preview Modal */}
       {previewingHtmlNotes && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-5xl h-[85vh] rounded-2xl bg-white text-slate-900 flex flex-col shadow-2xl overflow-hidden">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPreviewingHtmlNotes(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Live HTML Cheatsheet Preview"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-5xl h-[85vh] rounded-2xl bg-white text-slate-900 flex flex-col shadow-2xl overflow-hidden"
+          >
             <div className="p-3 bg-slate-900 text-slate-100 flex items-center justify-between border-b border-slate-800">
               <span className="text-xs font-bold text-amber-400 flex items-center gap-2">
                 <Code className="w-4 h-4" /> Live HTML Cheatsheet Preview
@@ -1459,7 +1437,11 @@ ${docExcerpt}
                 >
                   <Download className="w-3.5 h-3.5" /> Download .html
                 </button>
-                <button onClick={() => setPreviewingHtmlNotes(null)} className="p-1 hover:bg-slate-800 rounded cursor-pointer">
+                <button
+                  onClick={() => setPreviewingHtmlNotes(null)}
+                  aria-label="Close HTML preview"
+                  className="p-1 hover:bg-slate-800 rounded cursor-pointer"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>

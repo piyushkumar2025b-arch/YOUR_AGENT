@@ -602,35 +602,41 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
         finalPath += `?${queryParts.join("&")}`;
       }
 
-      // Try REAL fetch first against the running Express/Vite server!
+      const base = serverUrl && serverUrl.trim() && !serverUrl.includes("localhost:3000")
+        ? serverUrl.replace(/\/$/, "")
+        : "";
+      const targetUrl = finalPath.startsWith("/") ? `${base}${finalPath}` : `${base}/${finalPath}`;
+
       let realRes: Response | null = null;
       let realData: any = null;
+      let fetchErrorMessage = "";
       const resHeaders: Record<string, string> = {};
 
       try {
-        const targetUrl = finalPath.startsWith("/") ? finalPath : `/${finalPath}`;
         realRes = await fetch(targetUrl, {
           method: currentEndpoint.method,
           headers: {
             "Accept": "application/json",
             ...(testAuthToken ? { "Authorization": testAuthToken } : {}),
-            ...(currentEndpoint.method === "POST" || currentEndpoint.method === "PUT" ? { "Content-Type": "application/json" } : {})
+            ...(currentEndpoint.method === "POST" || currentEndpoint.method === "PUT" || currentEndpoint.method === "PATCH"
+              ? { "Content-Type": "application/json" }
+              : {})
           },
-          body: (currentEndpoint.method === "POST" || currentEndpoint.method === "PUT") && testBodyValue ? testBodyValue : undefined
+          body: (currentEndpoint.method === "POST" || currentEndpoint.method === "PUT" || currentEndpoint.method === "PATCH") && testBodyValue
+            ? testBodyValue
+            : undefined
         });
 
-        if (realRes) {
-          const contentType = realRes.headers.get("content-type") || "";
-          if (contentType.includes("application/json")) {
-            realData = await realRes.json();
-          } else {
-            const rawText = await realRes.text();
-            try { realData = JSON.parse(rawText); } catch { realData = rawText; }
-          }
-          realRes.headers.forEach((v, k) => { resHeaders[k] = v; });
+        const contentType = realRes.headers.get("content-type") || "";
+        if (contentType.includes("application/json")) {
+          realData = await realRes.json();
+        } else {
+          const rawText = await realRes.text();
+          try { realData = JSON.parse(rawText); } catch { realData = rawText; }
         }
-      } catch (fetchErr) {
-        // Fallback to example schema if route is not mounted on server
+        realRes.headers.forEach((v, k) => { resHeaders[k] = v; });
+      } catch (fetchErr: any) {
+        fetchErrorMessage = fetchErr?.message || `Failed to reach ${targetUrl}`;
       }
 
       const durationMs = Math.round(performance.now() - startTime);
@@ -643,44 +649,24 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
           data: realData,
           headers: resHeaders
         });
-        showToast(`✅ Live Response: HTTP ${realRes.status} in ${durationMs}ms`);
+        showToast(`Live Response: HTTP ${realRes.status} in ${durationMs}ms`);
       } else {
-        let mockPayload: any = null;
-        if (currentEndpoint.responses[0]?.exampleJson) {
-          try {
-            mockPayload = JSON.parse(currentEndpoint.responses[0].exampleJson);
-          } catch {
-            mockPayload = { message: currentEndpoint.responses[0].description };
-          }
-        } else {
-          mockPayload = { success: true, timestamp: Date.now() };
-        }
-
-        // If user provided a body for POST/PUT, reflect it in the output
-        if ((currentEndpoint.method === "POST" || currentEndpoint.method === "PUT") && testBodyValue) {
-          try {
-            const parsed = JSON.parse(testBodyValue);
-            mockPayload = { ...mockPayload, submittedData: parsed, id: `gen_${Math.floor(Math.random() * 89999 + 10000)}` };
-          } catch { }
-        }
-
         setTestResponse({
-          status: currentEndpoint.responses[0]?.status || 200,
-          statusText: currentEndpoint.responses[0]?.status === 201 ? "Created" : "OK (Spec Schema)",
+          status: 0,
+          statusText: "Network Error",
           durationMs,
-          data: mockPayload,
-          headers: {
-            "content-type": "application/json; charset=utf-8",
-            "x-powered-by": "Express / OpenAPI Schema Engine",
-            "x-response-time": `${durationMs}ms`
-          }
+          data: {
+            error: fetchErrorMessage || "Target server unreachable or blocked by CORS.",
+            targetUrl
+          },
+          headers: {}
         });
-        showToast(`⚡ Spec schema response verified in ${durationMs}ms`);
+        showToast(`Request failed (${fetchErrorMessage || "unreachable"})`);
       }
     } catch (err: any) {
       setTestResponse({
         status: 500,
-        statusText: "Internal Error",
+        statusText: "Execution Error",
         durationMs: Math.round(performance.now() - startTime),
         data: { error: err.message || "Request failed" },
         headers: { "content-type": "application/json" }
@@ -777,50 +763,50 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
       </div>
 
       {/* Sub-header / View Tabs */}
-      <div className={`px-5 py-2 border-b flex items-center justify-between gap-4 text-xs ${theme === "dark" ? "bg-slate-900/50 border-slate-800" : "bg-slate-100/70 border-slate-200"}`}>
-        <div className="flex items-center gap-1">
+      <div className={`px-4 sm:px-5 py-2 border-b flex items-center justify-between gap-4 text-xs ${theme === "dark" ? "bg-slate-900/50 border-slate-800" : "bg-slate-100/70 border-slate-200"}`}>
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveViewMode("docs")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activeViewMode === "docs"
                 ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <FileText className="w-3.5 h-3.5 text-emerald-400" />
+            <FileText className="w-3.5 h-3.5 text-emerald-500" />
             <span>Interactive Docs & Runner</span>
           </button>
           <button
             onClick={() => setActiveViewMode("spec")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activeViewMode === "spec"
                 ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <FileJson className="w-3.5 h-3.5 text-amber-400" />
+            <FileJson className="w-3.5 h-3.5 text-amber-500" />
             <span>OpenAPI 3.1 JSON</span>
           </button>
           <button
             onClick={() => setActiveViewMode("client-sdk")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activeViewMode === "client-sdk"
                 ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Code className="w-3.5 h-3.5 text-cyan-400" />
+            <Code className="w-3.5 h-3.5 text-cyan-500" />
             <span>TypeScript SDK</span>
           </button>
           <button
             onClick={() => setActiveViewMode("schemas")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               activeViewMode === "schemas"
                 ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Layers className="w-3.5 h-3.5 text-purple-400" />
+            <Layers className="w-3.5 h-3.5 text-purple-500" />
             <span>Data Models ({schemas.length})</span>
           </button>
         </div>
@@ -912,11 +898,11 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
                           <span className={`px-2 py-0.5 text-[10px] font-bold rounded border uppercase shrink-0 ${getMethodBadgeClass(ep.method)}`}>
                             {ep.method}
                           </span>
-                          <span className="text-xs font-mono font-medium truncate text-slate-200">
+                          <span className={`text-xs font-mono font-medium truncate ${theme === "dark" ? "text-slate-200" : "text-slate-800"}`}>
                             {ep.path}
                           </span>
                         </div>
-                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 transition-transform ${isSelected ? "text-emerald-400 translate-x-0.5" : "text-slate-500"}`} />
+                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 transition-transform ${isSelected ? "text-emerald-500 translate-x-0.5" : "text-slate-500"}`} />
                       </button>
                     );
                   })
@@ -924,7 +910,7 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
               </div>
 
               {/* Add New Endpoint Quick Button */}
-              <div className="p-3 border-t">
+              <div className={`p-3 border-t ${theme === "dark" ? "border-slate-800" : "border-slate-200"}`}>
                 <button
                   onClick={() => {
                     const newId = `ep-${Date.now()}`;
@@ -945,7 +931,7 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
                     setSelectedEndpointId(newId);
                     showToast("Added new endpoint!");
                   }}
-                  className={`w-full py-2 px-3 text-xs font-medium rounded-lg border border-dashed flex items-center justify-center gap-1.5 transition-colors ${
+                  className={`w-full py-2 px-3 text-xs font-medium rounded-lg border border-dashed flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     theme === "dark"
                       ? "border-slate-700 hover:border-emerald-500 text-slate-300 hover:text-emerald-400 hover:bg-slate-800/50"
                       : "border-slate-300 hover:border-emerald-600 text-slate-700 hover:text-emerald-600 hover:bg-emerald-50"
@@ -958,17 +944,17 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
             </div>
 
             {/* Right Pane: Endpoint Details & Interactive Test Bench */}
-            <div className="flex-1 flex flex-col h-full overflow-y-auto p-5 space-y-6">
+            <div className="flex-1 flex flex-col h-full overflow-y-auto p-4 sm:p-5 space-y-6">
               {currentEndpoint && (
                 <>
                   {/* Endpoint Header Card */}
                   <div className={`p-4 rounded-xl border ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2.5 py-1 text-xs font-bold rounded-md border uppercase ${getMethodBadgeClass(currentEndpoint.method)}`}>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`px-2.5 py-1 text-xs font-bold rounded-md border uppercase shrink-0 ${getMethodBadgeClass(currentEndpoint.method)}`}>
                           {currentEndpoint.method}
                         </span>
-                        <h2 className="text-base font-mono font-bold">{currentEndpoint.path}</h2>
+                        <h2 className="text-base font-mono font-bold truncate">{currentEndpoint.path}</h2>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -981,20 +967,22 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
                             setSelectedEndpointId(endpoints[0].id);
                             showToast("Deleted endpoint.");
                           }}
-                          className="px-2.5 py-1 text-xs text-rose-400 hover:bg-rose-500/10 rounded-md transition-colors flex items-center gap-1"
+                          className="px-2.5 py-1 text-xs text-rose-500 hover:bg-rose-500/10 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" />
                           <span>Delete</span>
                         </button>
                       </div>
                     </div>
-                    <p className="text-xs text-slate-400 mb-3">{currentEndpoint.description || currentEndpoint.summary}</p>
+                    <p className={`text-xs mb-3 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{currentEndpoint.description || currentEndpoint.summary}</p>
                     <div className="flex items-center gap-2 flex-wrap text-xs">
                       <span className="text-slate-500 flex items-center gap-1">
                         <Tag className="w-3 h-3" /> Tags:
                       </span>
                       {currentEndpoint.tags.map(t => (
-                        <span key={t} className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px]">
+                        <span key={t} className={`px-2 py-0.5 rounded text-[11px] ${
+                          theme === "dark" ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-700"
+                        }`}>
                           {t}
                         </span>
                       ))}
@@ -1140,11 +1128,11 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
                   {/* Live Response Panel */}
                   {testResponse && (
                     <div className={`p-4 rounded-xl border space-y-3 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Response</h3>
-                          <span className={`px-2 py-0.5 text-xs font-bold rounded ${testResponse.status < 300 ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-rose-500/20 text-rose-400 border border-rose-500/30"}`}>
-                            {testResponse.status} {testResponse.statusText}
+                          <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Response</h3>
+                          <span className={`px-2 py-0.5 text-xs font-bold rounded border ${testResponse.status >= 200 && testResponse.status < 300 ? "bg-emerald-500/20 text-emerald-500 border-emerald-500/30" : "bg-rose-500/20 text-rose-500 border-rose-500/30"}`}>
+                            {testResponse.status || "ERR"} {testResponse.statusText}
                           </span>
                           <span className="text-[11px] text-slate-500 flex items-center gap-1">
                             <Clock className="w-3 h-3" /> {testResponse.durationMs}ms
@@ -1152,7 +1140,7 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
                         </div>
                         <button
                           onClick={() => handleCopy(JSON.stringify(testResponse.data, null, 2), "Response JSON")}
-                          className="text-xs text-slate-400 hover:text-white flex items-center gap-1"
+                          className={`text-xs flex items-center gap-1 cursor-pointer ${theme === "dark" ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"}`}
                         >
                           <Copy className="w-3 h-3" /> Copy Output
                         </button>
@@ -1168,7 +1156,7 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
 
                   {/* Standard Responses Specs */}
                   <div className={`p-4 rounded-xl border space-y-3 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
                       Configured Schema Responses
                     </h3>
                     <div className="space-y-2">
@@ -1176,14 +1164,16 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
                         <div key={r.status} className={`p-3 rounded-lg border text-xs ${theme === "dark" ? "bg-slate-950/60 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
                           <div className="flex items-center justify-between mb-1">
                             <div className="flex items-center gap-2">
-                              <span className={`px-1.5 py-0.5 rounded font-bold font-mono text-[11px] ${r.status < 300 ? "text-emerald-400 bg-emerald-500/10" : "text-rose-400 bg-rose-500/10"}`}>
+                              <span className={`px-1.5 py-0.5 rounded font-bold font-mono text-[11px] ${r.status < 300 ? "text-emerald-500 bg-emerald-500/10" : "text-rose-500 bg-rose-500/10"}`}>
                                 {r.status}
                               </span>
-                              <span className="font-medium text-slate-300">{r.description}</span>
+                              <span className={`font-medium ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>{r.description}</span>
                             </div>
                           </div>
                           {r.exampleJson && (
-                            <pre className="mt-2 p-2 rounded bg-slate-900 text-slate-400 font-mono text-[11px] overflow-x-auto">
+                            <pre className={`mt-2 p-2 rounded font-mono text-[11px] overflow-x-auto ${
+                              theme === "dark" ? "bg-slate-900 text-slate-400" : "bg-slate-100 text-slate-700"
+                            }`}>
                               {r.exampleJson}
                             </pre>
                           )}
@@ -1199,25 +1189,25 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
 
         {/* VIEW 2: OPENAPI 3.1 JSON SPEC */}
         {activeViewMode === "spec" && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden p-5">
-            <div className="flex items-center justify-between mb-3">
+          <div className="flex-1 flex flex-col h-full overflow-hidden p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h2 className="text-sm font-bold">OpenAPI 3.1.0 Specification JSON</h2>
-                <p className="text-xs text-slate-400">Valid OpenAPI specification conforming to modern REST guidelines</p>
+                <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Valid OpenAPI specification conforming to modern REST guidelines</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleCopy(openApiJsonString, "OpenAPI JSON")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${
                     theme === "dark" ? "bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-800"
                   }`}
                 >
-                  {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>Copy JSON</span>
                 </button>
                 <button
                   onClick={() => handleSaveToWorkspace("openapi.json", openApiJsonString)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save openapi.json</span>
@@ -1234,25 +1224,25 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
 
         {/* VIEW 3: TYPESCRIPT CLIENT SDK */}
         {activeViewMode === "client-sdk" && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden p-5">
-            <div className="flex items-center justify-between mb-3">
+          <div className="flex-1 flex flex-col h-full overflow-hidden p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h2 className="text-sm font-bold">Generated TypeScript API Client SDK</h2>
-                <p className="text-xs text-slate-400">Full typed client with fetch wrapper, error handling, parameter encoding & auth headers</p>
+                <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Full typed client with fetch wrapper, error handling, parameter encoding & auth headers</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleCopy(generatedClientSdk, "TypeScript SDK")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${
                     theme === "dark" ? "bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-800"
                   }`}
                 >
-                  {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>Copy SDK</span>
                 </button>
                 <button
                   onClick={() => handleSaveToWorkspace("src/services/apiClient.ts", generatedClientSdk)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1.5 shadow"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1.5 shadow cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save to src/services/apiClient.ts</span>
@@ -1269,11 +1259,11 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
 
         {/* VIEW 4: SCHEMAS & MODELS */}
         {activeViewMode === "schemas" && (
-          <div className="flex-1 flex flex-col h-full overflow-y-auto p-5 space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="flex-1 flex flex-col h-full overflow-y-auto p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold">Reusable Component Schemas</h2>
-                <p className="text-xs text-slate-400">Data models defined in OpenAPI #/components/schemas</p>
+                <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Data models defined in OpenAPI #/components/schemas</p>
               </div>
               <button
                 onClick={() => {
@@ -1288,7 +1278,7 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
                   setSchemas(prev => [...prev, newModel]);
                   showToast(`Added schema "${newModel.name}"`);
                 }}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 shadow"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 shadow cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Data Model</span>
@@ -1300,26 +1290,26 @@ export const OpenApiStudioAgent: React.FC<OpenApiStudioAgentProps> = ({
                 <div key={s.name} className={`p-4 rounded-xl border space-y-3 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-sm font-bold font-mono text-purple-400">{s.name}</h3>
-                      <p className="text-xs text-slate-400">{s.description}</p>
+                      <h3 className="text-sm font-bold font-mono text-purple-500">{s.name}</h3>
+                      <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{s.description}</p>
                     </div>
                   </div>
-                  <div className="border-t border-slate-800 pt-2">
+                  <div className={`border-t pt-2 ${theme === "dark" ? "border-slate-800" : "border-slate-200"}`}>
                     <table className="w-full text-xs text-left">
                       <thead>
-                        <tr className="text-slate-500 border-b border-slate-800/60">
+                        <tr className={`border-b ${theme === "dark" ? "text-slate-500 border-slate-800/60" : "text-slate-600 border-slate-200"}`}>
                           <th className="py-1">Property</th>
                           <th className="py-1">Type</th>
                           <th className="py-1">Required</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/40">
+                      <tbody className={`divide-y ${theme === "dark" ? "divide-slate-800/40" : "divide-slate-200"}`}>
                         {s.properties.map(p => (
                           <tr key={p.name}>
-                            <td className="py-1 font-mono text-slate-200">{p.name}</td>
-                            <td className="py-1 font-mono text-cyan-400">{p.type}</td>
+                            <td className={`py-1 font-mono ${theme === "dark" ? "text-slate-200" : "text-slate-800"}`}>{p.name}</td>
+                            <td className="py-1 font-mono text-cyan-500">{p.type}</td>
                             <td className="py-1">
-                              {p.required ? <span className="text-rose-400 text-[10px] font-bold">YES</span> : <span className="text-slate-500 text-[10px]">NO</span>}
+                              {p.required ? <span className="text-rose-500 text-[10px] font-bold">YES</span> : <span className="text-slate-500 text-[10px]">NO</span>}
                             </td>
                           </tr>
                         ))}

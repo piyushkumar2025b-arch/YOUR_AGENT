@@ -89,7 +89,16 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
     }
   }, [isOpen, files]);
 
-  // Clean up speech on close
+  // Clean up speech on close & handle Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   useEffect(() => {
     return () => {
       if (speechControllerRef.current) {
@@ -234,53 +243,66 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Google Services and Multimodal Studio"
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+    >
       <div
+        onClick={(e) => e.stopPropagation()}
         className={`w-full max-w-5xl max-h-[92vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${
           isDark ? "bg-zinc-950 border-zinc-800 text-zinc-100" : "bg-white border-slate-200 text-slate-800"
         }`}
       >
         {/* MODAL HEADER */}
         <div
-          className={`p-5 border-b flex flex-wrap items-center justify-between gap-4 ${
+          className={`p-4 sm:p-5 border-b flex flex-wrap items-center justify-between gap-4 ${
             isDark ? "bg-zinc-900/80 border-zinc-800" : "bg-slate-100 border-slate-200"
           }`}
         >
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/20">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-500/20 shrink-0">
               <Sparkles className="w-6 h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold tracking-tight">Google Services & Multimodal Studio</h2>
-                <span className="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                <span className={`px-2.5 py-0.5 text-xs font-extrabold rounded-full border ${
+                  isDark ? "bg-blue-500/15 text-blue-400 border-blue-500/30" : "bg-blue-50 text-blue-700 border-blue-200"
+                }`}>
                   Zero Latency Suite
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                 Google Sheets, Docs, Tasks, Drive, Gemini Multimodal Vision, and Voice Narration.
               </p>
             </div>
           </div>
 
           <button
+            type="button"
+            aria-label="Close Google Services modal"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-zinc-800 cursor-pointer transition-colors"
+            className={`p-2 rounded-xl cursor-pointer transition-colors ${
+              isDark ? "text-slate-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"
+            }`}
           >
             ✕
           </button>
         </div>
 
         {/* NAVIGATION TABS */}
-        <div className={`px-5 py-2.5 border-b flex items-center gap-2 overflow-x-auto text-xs font-bold ${
+        <div className={`px-4 sm:px-5 py-2.5 border-b flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-bold ${
           isDark ? "bg-zinc-900/40 border-zinc-800/80" : "bg-slate-50 border-slate-200"
         }`}>
           <button
             onClick={() => setActiveTab("workspace")}
-            className={`px-3.5 py-2 rounded-xl flex items-center gap-2 cursor-pointer transition-all ${
+            className={`px-3.5 py-2 rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               activeTab === "workspace"
                 ? "bg-blue-600 text-white shadow-sm shadow-blue-500/30"
-                : "text-slate-400 hover:text-zinc-200 hover:bg-zinc-800/50"
+                : isDark ? "text-slate-400 hover:text-zinc-200 hover:bg-zinc-800/50" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
             }`}
           >
             <FileSpreadsheet className="w-4 h-4" />
@@ -289,10 +311,10 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
 
           <button
             onClick={() => setActiveTab("vision")}
-            className={`px-3.5 py-2 rounded-xl flex items-center gap-2 cursor-pointer transition-all ${
+            className={`px-3.5 py-2 rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               activeTab === "vision"
                 ? "bg-blue-600 text-white shadow-sm shadow-blue-500/30"
-                : "text-slate-400 hover:text-zinc-200 hover:bg-zinc-800/50"
+                : isDark ? "text-slate-400 hover:text-zinc-200 hover:bg-zinc-800/50" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
             }`}
           >
             <Eye className="w-4 h-4" />
@@ -301,10 +323,10 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
 
           <button
             onClick={() => setActiveTab("voice")}
-            className={`px-3.5 py-2 rounded-xl flex items-center gap-2 cursor-pointer transition-all ${
+            className={`px-3.5 py-2 rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               activeTab === "voice"
                 ? "bg-blue-600 text-white shadow-sm shadow-blue-500/30"
-                : "text-slate-400 hover:text-zinc-200 hover:bg-zinc-800/50"
+                : isDark ? "text-slate-400 hover:text-zinc-200 hover:bg-zinc-800/50" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
             }`}
           >
             <Volume2 className="w-4 h-4" />
@@ -313,10 +335,10 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
 
           <button
             onClick={() => setActiveTab("cloud")}
-            className={`px-3.5 py-2 rounded-xl flex items-center gap-2 cursor-pointer transition-all ${
+            className={`px-3.5 py-2 rounded-xl flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               activeTab === "cloud"
                 ? "bg-blue-600 text-white shadow-sm shadow-blue-500/30"
-                : "text-slate-400 hover:text-zinc-200 hover:bg-zinc-800/50"
+                : isDark ? "text-slate-400 hover:text-zinc-200 hover:bg-zinc-800/50" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
             }`}
           >
             <HardDrive className="w-4 h-4" />
@@ -465,8 +487,8 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                           }`}>
                             {todo.type}
                           </span>
-                          <span className="font-mono text-slate-400 truncate">{todo.filePath}:{todo.line}</span>
-                          <span className="font-medium text-zinc-200 truncate">{todo.text}</span>
+                          <span className={`font-mono truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>{todo.filePath}:{todo.line}</span>
+                          <span className={`font-medium truncate ${isDark ? "text-zinc-200" : "text-slate-800"}`}>{todo.text}</span>
                         </div>
                       </div>
                     ))}
@@ -504,9 +526,9 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                       </div>
                     ) : (
                       <label className="flex flex-col items-center cursor-pointer p-4">
-                        <UploadCloud className="w-10 h-10 text-blue-400 mb-2" />
+                        <UploadCloud className="w-10 h-10 text-blue-500 mb-2" />
                         <span className="font-bold text-sm">Upload Wireframe or Screenshot</span>
-                        <span className="text-xs text-slate-400 mt-1">PNG, JPG, or WebP UI mockups</span>
+                        <span className={`text-xs mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>PNG, JPG, or WebP UI mockups</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -518,7 +540,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-400 block mb-1">Component Name</label>
+                    <label className={`text-xs font-bold block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Component Name</label>
                     <input
                       type="text"
                       value={componentName}
@@ -531,7 +553,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-400 block mb-1">Custom Vision Prompt</label>
+                    <label className={`text-xs font-bold block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Custom Vision Prompt</label>
                     <textarea
                       rows={3}
                       value={visionPrompt}
@@ -557,16 +579,16 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                 <div className={`rounded-2xl border flex flex-col overflow-hidden ${
                   isDark ? "bg-zinc-900/60 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div className="p-3 border-b flex items-center justify-between text-xs font-bold">
+                  <div className={`p-3 border-b flex items-center justify-between text-xs font-bold ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                     <div className="flex items-center gap-2">
-                      <FileCode className="w-4 h-4 text-blue-400" />
+                      <FileCode className="w-4 h-4 text-blue-500" />
                       <span>Generated Component ({visionModelUsed || "Gemini Vision"})</span>
                     </div>
                     {generatedCode && (
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => navigator.clipboard.writeText(generatedCode)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                          className={`p-1.5 rounded-lg cursor-pointer ${isDark ? "text-slate-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"}`}
                           title="Copy Code"
                         >
                           <Copy className="w-3.5 h-3.5" />
@@ -582,14 +604,14 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                   </div>
 
                   {visionSuccessMsg && (
-                    <div className="px-3 py-1.5 bg-emerald-500/15 text-emerald-400 text-xs font-bold border-b border-emerald-500/30">
+                    <div className="px-3 py-1.5 bg-emerald-500/15 text-emerald-500 text-xs font-bold border-b border-emerald-500/30">
                       {visionSuccessMsg}
                     </div>
                   )}
 
                   <div className="p-3 flex-1 overflow-auto font-mono text-xs max-h-96">
                     {generatedCode ? (
-                      <pre className="text-zinc-300 whitespace-pre-wrap">{generatedCode}</pre>
+                      <pre className={`whitespace-pre-wrap ${isDark ? "text-zinc-300" : "text-slate-800"}`}>{generatedCode}</pre>
                     ) : (
                       <div className="h-full flex flex-col items-center justify-center text-slate-500 text-xs text-center p-6">
                         <Eye className="w-8 h-8 mb-2 opacity-40" />
@@ -610,12 +632,12 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
               }`}>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="p-2 rounded-xl bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                    <span className="p-2 rounded-xl bg-purple-500/15 text-purple-500 border border-purple-500/30">
                       <Volume2 className="w-5 h-5" />
                     </span>
                     <h3 className="text-base font-bold">Natural Codebase Narration</h3>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                     Browser-native audio synthesis narrating your project structure and architecture with zero network overhead.
                   </p>
                 </div>
@@ -643,7 +665,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-400 block mb-1">Narration Script</label>
+                <label className={`text-xs font-bold block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Narration Script</label>
                 <textarea
                   rows={4}
                   value={voiceSpeechScript}
@@ -663,27 +685,27 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                 <div className={`p-4 rounded-2xl border ${
                   isDark ? "bg-zinc-900/50 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div className="flex items-center gap-2 mb-2 text-emerald-400 font-bold text-xs">
+                  <div className="flex items-center gap-2 mb-2 text-emerald-500 font-bold text-xs">
                     <ShieldCheck className="w-4 h-4" />
                     <span>Cloud Firestore Status</span>
                   </div>
-                  <p className="text-xs text-slate-400">Database ID:</p>
-                  <p className="font-mono text-xs font-bold text-zinc-200">{firebaseConfig.firestoreDatabaseId}</p>
-                  <p className="text-xs text-slate-400 mt-2">Project ID:</p>
-                  <p className="font-mono text-xs font-bold text-zinc-200">{firebaseConfig.projectId}</p>
+                  <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>Database ID:</p>
+                  <p className={`font-mono text-xs font-bold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>{firebaseConfig.firestoreDatabaseId}</p>
+                  <p className={`text-xs mt-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Project ID:</p>
+                  <p className={`font-mono text-xs font-bold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>{firebaseConfig.projectId}</p>
                 </div>
 
                 <div className={`p-4 rounded-2xl border ${
                   isDark ? "bg-zinc-900/50 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <div className="flex items-center gap-2 mb-2 text-blue-400 font-bold text-xs">
+                  <div className="flex items-center gap-2 mb-2 text-blue-500 font-bold text-xs">
                     <Sparkles className="w-4 h-4" />
                     <span>Google AI Studio & Gemini Engine</span>
                   </div>
-                  <p className="text-xs text-slate-400">Primary Model:</p>
-                  <p className="font-mono text-xs font-bold text-zinc-200">Gemini 2.5 Flash / Pro Multimodal</p>
-                  <p className="text-xs text-slate-400 mt-2">Vision Gateway:</p>
-                  <p className="font-mono text-xs font-bold text-zinc-200">/api/gemini/vision (Online)</p>
+                  <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>Primary Model:</p>
+                  <p className={`font-mono text-xs font-bold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>Gemini 2.5 Flash / Pro Multimodal</p>
+                  <p className={`text-xs mt-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Vision Gateway:</p>
+                  <p className={`font-mono text-xs font-bold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>/api/gemini/vision (Online)</p>
                 </div>
               </div>
             </div>

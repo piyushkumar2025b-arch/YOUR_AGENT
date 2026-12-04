@@ -94,9 +94,10 @@ function playQuizSfx(type: "correct" | "wrong" | "victory") {
   }
 }
 
-export const LiveApiQuiz: React.FC = () => {
+export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "dark" }) => {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedCat, setSelectedCat] = useState<number>(18); // Default Computers
   const [selectedDiff, setSelectedDiff] = useState<string>("any");
   const [currentIndex, setCurrentIndex] = useState<number>(0);
@@ -109,18 +110,27 @@ export const LiveApiQuiz: React.FC = () => {
 
   const fetchQuizQuestions = async () => {
     setLoading(true);
+    setErrorMsg(null);
     setQuizFinished(false);
     setCurrentIndex(0);
     setUserAnswers({});
     setScore(0);
     setStreak(0);
+    setTimerActive(false);
     try {
       let url = `https://opentdb.com/api.php?amount=10`;
       if (selectedCat !== 0) url += `&category=${selectedCat}`;
       if (selectedDiff !== "any") url += `&difficulty=${selectedDiff}`;
 
       const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error(`OpenTDB responded with status ${res.status}. Please retry in a moment.`);
+      }
       const data = await res.json();
+
+      if (data.response_code === 5) {
+        throw new Error("OpenTDB rate limit reached (5-second cooldown per IP). Click Retry in a few seconds.");
+      }
 
       if (data.results && data.results.length > 0) {
         const prepared = data.results.map((q: QuizQuestion) => {
@@ -141,43 +151,12 @@ export const LiveApiQuiz: React.FC = () => {
         setTimeLeft(20);
         setTimerActive(true);
       } else {
-        throw new Error("No quiz questions returned.");
+        throw new Error("No quiz questions returned for this category/difficulty combination.");
       }
-    } catch (err) {
-      console.warn("OpenTDB API error, loading local backup quiz:", err);
-      // Backup offline trivia questions
-      const backup: QuizQuestion[] = [
-        {
-          category: "Science: Computers",
-          type: "multiple",
-          difficulty: "easy",
-          question: "What does CPU stand for?",
-          correct_answer: "Central Processing Unit",
-          incorrect_answers: ["Central Process Unit", "Computer Personal Unit", "Central Power Unit"],
-          allAnswers: ["Central Processing Unit", "Central Process Unit", "Computer Personal Unit", "Central Power Unit"].sort(() => Math.random() - 0.5)
-        },
-        {
-          category: "Science: Computers",
-          type: "multiple",
-          difficulty: "medium",
-          question: "Which programming language is known as the 'mother of all languages'?",
-          correct_answer: "C",
-          incorrect_answers: ["Java", "Assembly", "Fortran"],
-          allAnswers: ["C", "Java", "Assembly", "Fortran"].sort(() => Math.random() - 0.5)
-        },
-        {
-          category: "General Knowledge",
-          type: "multiple",
-          difficulty: "easy",
-          question: "Which planet is known as the Red Planet?",
-          correct_answer: "Mars",
-          incorrect_answers: ["Venus", "Jupiter", "Saturn"],
-          allAnswers: ["Mars", "Venus", "Jupiter", "Saturn"].sort(() => Math.random() - 0.5)
-        }
-      ];
-      setQuestions(backup);
-      setTimeLeft(20);
-      setTimerActive(true);
+    } catch (err: any) {
+      console.warn("OpenTDB API error:", err);
+      setQuestions([]);
+      setErrorMsg(err?.message || "Failed to fetch live trivia questions from OpenTDB.");
     } finally {
       setLoading(false);
     }
@@ -235,22 +214,28 @@ export const LiveApiQuiz: React.FC = () => {
 
   const currentQ = questions[currentIndex];
 
+  const isDark = theme === "dark";
+
   return (
-    <div className="flex-1 flex flex-col h-full bg-zinc-950 text-zinc-100 overflow-y-auto">
+    <div className={`flex-1 flex flex-col h-full overflow-y-auto ${isDark ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-slate-900"}`}>
       {/* HEADER BAR */}
-      <div className="p-4 md:p-6 bg-zinc-900/80 border-b border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
+      <div className={`p-4 md:p-6 border-b flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0 ${
+        isDark ? "bg-zinc-900/80 border-zinc-800" : "bg-white border-slate-200"
+      }`}>
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <div className="p-2.5 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20 shrink-0">
             <Brain className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className={`text-lg font-bold flex flex-wrap items-center gap-2 ${isDark ? "text-white" : "text-slate-900"}`}>
               Live API Knowledge Quiz Arena
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono border border-amber-500/30">
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono border ${
+                isDark ? "bg-amber-500/20 text-amber-300 border-amber-500/30" : "bg-amber-50 text-amber-700 border-amber-200"
+              }`}>
                 OpenTDB Live API
               </span>
             </h2>
-            <p className="text-xs text-zinc-400">Challenge your mind with live trivia fetched from global trivia databases</p>
+            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Challenge your mind with live trivia fetched from global trivia databases</p>
           </div>
         </div>
 
@@ -259,7 +244,9 @@ export const LiveApiQuiz: React.FC = () => {
           <select
             value={selectedCat}
             onChange={(e) => setSelectedCat(Number(e.target.value))}
-            className="px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
+            className={`px-3 py-1.5 border rounded-xl text-xs focus:outline-none focus:border-amber-500 cursor-pointer ${
+              isDark ? "bg-zinc-900 border-zinc-800 text-zinc-200" : "bg-slate-50 border-slate-300 text-slate-800"
+            }`}
           >
             {CATEGORIES.map((c) => (
               <option key={c.id} value={c.id}>
@@ -271,7 +258,9 @@ export const LiveApiQuiz: React.FC = () => {
           <select
             value={selectedDiff}
             onChange={(e) => setSelectedDiff(e.target.value)}
-            className="px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 uppercase focus:outline-none focus:border-amber-500 cursor-pointer"
+            className={`px-3 py-1.5 border rounded-xl text-xs uppercase focus:outline-none focus:border-amber-500 cursor-pointer ${
+              isDark ? "bg-zinc-900 border-zinc-800 text-zinc-200" : "bg-slate-50 border-slate-300 text-slate-800"
+            }`}
           >
             {DIFFICULTIES.map((d) => (
               <option key={d} value={d}>
@@ -283,8 +272,11 @@ export const LiveApiQuiz: React.FC = () => {
           <button
             onClick={fetchQuizQuestions}
             disabled={loading}
-            className="p-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-xl border border-zinc-700 cursor-pointer transition-all"
+            className={`p-2 rounded-xl border cursor-pointer transition-all ${
+              isDark ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-zinc-700" : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+            }`}
             title="Fetch New Quiz Questions"
+            aria-label="Fetch new quiz questions"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -295,8 +287,24 @@ export const LiveApiQuiz: React.FC = () => {
       <div className="p-4 md:p-8 max-w-3xl mx-auto w-full flex-1 flex flex-col justify-center space-y-6">
         {loading ? (
           <div className="h-64 flex flex-col items-center justify-center space-y-3">
-            <RefreshCw className="w-8 h-8 text-amber-400 animate-spin" />
-            <p className="text-xs text-zinc-400 font-mono">Fetching live trivia questions from OpenTDB...</p>
+            <RefreshCw className="w-8 h-8 text-amber-500 animate-spin" />
+            <p className={`text-xs font-mono ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Fetching live trivia questions from OpenTDB...</p>
+          </div>
+        ) : errorMsg ? (
+          <div className={`border rounded-3xl p-8 text-center space-y-4 shadow-xl ${
+            isDark ? "bg-zinc-900/90 border-rose-500/30" : "bg-white border-rose-200"
+          }`}>
+            <XCircle className="w-10 h-10 text-rose-500 mx-auto" />
+            <div className="space-y-1">
+              <h3 className={`text-base font-bold ${isDark ? "text-white" : "text-slate-900"}`}>Unable to load live trivia</h3>
+              <p className={`text-xs ${isDark ? "text-rose-300" : "text-rose-700"}`}>{errorMsg}</p>
+            </div>
+            <button
+              onClick={fetchQuizQuestions}
+              className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold rounded-xl shadow cursor-pointer inline-flex items-center gap-2"
+            >
+              <RefreshCw className="w-4 h-4" /> Retry Live Quiz
+            </button>
           </div>
         ) : quizFinished ? (
           /* QUIZ FINISHED RESULTS CARD */

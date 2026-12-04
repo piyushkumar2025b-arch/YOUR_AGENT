@@ -43,7 +43,7 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [aiLiteraryAnalysis, setAiLiteraryAnalysis] = useState<string>("");
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
-  const [isOfflineFallback, setIsOfflineFallback] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     fetchBooks("Artificial Intelligence");
@@ -52,7 +52,7 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
   const fetchBooks = async (searchTerm: string) => {
     if (!searchTerm.trim()) return;
     setIsLoading(true);
-    setIsOfflineFallback(false);
+    setErrorMsg(null);
     setBooks([]);
     setSelectedBook(null);
     setAiLiteraryAnalysis("");
@@ -60,31 +60,22 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
 
     try {
       const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(searchTerm.trim())}&limit=10`);
-      if (res.ok) {
-        const data = await res.json();
-        const docs: BookItem[] = data.docs || [];
-        setBooks(docs);
-        if (docs.length > 0) setSelectedBook(docs[0]);
-        if (onAddLog) onAddLog("success", `Found ${data.numFound || docs.length} books in Open Library!`);
-      } else {
+      if (!res.ok) {
         throw new Error(`Open Library API returned status ${res.status}`);
       }
+      const data = await res.json();
+      const docs: BookItem[] = data.docs || [];
+      setBooks(docs);
+      if (docs.length > 0) {
+        setSelectedBook(docs[0]);
+      } else {
+        setErrorMsg(`No books found matching "${searchTerm}". Try another title or author.`);
+      }
+      if (onAddLog) onAddLog("success", `Found ${data.numFound || docs.length} books in Open Library!`);
     } catch (e: any) {
-      setIsOfflineFallback(true);
-      if (onAddLog) onAddLog("error", `Open Library request failed (${e.message}). Displaying cached offline reference item.`);
-      // Offline reference book
-      const mock: BookItem[] = [
-        {
-          key: "/works/OL262758W",
-          title: "Artificial Intelligence: A Modern Approach",
-          author_name: ["Stuart Russell", "Peter Norvig"],
-          first_publish_year: 1995,
-          cover_i: 8231998,
-          number_of_pages_median: 1152
-        }
-      ];
-      setBooks(mock);
-      setSelectedBook(mock[0]);
+      const msg = e?.message || "Unable to reach Open Library catalog.";
+      setErrorMsg(msg);
+      if (onAddLog) onAddLog("error", msg);
     } finally {
       setIsLoading(false);
     }
@@ -146,19 +137,15 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
             <BookOpen className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-bold tracking-tight">Open Library Global Books & Author Agent</h1>
-              {isOfflineFallback ? (
-                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-red-500/15 text-red-400 border border-red-500/30">
-                  Offline Reference Data
-                </span>
-              ) : (
-                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                  Live Open Library API
-                </span>
-              )}
+              <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
+                theme === "dark" ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-amber-50 text-amber-700 border-amber-200"
+              }`}>
+                Live Open Library API
+              </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className={`text-xs mt-0.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
               Search millions of books, render high-res cover art, view publication history, & AI literary reviews!
             </p>
           </div>
@@ -170,8 +157,8 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search title, author, topic..."
-            className={`px-3 py-2 rounded-2xl text-xs border outline-none md:w-56 ${
-              theme === "dark" ? "bg-zinc-950 border-zinc-800 text-white focus:border-amber-500" : "bg-slate-50 border-slate-200"
+            className={`px-3 py-2 rounded-2xl text-xs border outline-none flex-1 md:w-56 min-w-0 ${
+              theme === "dark" ? "bg-zinc-950 border-zinc-800 text-white focus:border-amber-500" : "bg-slate-50 border-slate-300 text-slate-900 focus:border-amber-500"
             }`}
           />
           <button
@@ -185,13 +172,28 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
         </form>
       </div>
 
+      {errorMsg && (
+        <div className={`mb-5 p-4 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-3 flex-wrap ${
+          theme === "dark" ? "bg-rose-950/30 border-rose-500/30 text-rose-300" : "bg-rose-50 border-rose-200 text-rose-700"
+        }`}>
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => fetchBooks(query)}
+            className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer"
+          >
+            Retry Search
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Books List (5 cols) */}
         <div className="lg:col-span-5 flex flex-col gap-3">
           <div className={`p-4 rounded-2xl border ${
             theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
           }`}>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+            <h3 className={`text-xs font-bold uppercase tracking-wider mb-3 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
               Search Results ({books.length})
             </h3>
 
@@ -202,31 +204,35 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
                   onClick={() => setSelectedBook(b)}
                   className={`p-3 rounded-xl border cursor-pointer transition-all flex gap-3 items-center ${
                     selectedBook?.key === b.key
-                      ? "bg-amber-500/15 border-amber-500/40 text-amber-300 font-bold"
+                      ? theme === "dark"
+                        ? "bg-amber-500/15 border-amber-500/40 text-amber-300 font-bold"
+                        : "bg-amber-50 border-amber-400 text-amber-900 font-bold"
                       : theme === "dark"
                       ? "bg-zinc-950 border-zinc-800 text-slate-300 hover:border-slate-700"
-                      : "bg-slate-50 border-slate-200 text-slate-800"
+                      : "bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100"
                   }`}
                 >
                   {b.cover_i ? (
                     <img
                       src={`https://covers.openlibrary.org/b/id/${b.cover_i}-S.jpg`}
                       alt={b.title}
-                      className="w-10 h-14 object-cover rounded shadow"
+                      className="w-10 h-14 object-cover rounded shadow shrink-0"
                     />
                   ) : (
-                    <div className="w-10 h-14 bg-zinc-800 rounded flex items-center justify-center shrink-0">
+                    <div className={`w-10 h-14 rounded flex items-center justify-center shrink-0 ${
+                      theme === "dark" ? "bg-zinc-800" : "bg-slate-200"
+                    }`}>
                       <BookOpen className="w-4 h-4 text-slate-500" />
                     </div>
                   )}
 
                   <div className="overflow-hidden">
                     <h4 className="text-xs font-bold leading-snug truncate">{b.title}</h4>
-                    <span className="text-[10px] text-slate-400 block mt-0.5 truncate">
+                    <span className={`text-[10px] block mt-0.5 truncate ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
                       {b.author_name?.join(", ") || "Unknown Author"}
                     </span>
                     {b.first_publish_year && (
-                      <span className="text-[9px] font-mono text-amber-400 block mt-0.5">
+                      <span className="text-[9px] font-mono text-amber-500 block mt-0.5">
                         {b.first_publish_year}
                       </span>
                     )}
@@ -243,32 +249,36 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
             <div className={`p-6 rounded-2xl border space-y-4 shadow-sm ${
               theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex flex-col sm:flex-row gap-4 pb-4 border-b border-zinc-800">
+              <div className={`flex flex-col sm:flex-row gap-4 pb-4 border-b ${theme === "dark" ? "border-zinc-800" : "border-slate-200"}`}>
                 {selectedBook.cover_i ? (
                   <img
                     src={`https://covers.openlibrary.org/b/id/${selectedBook.cover_i}-L.jpg`}
                     alt={selectedBook.title}
-                    className="w-28 h-40 object-cover rounded-xl shadow-lg border border-zinc-800 shrink-0"
+                    className={`w-28 h-40 object-cover rounded-xl shadow-lg border shrink-0 ${
+                      theme === "dark" ? "border-zinc-800" : "border-slate-200"
+                    }`}
                   />
                 ) : (
-                  <div className="w-28 h-40 bg-zinc-950 rounded-xl border border-zinc-800 flex items-center justify-center shrink-0">
-                    <BookOpen className="w-8 h-8 text-slate-600" />
+                  <div className={`w-28 h-40 rounded-xl border flex items-center justify-center shrink-0 ${
+                    theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-slate-100 border-slate-200"
+                  }`}>
+                    <BookOpen className="w-8 h-8 text-slate-500" />
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <h2 className="text-lg font-bold text-white">{selectedBook.title}</h2>
-                  <div className="text-xs text-slate-300 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-amber-400" />
+                <div className="space-y-2 min-w-0">
+                  <h2 className={`text-lg font-bold ${theme === "dark" ? "text-white" : "text-slate-900"}`}>{selectedBook.title}</h2>
+                  <div className={`text-xs flex items-center gap-1.5 ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>
+                    <User className="w-3.5 h-3.5 text-amber-500" />
                     {selectedBook.author_name?.join(", ") || "Unknown Author"}
                   </div>
                   {selectedBook.first_publish_year && (
-                    <div className="text-xs text-slate-400 flex items-center gap-1.5 font-mono">
-                      <Calendar className="w-3.5 h-3.5 text-amber-400" /> First Published: {selectedBook.first_publish_year}
+                    <div className={`text-xs flex items-center gap-1.5 font-mono ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+                      <Calendar className="w-3.5 h-3.5 text-amber-500" /> First Published: {selectedBook.first_publish_year}
                     </div>
                   )}
                   {selectedBook.number_of_pages_median && (
-                    <div className="text-xs font-mono text-amber-400">
+                    <div className="text-xs font-mono text-amber-500">
                       Approx. {selectedBook.number_of_pages_median} pages
                     </div>
                   )}
@@ -278,7 +288,11 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
                       href={`https://openlibrary.org${selectedBook.key}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 hover:bg-amber-500/20 text-xs font-bold flex items-center gap-1 transition-all"
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1 transition-all ${
+                        theme === "dark"
+                          ? "bg-amber-500/10 border-amber-500/20 text-amber-400 hover:bg-amber-500/20"
+                          : "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+                      }`}
                     >
                       <BookOpen className="w-3.5 h-3.5" /> Read Online
                     </a>
@@ -287,7 +301,11 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
                       href={`https://www.gutenberg.org/ebooks/search/?query=${encodeURIComponent(selectedBook.title)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 text-xs font-bold flex items-center gap-1 transition-all"
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1 transition-all ${
+                        theme === "dark"
+                          ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20"
+                          : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                      }`}
                     >
                       <ExternalLink className="w-3.5 h-3.5" /> Free Gutenberg EPUB
                     </a>
@@ -296,7 +314,11 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
                       href={`https://archive.org/search.php?query=${encodeURIComponent(selectedBook.title)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/20 text-xs font-bold flex items-center gap-1 transition-all"
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1 transition-all ${
+                        theme === "dark"
+                          ? "bg-indigo-500/10 border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/20"
+                          : "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+                      }`}
                     >
                       <ExternalLink className="w-3.5 h-3.5" /> Download PDF / EPUB
                     </a>
@@ -304,8 +326,8 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
                   AI Literary & Academic Analysis
                 </h3>
                 <button
@@ -319,11 +341,13 @@ export const OpenLibraryBooksAgent: React.FC<OpenLibraryBooksAgentProps> = ({
               </div>
 
               {aiLiteraryAnalysis && (
-                <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-500/30 space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-amber-400 flex items-center gap-1.5">
+                <div className={`p-4 rounded-xl border space-y-2 ${
+                  theme === "dark" ? "bg-amber-950/30 border-amber-500/30" : "bg-amber-50 border-amber-200"
+                }`}>
+                  <h4 className="text-xs font-bold uppercase text-amber-500 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" /> AI Literary Critique
                   </h4>
-                  <div className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-line">
+                  <div className={`text-xs leading-relaxed font-sans whitespace-pre-line ${theme === "dark" ? "text-slate-200" : "text-slate-800"}`}>
                     {aiLiteraryAnalysis}
                   </div>
                 </div>

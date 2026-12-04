@@ -736,8 +736,15 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
 
       {/* 2. Command Palette (Ctrl+P / Ctrl+K) Modal */}
       {isOpenCommandPalette && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/70 backdrop-blur-md animate-fadeIn">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Developer Command Palette"
+          onClick={onCloseCommandPalette}
+          className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/70 backdrop-blur-md animate-fadeIn"
+        >
           <div
+            onClick={(e) => e.stopPropagation()}
             className={`w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden transition-all ${
               theme === "dark"
                 ? "bg-[#121216] border-zinc-800 text-white"
@@ -934,8 +941,15 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
 
       {/* 3. Keyboard Shortcuts Cheat Sheet Overlay Modal (Ctrl+/) */}
       {isOpenHelpModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Developer Keyboard Shortcuts"
+          onClick={onCloseHelpModal}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn"
+        >
           <div
+            onClick={(e) => e.stopPropagation()}
             className={`w-full max-w-3xl rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] transition-all ${
               theme === "dark"
                 ? "bg-[#141418] border-zinc-800 text-white"

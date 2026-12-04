@@ -351,9 +351,11 @@ ${issues.map(iss => `
             <ShieldCheck className="w-5 h-5 text-indigo-400" />
           </div>
           <div>
-            <h2 className="text-sm font-bold flex items-center gap-2">
+            <h2 className="text-sm font-bold flex flex-wrap items-center gap-2">
               Code Health, Security & Refactoring Doctor
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                isDark ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-emerald-100 text-emerald-800 border-emerald-300"
+              }`}>
                 Live AST Scanner
               </span>
             </h2>
@@ -364,14 +366,14 @@ ${issues.map(iss => `
         </div>
 
         {/* File selector & Action buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <select
             value={selectedPath}
             onChange={(e) => {
               setSelectedPath(e.target.value);
               if (onSelectFile) onSelectFile(e.target.value);
             }}
-            className={`px-3 py-1.5 text-xs rounded-lg font-mono border focus:outline-none cursor-pointer ${
+            className={`px-3 py-1.5 text-xs rounded-lg font-mono border focus:outline-none cursor-pointer max-w-full flex-1 sm:flex-initial min-w-0 ${
               isDark ? "bg-zinc-800 border-zinc-700 text-white" : "bg-slate-100 border-slate-300 text-slate-800"
             }`}
           >
@@ -401,48 +403,50 @@ ${issues.map(iss => `
               isDark ? "border-zinc-700 hover:bg-zinc-800 text-zinc-300" : "border-slate-300 hover:bg-slate-100 text-slate-700"
             }`}
           >
-            {copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedReport ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedReport ? "Copied" : "Copy Audit"}
           </button>
         </div>
       </div>
 
       {/* Main Workspace Body */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+      <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden min-h-0">
         {/* Left Side: Score & Issues List */}
-        <div className={`flex-1 flex flex-col overflow-y-auto border-r min-h-0 ${
+        <div className={`flex-1 flex flex-col md:overflow-y-auto border-b md:border-b-0 md:border-r min-h-0 ${
           isDark ? "border-zinc-800" : "border-slate-200"
         }`}>
           {/* Health Score Summary Card */}
-          <div className={`p-4 border-b flex items-center justify-between gap-4 ${
+          <div className={`p-3 sm:p-4 border-b flex flex-wrap items-center justify-between gap-4 ${
             isDark ? "border-zinc-800/80 bg-zinc-900/40" : "border-slate-200 bg-slate-100/50"
           }`}>
             <div className="flex items-center gap-4">
-              <div className={`w-16 h-16 rounded-xl border flex flex-col items-center justify-center font-bold ${scoreColor}`}>
+              <div className={`w-16 h-16 rounded-xl border flex flex-col items-center justify-center font-bold shrink-0 ${scoreColor}`}>
                 <span className="text-xl leading-none">{healthScore}</span>
                 <span className="text-[9px] uppercase tracking-wider opacity-80 mt-0.5">Score</span>
               </div>
               <div>
-                <div className="text-sm font-semibold flex items-center gap-2">
+                <div className="text-sm font-semibold flex flex-wrap items-center gap-2">
                   <span>File Health: {healthScore >= 90 ? "Excellent" : healthScore >= 75 ? "Good" : healthScore >= 50 ? "Needs Attention" : "Vulnerable"}</span>
                   <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
-                    issues.length === 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
+                    issues.length === 0
+                      ? isDark ? "bg-emerald-500/20 text-emerald-300" : "bg-emerald-100 text-emerald-800"
+                      : isDark ? "bg-rose-500/20 text-rose-300" : "bg-rose-100 text-rose-800"
                   }`}>
                     {issues.length} {issues.length === 1 ? "Issue" : "Issues"}
                   </span>
                 </div>
-                <div className={`text-xs mt-1 flex flex-wrap gap-2 ${isDark ? "text-zinc-400" : "text-slate-500"}`}>
-                  <span className="flex items-center gap-1 text-rose-400 font-medium">
+                <div className={`text-xs mt-1 flex flex-wrap gap-2 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+                  <span className={`flex items-center gap-1 font-medium ${isDark ? "text-rose-400" : "text-rose-600"}`}>
                     <ShieldAlert className="w-3 h-3" />
                     {issues.filter(i => i.severity === "critical").length} Critical
                   </span>
                   <span>•</span>
-                  <span className="flex items-center gap-1 text-amber-400 font-medium">
+                  <span className={`flex items-center gap-1 font-medium ${isDark ? "text-amber-400" : "text-amber-700"}`}>
                     <AlertTriangle className="w-3 h-3" />
                     {issues.filter(i => i.severity === "warning").length} Warnings
                   </span>
                   <span>•</span>
-                  <span className="flex items-center gap-1 text-sky-400 font-medium">
+                  <span className={`flex items-center gap-1 font-medium ${isDark ? "text-sky-400" : "text-sky-700"}`}>
                     <Zap className="w-3 h-3" />
                     {issues.filter(i => i.severity === "perf").length} Performance
                   </span>
@@ -451,15 +455,17 @@ ${issues.map(iss => `
             </div>
 
             {/* Filter Pills */}
-            <div className="flex items-center gap-1 bg-zinc-800/40 p-1 rounded-lg border border-zinc-700/50">
+            <div className={`flex items-center gap-1 p-1 rounded-lg border overflow-x-auto no-scrollbar max-w-full ${
+              isDark ? "bg-zinc-800/40 border-zinc-700/50" : "bg-slate-200/70 border-slate-300"
+            }`}>
               {(["all", "critical", "warning", "perf", "info"] as const).map(tab => (
                 <button
                   key={tab}
                   onClick={() => setActiveFilter(tab)}
-                  className={`px-2 py-1 text-[11px] font-medium rounded capitalize cursor-pointer transition-colors ${
+                  className={`px-2 py-1 text-[11px] font-medium rounded capitalize cursor-pointer transition-colors shrink-0 whitespace-nowrap ${
                     activeFilter === tab
                       ? "bg-indigo-600 text-white font-semibold shadow-xs"
-                      : isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900"
+                      : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {tab}
@@ -485,12 +491,12 @@ ${issues.map(iss => `
                 const isExpanded = !!expandedIssueIds[issue.id];
                 const badgeColor =
                   issue.severity === "critical"
-                    ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                    ? isDark ? "bg-rose-500/20 text-rose-300 border-rose-500/40" : "bg-rose-100 text-rose-800 border-rose-300"
                     : issue.severity === "warning"
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                    ? isDark ? "bg-amber-500/20 text-amber-300 border-amber-500/40" : "bg-amber-100 text-amber-800 border-amber-300"
                     : issue.severity === "perf"
-                    ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
-                    : "bg-blue-500/20 text-blue-300 border-blue-500/40";
+                    ? isDark ? "bg-purple-500/20 text-purple-300 border-purple-500/40" : "bg-purple-100 text-purple-800 border-purple-300"
+                    : isDark ? "bg-blue-500/20 text-blue-300 border-blue-500/40" : "bg-blue-100 text-blue-800 border-blue-300";
 
                 return (
                   <div
@@ -501,27 +507,27 @@ ${issues.map(iss => `
                   >
                     <div
                       onClick={() => toggleExpand(issue.id)}
-                      className="p-3.5 flex items-start justify-between gap-3 cursor-pointer"
+                      className="p-3.5 flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 cursor-pointer"
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="mt-0.5 shrink-0">
                           {issue.severity === "critical" ? (
-                            <ShieldAlert className="w-4 h-4 text-rose-400" />
+                            <ShieldAlert className="w-4 h-4 text-rose-500" />
                           ) : issue.severity === "warning" ? (
-                            <AlertTriangle className="w-4 h-4 text-amber-400" />
+                            <AlertTriangle className="w-4 h-4 text-amber-500" />
                           ) : issue.severity === "perf" ? (
-                            <Zap className="w-4 h-4 text-purple-400" />
+                            <Zap className="w-4 h-4 text-purple-500" />
                           ) : (
-                            <Bug className="w-4 h-4 text-blue-400" />
+                            <Bug className="w-4 h-4 text-blue-500" />
                           )}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-bold">{issue.title}</span>
                             <span className={`text-[10px] font-mono px-2 py-0.5 rounded border uppercase font-semibold ${badgeColor}`}>
                               {issue.severity}
                             </span>
-                            <span className={`text-[10px] font-mono ${isDark ? "text-zinc-500" : "text-slate-400"}`}>
+                            <span className={`text-[10px] font-mono ${isDark ? "text-zinc-500" : "text-slate-500"}`}>
                               Line {issue.line} • {issue.category}
                             </span>
                           </div>
@@ -539,10 +545,12 @@ ${issues.map(iss => `
                             handleAiAutoFix(issue);
                           }}
                           disabled={isAiFixing}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600 hover:text-white transition-colors cursor-pointer"
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium hover:bg-indigo-600 hover:text-white transition-colors cursor-pointer ${
+                            isDark ? "bg-indigo-600/30 text-indigo-300" : "bg-indigo-100 text-indigo-700"
+                          }`}
                           title="Generate targeted AI solution for this issue"
                         >
-                          <Sparkles className="w-3 h-3 text-amber-300" />
+                          <Sparkles className="w-3 h-3 text-amber-400" />
                           Fix with AI
                         </button>
                         {isExpanded ? (
@@ -554,7 +562,7 @@ ${issues.map(iss => `
                     </div>
 
                     {isExpanded && (
-                      <div className={`p-3.5 pt-0 border-t mt-1 space-y-2.5 text-xs ${
+                      <div className={`p-3.5 pt-2 border-t mt-1 space-y-2.5 text-xs ${
                         isDark ? "border-zinc-800/80 bg-zinc-900/30" : "border-slate-100 bg-slate-50"
                       }`}>
                         {issue.snippet && (
@@ -570,10 +578,10 @@ ${issues.map(iss => `
                           </div>
                         )}
 
-                        <div className="flex items-start gap-2 text-emerald-400">
+                        <div className={`flex items-start gap-2 ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>
                           <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                           <div>
-                            <span className="font-semibold text-white">Recommended Solution: </span>
+                            <span className={`font-semibold ${isDark ? "text-white" : "text-slate-900"}`}>Recommended Solution: </span>
                             <span className={isDark ? "text-zinc-300" : "text-slate-700"}>{issue.recommendation}</span>
                           </div>
                         </div>
@@ -608,7 +616,7 @@ ${issues.map(iss => `
             )}
           </div>
 
-          <div className="flex-1 p-4 overflow-y-auto min-h-0 space-y-3">
+          <div className="flex-1 p-4 md:overflow-y-auto min-h-0 space-y-3">
             {isAiFixing ? (
               <div className="h-64 flex flex-col items-center justify-center text-center p-6">
                 <RefreshCw className="w-8 h-8 text-indigo-400 animate-spin mb-3" />
@@ -623,7 +631,7 @@ ${issues.map(iss => `
                   <div className={`p-3 rounded-lg border text-xs leading-relaxed ${
                     isDark ? "bg-indigo-950/20 border-indigo-800/40 text-indigo-200" : "bg-indigo-50 border-indigo-200 text-indigo-900"
                   }`}>
-                    <p className="font-semibold text-white mb-1">Refactoring Summary:</p>
+                    <p className={`font-semibold mb-1 ${isDark ? "text-white" : "text-slate-900"}`}>Refactoring Summary:</p>
                     <div className="whitespace-pre-line">{fixExplanation}</div>
                   </div>
                 )}

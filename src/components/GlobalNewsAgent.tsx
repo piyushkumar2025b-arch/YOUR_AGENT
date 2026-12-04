@@ -40,86 +40,32 @@ export interface NewsArticle {
   author?: string;
 }
 
-const FEATURED_NEWS: NewsArticle[] = [
-  {
-    id: "news-1",
-    title: "James Webb Telescope Discovers Atmospheres on Nearby Earth-Sized Exoplanets",
-    summary: "Astronomers utilizing deep spectroscopic analysis have identified water vapor and carbon compound signatures on outer terrestrial worlds.",
-    url: "https://www.nasa.gov/news",
-    source: "NASA Space Science",
-    category: "science",
-    imageUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800",
-    publishedAt: "10 mins ago",
-    author: "Dr. Elena Vance"
-  },
-  {
-    id: "news-2",
-    title: "Next-Generation Quantum Chips Achieve Sub-Millisecond AI Inference Milestones",
-    summary: "Leading hardware labs demonstrate 1000-qubit fault-tolerant processors capable of ultra-fast complex system simulations.",
-    url: "https://news.ycombinator.com",
-    source: "HackerNews Technology",
-    category: "tech",
-    imageUrl: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800",
-    publishedAt: "25 mins ago"
-  },
-  {
-    id: "news-3",
-    title: "High-Resolution Wildlife Photo Gallery Wins International Visual Arts Award",
-    summary: "Photographers capture rare Arctic fauna and deep ocean bioluminescence in extreme climate photography showcase.",
-    url: "https://unsplash.com",
-    source: "Global Visual Arts Today",
-    category: "photos",
-    imageUrl: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=800",
-    publishedAt: "1 hour ago"
-  },
-  {
-    id: "news-4",
-    title: "Global Renewable Energy Generation Exceeds Fossil Fuels in Major Continental Grids",
-    summary: "Solar, wind, and battery storage infrastructures achieve record 62% energy grid dominance across European and Asian sectors.",
-    url: "https://www.reuters.com",
-    source: "World Energy Matrix",
-    category: "world",
-    imageUrl: "https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=800",
-    publishedAt: "2 hours ago"
-  },
-  {
-    id: "news-5",
-    title: "Autonomous Drone Video Footage Captures Volcanic Eruption from Inside Crater",
-    summary: "High-frame rate thermal cameras document active lava fountains and subterranean geological pressure dynamics.",
-    url: "https://www.youtube.com",
-    source: "Geological Drone Watch",
-    category: "videos",
-    imageUrl: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800",
-    videoUrl: "https://www.youtube.com/embed/live_stream?channel=UC123",
-    publishedAt: "3 hours ago"
-  }
-];
-
-const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
-  tech: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80",
-  science: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&auto=format&fit=crop&q=80",
-  world: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&auto=format&fit=crop&q=80",
-  business: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=80",
-  entertainment: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80",
-  sports: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&auto=format&fit=crop&q=80",
-  photos: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=800&auto=format&fit=crop&q=80",
-  videos: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=80"
-};
-
 export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
   apiKey,
   selectedModel = "google/gemini-2.5-flash",
   theme,
   onAddLog
 }) => {
-  const [news, setNews] = useState<NewsArticle[]>(FEATURED_NEWS);
+  const isDark = theme === "dark";
+  const [news, setNews] = useState<NewsArticle[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [activeArticle, setActiveArticle] = useState<NewsArticle | null>(null);
   const [aiSummary, setAiSummary] = useState<string>("");
   const [isSummarizing, setIsSummarizing] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!activeArticle) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveArticle(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeArticle]);
 
   useEffect(() => {
     fetchLivePublicNews();
@@ -127,10 +73,11 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
 
   const fetchLivePublicNews = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
+    setBrokenImages({});
     if (onAddLog) onAddLog("agent", `Fetching real live news feeds for category: ${activeCategory}...`);
 
     try {
-      // 1. Fetch real live multi-category news via /api/news/feed
       const feedRes = await fetch(`/api/news/feed?category=${encodeURIComponent(activeCategory)}`).catch(() => null);
       let realArticles: NewsArticle[] = [];
 
@@ -144,13 +91,12 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
             url: item.url,
             source: item.source || "BBC World News",
             category: item.category || activeCategory,
-            imageUrl: item.imageUrl || CATEGORY_FALLBACK_IMAGES[activeCategory] || CATEGORY_FALLBACK_IMAGES.world,
+            imageUrl: item.imageUrl || undefined,
             publishedAt: item.publishedAt || "Live Today"
           }));
         }
       }
 
-      // 2. Supplement tech stories with HackerNews live articles
       if (activeCategory === "all" || activeCategory === "tech" || activeCategory === "business") {
         const hnRes = await fetch("/api/news/hackernews").catch(() => null);
         if (hnRes && hnRes.ok) {
@@ -162,7 +108,7 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
             url: item.url,
             source: "HackerNews Live",
             category: "tech",
-            imageUrl: item.imageUrl || CATEGORY_FALLBACK_IMAGES.tech,
+            imageUrl: item.imageUrl || undefined,
             publishedAt: item.publishedAt || "Recently"
           }));
 
@@ -179,16 +125,6 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
             uniqueMap.set(dedupeKey, art);
           }
         }
-        for (let i = 0; i < FEATURED_NEWS.length; i++) {
-          const featured = FEATURED_NEWS[i];
-          if (activeCategory === "all" || featured.category === activeCategory) {
-            const dedupeKey = (featured.url && featured.url.length > 10) ? featured.url : (featured.title || featured.id || `feat-${i}`);
-            if (!uniqueMap.has(dedupeKey)) {
-              uniqueMap.set(dedupeKey, featured);
-            }
-          }
-        }
-        // Ensure strictly unique id strings across all items for React keys
         const seenIds = new Set<string>();
         const combined = Array.from(uniqueMap.values()).map((art, idx) => {
           let uniqueId = art.id || `news-${idx}`;
@@ -202,10 +138,14 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
           };
         });
         setNews(combined);
-        if (onAddLog) onAddLog("success", `Loaded ${realArticles.length} live verified news stories with photos!`);
+        if (onAddLog) onAddLog("success", `Loaded ${combined.length} live verified news stories.`);
+      } else {
+        setNews([]);
+        setErrorMsg("Live news feeds are currently unavailable. Please retry in a moment.");
       }
     } catch (err: any) {
-      console.warn("Live news fetch error:", err);
+      setNews([]);
+      setErrorMsg(err?.message || "Failed to load live news feeds.");
     } finally {
       setIsLoading(false);
     }
@@ -257,7 +197,7 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
       if (onAddLog) onAddLog("success", "AI news summary generated!");
     } catch (e: any) {
       if (onAddLog) onAddLog("error", e?.message || "News summary failed");
-      setAiSummary(`⚠️ Summary Error: ${e?.message || "Failed to reach AI provider."}`);
+      setAiSummary(`Summary Error: ${e?.message || "Failed to reach AI provider."}`);
     } finally {
       setIsSummarizing(false);
     }
@@ -277,28 +217,31 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
   });
 
   return (
-    <div className={`h-full w-full flex-1 flex flex-col overflow-hidden ${theme === "dark" ? "bg-[#121214] text-white" : "bg-slate-50 text-slate-800"}`}>
+    <div className={`h-full w-full flex-1 flex flex-col overflow-hidden ${isDark ? "bg-[#121214] text-white" : "bg-slate-50 text-slate-900"}`}>
       {/* Header */}
-      <div className={`p-5 border-b flex flex-wrap items-center justify-between gap-4 shrink-0 ${
-        theme === "dark" ? "border-zinc-800 bg-zinc-900/80" : "border-slate-200 bg-white"
+      <div className={`p-4 sm:p-5 border-b flex flex-wrap items-center justify-between gap-4 shrink-0 ${
+        isDark ? "border-zinc-800 bg-zinc-900/80" : "border-slate-200 bg-white"
       }`}>
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-sky-500/10 text-sky-400 rounded-2xl border border-sky-500/20 shadow-xs">
-            <Newspaper className="w-6 h-6 animate-pulse" />
+          <div className="p-2.5 bg-sky-500/10 text-sky-500 rounded-2xl border border-sky-500/20 shadow-xs shrink-0">
+            <Newspaper className="w-6 h-6" />
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight flex items-center gap-2">
               Free Global News & Media Feed
             </h2>
-            <p className="text-xs text-zinc-400">Live news from free APIs across tech, world, photos, & video feeds</p>
+            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+              Live news from free APIs across tech, world, photos, & video feeds
+            </p>
           </div>
         </div>
 
         {/* Refresh button */}
         <button
+          type="button"
           onClick={fetchLivePublicNews}
           disabled={isLoading}
-          className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer flex items-center gap-1.5"
+          className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           <span>Refresh News</span>
@@ -306,8 +249,10 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
       </div>
 
       {/* Filter Toolbar & Search */}
-      <div className="p-4 bg-zinc-950 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-3xl">
+      <div className={`p-3 sm:p-4 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
+        isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-100 border-slate-200"
+      }`}>
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 w-full md:w-auto max-w-3xl no-scrollbar">
           {[
             { id: "all", label: "All News", icon: Flame },
             { id: "world", label: "World", icon: Globe2 },
@@ -320,11 +265,14 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => setActiveCategory(cat.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition-all ${
                   activeCategory === cat.id
                     ? "bg-sky-600 text-white shadow-md"
-                    : "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white"
+                    : isDark
+                      ? "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white"
+                      : "bg-white border border-slate-200 text-slate-600 hover:text-slate-900"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -335,91 +283,126 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-zinc-400" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search news titles..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-xs outline-none focus:border-sky-500"
+            className={`w-full pl-9 pr-3 py-1.5 rounded-xl border text-xs outline-none focus:border-sky-500 ${
+              isDark ? "bg-zinc-900 border-zinc-700 text-white placeholder-zinc-500" : "bg-white border-slate-300 text-slate-900 placeholder-slate-400"
+            }`}
           />
         </div>
       </div>
 
       {/* News Grid */}
-      <div className="flex-1 overflow-y-auto p-6 max-w-6xl mx-auto w-full space-y-6">
-        {filteredNews.length === 0 ? (
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 max-w-6xl mx-auto w-full space-y-6">
+        {isLoading && news.length === 0 ? (
+          <div className={`text-center py-16 space-y-3 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+            <RefreshCw className="w-8 h-8 mx-auto animate-spin text-sky-500" />
+            <p className="text-sm font-semibold">Loading live news stories...</p>
+          </div>
+        ) : errorMsg && news.length === 0 ? (
+          <div className={`text-center py-16 space-y-3 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+            <Newspaper className="w-10 h-10 mx-auto text-rose-500" />
+            <p className="text-sm font-bold">{errorMsg}</p>
+            <button
+              type="button"
+              onClick={fetchLivePublicNews}
+              className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer"
+            >
+              Retry Feed
+            </button>
+          </div>
+        ) : filteredNews.length === 0 ? (
           <div className="text-center py-16 space-y-3">
-            <Newspaper className="w-10 h-10 mx-auto text-zinc-600" />
-            <p className="text-sm font-bold text-zinc-400">No news stories found matching your filter.</p>
+            <Newspaper className={`w-10 h-10 mx-auto ${isDark ? "text-zinc-600" : "text-slate-400"}`} />
+            <p className={`text-sm font-bold ${isDark ? "text-zinc-400" : "text-slate-600"}`}>No news stories found matching your filter.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredNews.map((article, idx) => {
               const isBookmarked = bookmarks.includes(article.id);
+              const showPlaceholder = !article.imageUrl || brokenImages[article.id];
               return (
                 <div
                   key={article.id ? `${article.id}-${idx}` : `news-card-${idx}`}
-                  className="rounded-2xl border border-zinc-800 bg-zinc-900/90 overflow-hidden flex flex-col hover:border-sky-500/50 transition-all shadow-md group"
+                  className={`rounded-2xl border overflow-hidden flex flex-col hover:border-sky-500/50 transition-all shadow-md group ${
+                    isDark ? "border-zinc-800 bg-zinc-900/90" : "border-slate-200 bg-white"
+                  }`}
                 >
                   {/* Photo / Visual Banner */}
-                  {article.imageUrl && (
-                    <div className="relative h-44 w-full overflow-hidden bg-zinc-950">
+                  <div className={`relative h-44 w-full overflow-hidden ${isDark ? "bg-zinc-950" : "bg-slate-100"}`}>
+                    {showPlaceholder ? (
+                      <div className={`w-full h-full flex flex-col items-center justify-center gap-2 ${
+                        isDark ? "bg-gradient-to-br from-zinc-900 via-zinc-950 to-sky-950/40 text-zinc-400" : "bg-gradient-to-br from-slate-100 to-sky-50 text-slate-500"
+                      }`}>
+                        <Newspaper className="w-8 h-8 opacity-60" />
+                        <span className="text-[11px] font-semibold uppercase tracking-wider">{article.source}</span>
+                      </div>
+                    ) : (
                       <img
                         src={article.imageUrl}
                         alt={article.title}
                         referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          const fallback = CATEGORY_FALLBACK_IMAGES[article.category] || CATEGORY_FALLBACK_IMAGES.world;
-                          (e.currentTarget as HTMLImageElement).src = fallback;
-                        }}
+                        onError={() => setBrokenImages((prev) => ({ ...prev, [article.id]: true }))}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/60 backdrop-blur-md text-white border border-white/20 uppercase">
-                        {article.category}
-                      </span>
-                      {article.category === "videos" && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                          <div className="p-3 rounded-full bg-sky-600/90 text-white shadow-xl">
-                            <Tv className="w-6 h-6 fill-white" />
-                          </div>
+                    )}
+                    <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/60 backdrop-blur-md text-white border border-white/20 uppercase">
+                      {article.category}
+                    </span>
+                    {article.category === "videos" && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                        <div className="p-3 rounded-full bg-sky-600/90 text-white shadow-xl">
+                          <Tv className="w-6 h-6 fill-white" />
                         </div>
-                      )}
-                    </div>
-                  )}
+                      </div>
+                    )}
+                  </div>
 
                   {/* Body */}
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div className="space-y-2">
-                      <div className="flex justify-between items-center text-[10px] text-zinc-400 font-mono">
-                        <span className="text-sky-400 font-bold">{article.source}</span>
+                      <div className={`flex justify-between items-center text-[10px] font-mono ${isDark ? "text-zinc-400" : "text-slate-500"}`}>
+                        <span className="text-sky-500 font-bold">{article.source}</span>
                         <span className="flex items-center gap-1">
                           <Clock className="w-3 h-3" /> {article.publishedAt}
                         </span>
                       </div>
 
-                      <h3 className="text-sm font-bold text-white leading-snug group-hover:text-sky-300 transition-colors">
+                      <h3 className={`text-sm font-bold leading-snug transition-colors ${
+                        isDark ? "text-white group-hover:text-sky-300" : "text-slate-900 group-hover:text-sky-700"
+                      }`}>
                         {article.title}
                       </h3>
 
-                      <p className="text-xs text-zinc-400 line-clamp-3 leading-relaxed">
+                      <p className={`text-xs line-clamp-3 leading-relaxed ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                         {article.summary}
                       </p>
                     </div>
 
                     {/* Actions */}
-                    <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+                    <div className={`pt-3 border-t flex items-center justify-between text-xs ${isDark ? "border-zinc-800/80" : "border-slate-200"}`}>
                       <div className="flex items-center gap-2">
                         <button
+                          type="button"
                           onClick={() => speakHeadline(article.title + ". " + article.summary)}
-                          className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 cursor-pointer"
+                          className={`p-1.5 rounded-lg cursor-pointer ${
+                            isDark ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                          }`}
                           title="Listen with Audio Reader"
+                          aria-label={`Listen to ${article.title}`}
                         >
                           <Volume2 className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleGenerateSummary(article)}
-                          className="p-1.5 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 text-[11px] font-bold cursor-pointer flex items-center gap-1"
+                          className={`p-1.5 rounded-lg border text-[11px] font-bold cursor-pointer flex items-center gap-1 ${
+                            isDark ? "bg-sky-500/10 text-sky-400 border-sky-500/20 hover:bg-sky-500/20" : "bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100"
+                          }`}
                           title="AI 3-Bullet Summary"
                         >
                           <Sparkles className="w-3 h-3" /> AI Summary
@@ -428,9 +411,11 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
 
                       <div className="flex items-center gap-2">
                         <button
+                          type="button"
+                          aria-label={isBookmarked ? "Remove bookmark" : "Bookmark article"}
                           onClick={() => toggleBookmark(article.id)}
                           className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                            isBookmarked ? "text-amber-400 bg-amber-500/10" : "text-zinc-500 hover:text-zinc-300"
+                            isBookmarked ? "text-amber-500 bg-amber-500/10" : isDark ? "text-zinc-500 hover:text-zinc-300" : "text-slate-400 hover:text-slate-700"
                           }`}
                         >
                           <Bookmark className="w-3.5 h-3.5" />
@@ -439,7 +424,10 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
                           href={article.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 cursor-pointer"
+                          aria-label={`Open article ${article.title}`}
+                          className={`p-1.5 rounded-lg cursor-pointer ${
+                            isDark ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                          }`}
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
@@ -455,23 +443,43 @@ export const GlobalNewsAgent: React.FC<GlobalNewsAgentProps> = ({
 
       {/* AI News Summary Modal */}
       {activeArticle && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[140] p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-zinc-900 border border-zinc-800 p-6 space-y-4 shadow-2xl">
-            <div className="flex justify-between items-center border-b border-zinc-800 pb-3">
-              <span className="font-bold text-sm text-sky-400 flex items-center gap-2">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="AI Executive News Brief"
+          onClick={() => setActiveArticle(null)}
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[140] p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-lg rounded-2xl border p-6 space-y-4 shadow-2xl ${
+              isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+            }`}
+          >
+            <div className={`flex justify-between items-center border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+              <span className="font-bold text-sm text-sky-500 flex items-center gap-2">
                 <Sparkles className="w-4 h-4" /> AI Executive News Brief
               </span>
-              <button onClick={() => setActiveArticle(null)} className="text-zinc-400 hover:text-white">✕</button>
+              <button
+                type="button"
+                aria-label="Close news summary dialog"
+                onClick={() => setActiveArticle(null)}
+                className={`p-1 rounded-lg cursor-pointer ${isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}`}
+              >
+                ✕
+              </button>
             </div>
 
-            <h4 className="text-sm font-bold text-white">{activeArticle.title}</h4>
+            <h4 className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{activeArticle.title}</h4>
 
             {isSummarizing ? (
-              <div className="p-4 text-xs text-zinc-400 flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-sky-400" /> Generating executive briefing...
+              <div className={`p-4 text-xs flex items-center gap-2 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+                <RefreshCw className="w-4 h-4 animate-spin text-sky-500" /> Generating executive briefing...
               </div>
             ) : (
-              <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 whitespace-pre-wrap leading-relaxed">
+              <div className={`p-4 rounded-xl border text-xs whitespace-pre-wrap leading-relaxed ${
+                isDark ? "bg-zinc-950 border-zinc-800 text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700"
+              }`}>
                 {aiSummary}
               </div>
             )}

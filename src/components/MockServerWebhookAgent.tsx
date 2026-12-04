@@ -58,7 +58,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
   theme = "dark",
   onAddLog
 }) => {
-  const isDark = theme === "dark";
+  const isDark = theme !== "light";
   const [activeTab, setActiveTab] = useState<"endpoints" | "webhooks">("endpoints");
 
   // Endpoints State
@@ -356,22 +356,24 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
     >
       {/* HEADER BAR */}
       <div
-        className={`px-4 py-3 border-b flex items-center justify-between shrink-0 gap-3 ${
+        className={`px-3 sm:px-4 py-3 border-b flex flex-wrap items-center justify-between shrink-0 gap-3 ${
           isDark ? "border-zinc-800/80 bg-zinc-900/60" : "border-slate-200 bg-white"
         }`}
       >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
             <Server className="w-4 h-4" />
           </div>
-          <div>
-            <h2 className="text-sm font-bold flex items-center gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold flex flex-wrap items-center gap-2">
               Mock API Server & Webhook Inspector
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <span className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase border ${
+                isDark ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-emerald-100 text-emerald-800 border-emerald-300"
+              }`}>
                 Live Engine
               </span>
             </h2>
-            <p className="text-[11px] text-zinc-400">
+            <p className={`text-[11px] ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
               Spin up mock REST endpoints with simulated latency, and inspect incoming webhooks in real-time.
             </p>
           </div>
@@ -379,17 +381,15 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
 
         {/* TABS SWITCHER */}
         <div
-          className={`flex items-center p-1 rounded-xl border text-xs font-semibold ${
+          className={`flex items-center p-1 rounded-xl border text-xs font-semibold overflow-x-auto no-scrollbar max-w-full ${
             isDark ? "bg-zinc-950/80 border-zinc-800" : "bg-slate-100 border-slate-200"
           }`}
         >
           <button
             onClick={() => setActiveTab("endpoints")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               activeTab === "endpoints"
-                ? isDark
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-emerald-600 text-white shadow-xs"
+                ? "bg-emerald-600 text-white shadow-xs"
                 : isDark
                 ? "text-zinc-400 hover:text-white"
                 : "text-slate-600 hover:text-slate-900"
@@ -400,17 +400,15 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
           </button>
           <button
             onClick={() => setActiveTab("webhooks")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               activeTab === "webhooks"
-                ? isDark
-                  ? "bg-purple-600 text-white shadow-xs"
-                  : "bg-purple-600 text-white shadow-xs"
+                ? "bg-purple-600 text-white shadow-xs"
                 : isDark
                 ? "text-zinc-400 hover:text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Radio className="w-3.5 h-3.5 animate-pulse text-purple-300" />
+            <Radio className={`w-3.5 h-3.5 animate-pulse ${activeTab === "webhooks" ? "text-purple-200" : "text-purple-500"}`} />
             Webhook Inspector ({webhookLogs.length})
           </button>
         </div>
@@ -418,15 +416,15 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
 
       {/* BODY CONTENT */}
       {activeTab === "endpoints" ? (
-        <div className="flex-1 flex min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-y-auto md:overflow-hidden">
           {/* ENDPOINTS LIST SIDEBAR */}
           <div
-            className={`w-80 border-r flex flex-col shrink-0 ${
+            className={`w-full md:w-80 border-b md:border-b-0 md:border-r flex flex-col shrink-0 max-h-64 md:max-h-none ${
               isDark ? "border-zinc-800/80 bg-zinc-950/40" : "border-slate-200 bg-slate-50/50"
             }`}
           >
-            <div className="p-3 border-b border-zinc-800/60 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <div className={`p-3 border-b flex items-center justify-between ${isDark ? "border-zinc-800/60" : "border-slate-200"}`}>
+              <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                 Registered Routes
               </span>
               <button
@@ -521,7 +519,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
           </div>
 
           {/* MAIN DETAIL / EDITOR AREA */}
-          <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto p-4 space-y-4">
+          <div className="flex-1 flex flex-col min-w-0 min-h-0 md:overflow-y-auto p-3 sm:p-4 space-y-4">
             {isEditing ? (
               /* EDIT / CREATE FORM */
               <div
@@ -531,19 +529,19 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold flex items-center gap-2">
-                    <Sliders className="w-4 h-4 text-emerald-400" />
+                    <Sliders className="w-4 h-4 text-emerald-500" />
                     {selectedEndpoint ? "Configure Mock Route" : "New Mock Route"}
                   </h3>
                   <button
                     onClick={() => setIsEditing(false)}
-                    className="text-xs text-zinc-400 hover:text-white"
+                    className={`text-xs cursor-pointer ${isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}`}
                   >
                     Cancel
                   </button>
                 </div>
 
                 {formError && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+                  <div className={`p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs flex items-center gap-2 ${isDark ? "text-rose-400" : "text-rose-700"}`}>
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     {formError}
                   </div>
@@ -552,12 +550,12 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   {/* METHOD */}
                   <div>
-                    <label className="block text-[11px] font-bold text-zinc-400 mb-1">Method</label>
+                    <label className={`block text-[11px] font-bold mb-1 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Method</label>
                     <select
                       value={formMethod}
                       onChange={e => setFormMethod(e.target.value)}
                       className={`w-full px-3 py-1.5 rounded-lg border text-xs font-mono font-bold outline-hidden ${
-                        isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300"
+                        isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
                       }`}
                     >
                       <option value="GET">GET</option>
@@ -571,7 +569,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
 
                   {/* PATH */}
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-zinc-400 mb-1">
+                    <label className={`block text-[11px] font-bold mb-1 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                       Route Path (relative to /api/mock-server/call)
                     </label>
                     <input
@@ -580,19 +578,19 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                       onChange={e => setFormPath(e.target.value)}
                       placeholder="/users or /v1/products"
                       className={`w-full px-3 py-1.5 rounded-lg border text-xs font-mono outline-hidden ${
-                        isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300"
+                        isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
                       }`}
                     />
                   </div>
 
                   {/* STATUS CODE */}
                   <div>
-                    <label className="block text-[11px] font-bold text-zinc-400 mb-1">HTTP Status</label>
+                    <label className={`block text-[11px] font-bold mb-1 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>HTTP Status</label>
                     <select
                       value={formStatusCode}
                       onChange={e => setFormStatusCode(Number(e.target.value))}
                       className={`w-full px-3 py-1.5 rounded-lg border text-xs font-mono outline-hidden ${
-                        isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300"
+                        isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
                       }`}
                     >
                       <option value={200}>200 OK</option>
@@ -669,7 +667,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     onClick={() => setIsEditing(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white cursor-pointer"
+                    className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"}`}
                   >
                     Cancel
                   </button>
@@ -691,23 +689,27 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                     isDark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-slate-200"
                   }`}
                 >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-xs font-extrabold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`px-2 py-0.5 rounded text-xs font-extrabold uppercase border ${
+                        isDark ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                      }`}>
                         {selectedEndpoint.method}
                       </span>
-                      <span className="font-mono text-sm font-bold">{selectedEndpoint.path}</span>
-                      <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-zinc-800 text-zinc-300">
+                      <span className="font-mono text-sm font-bold break-all">{selectedEndpoint.path}</span>
+                      <span className={`px-2 py-0.5 rounded text-xs font-mono font-bold ${
+                        isDark ? "bg-zinc-800 text-zinc-300" : "bg-slate-200 text-slate-800"
+                      }`}>
                         {selectedEndpoint.statusCode}
                       </span>
                     </div>
-                    <div className="text-xs text-zinc-400 flex items-center gap-3">
+                    <div className={`text-xs flex flex-wrap items-center gap-3 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                       <span>Latency: {selectedEndpoint.delayMs}ms</span>
-                      <span>Target: <code className="font-mono text-emerald-400">/api/mock-server/call{selectedEndpoint.path}</code></span>
+                      <span className="break-all">Target: <code className={`font-mono ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>/api/mock-server/call{selectedEndpoint.path}</code></span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() =>
                         copyToClipboard(
@@ -715,14 +717,18 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                           "copy-url"
                         )
                       }
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold hover:bg-zinc-800 cursor-pointer transition-colors"
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                        isDark ? "border-zinc-700 hover:bg-zinc-800 text-zinc-200" : "border-slate-300 hover:bg-slate-100 text-slate-800"
+                      }`}
                     >
-                      {copiedId === "copy-url" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedId === "copy-url" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                       Copy URL
                     </button>
                     <button
                       onClick={() => openEditEndpoint(selectedEndpoint)}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold hover:bg-zinc-800 cursor-pointer transition-colors"
+                      className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                        isDark ? "border-zinc-700 hover:bg-zinc-800 text-zinc-200" : "border-slate-300 hover:bg-slate-100 text-slate-800"
+                      }`}
                     >
                       <Sliders className="w-3.5 h-3.5" />
                       Configure
@@ -786,7 +792,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                      <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                         Configured Response Payload
                       </span>
                       <button
@@ -796,9 +802,9 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                             "copy-payload"
                           )
                         }
-                        className="text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-1"
+                        className={`text-xs font-bold flex items-center gap-1 cursor-pointer ${isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"}`}
                       >
-                        {copiedId === "copy-payload" ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        {copiedId === "copy-payload" ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                         Copy
                       </button>
                     </div>
@@ -821,7 +827,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                     isDark ? "bg-zinc-950/60 border-zinc-800/80" : "bg-slate-100 border-slate-200"
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs text-zinc-400 font-bold">
+                  <div className={`flex items-center justify-between text-xs font-bold ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     <span>cURL Request Example</span>
                     <button
                       onClick={() =>
@@ -830,19 +836,19 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                           "copy-curl"
                         )
                       }
-                      className="text-emerald-400 hover:underline flex items-center gap-1"
+                      className={`hover:underline flex items-center gap-1 cursor-pointer ${isDark ? "text-emerald-400" : "text-emerald-700"}`}
                     >
                       {copiedId === "copy-curl" ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                       Copy cURL
                     </button>
                   </div>
-                  <code className="block text-xs font-mono text-zinc-300 break-all select-all">
+                  <code className={`block text-xs font-mono break-all select-all ${isDark ? "text-zinc-300" : "text-slate-800"}`}>
                     curl -X {selectedEndpoint.method === "ANY" ? "GET" : selectedEndpoint.method} "{window.location.origin}/api/mock-server/call{selectedEndpoint.path}"
                   </code>
                 </div>
               </div>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 space-y-2">
+              <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 space-y-2 py-8">
                 <Server className="w-8 h-8 opacity-40" />
                 <p className="text-sm">Select an endpoint on the left or create a new one.</p>
               </div>
@@ -851,17 +857,17 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
         </div>
       ) : (
         /* WEBHOOK INSPECTOR VIEW */
-        <div className="flex-1 flex min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-y-auto md:overflow-hidden">
           {/* WEBHOOK LOGS SIDEBAR */}
           <div
-            className={`w-88 border-r flex flex-col shrink-0 ${
+            className={`w-full md:w-88 border-b md:border-b-0 md:border-r flex flex-col shrink-0 max-h-72 md:max-h-none ${
               isDark ? "border-zinc-800/80 bg-zinc-950/40" : "border-slate-200 bg-slate-50/50"
             }`}
           >
             {/* WEBHOOK URL HEADER */}
-            <div className="p-3 border-b border-zinc-800/60 space-y-2">
+            <div className={`p-3 border-b space-y-2 ${isDark ? "border-zinc-800/60" : "border-slate-200"}`}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-purple-500 flex items-center gap-1.5">
                   <Radio className="w-3.5 h-3.5 animate-pulse" />
                   Your Webhook URL
                 </span>
@@ -875,13 +881,14 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                   isDark ? "bg-zinc-950 border-zinc-800" : "bg-white border-slate-200"
                 }`}
               >
-                <span className="truncate text-zinc-300 pr-2">{webhookUrl}</span>
+                <span className={`truncate pr-2 ${isDark ? "text-zinc-300" : "text-slate-800"}`}>{webhookUrl}</span>
                 <button
                   onClick={() => copyToClipboard(webhookUrl, "wh-url")}
-                  className="text-purple-400 hover:text-purple-300 shrink-0 p-1"
+                  className="text-purple-500 hover:text-purple-400 shrink-0 p-1 cursor-pointer"
                   title="Copy Webhook URL"
+                  aria-label="Copy Webhook URL"
                 >
-                  {copiedId === "wh-url" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedId === "wh-url" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
 
@@ -895,8 +902,11 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                 </button>
                 <button
                   onClick={handleClearWebhookLogs}
-                  className="px-2 py-1.5 rounded-lg border text-xs font-bold text-zinc-400 hover:text-rose-400 hover:border-rose-500/30 cursor-pointer transition-colors"
+                  className={`px-2 py-1.5 rounded-lg border text-xs font-bold hover:text-rose-500 hover:border-rose-500/30 cursor-pointer transition-colors ${
+                    isDark ? "border-zinc-700 text-zinc-400" : "border-slate-300 text-slate-600"
+                  }`}
                   title="Clear all captured events"
+                  aria-label="Clear all captured events"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -924,16 +934,16 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 mb-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-purple-500/20 text-purple-500 border border-purple-500/30 shrink-0">
                           {log.method}
                         </span>
-                        <span className="font-mono font-bold truncate text-zinc-300">{log.path}</span>
+                        <span className={`font-mono font-bold truncate ${isDark ? "text-zinc-300" : "text-slate-800"}`}>{log.path}</span>
                       </div>
-                      <span className="text-[10px] font-mono text-zinc-500">{timeAgo}</span>
+                      <span className="text-[10px] font-mono text-zinc-500 shrink-0">{timeAgo}</span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                    <div className={`flex items-center justify-between text-[11px] ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                       <span>IP: {log.ip}</span>
                       <span className="truncate max-w-[120px] font-mono text-zinc-500">
                         {typeof log.body === "object" ? JSON.stringify(log.body).slice(0, 20) + "..." : "empty"}
@@ -947,7 +957,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                 <div className="text-center py-12 text-zinc-500 text-xs space-y-2">
                   <Radio className="w-6 h-6 mx-auto opacity-30 text-purple-400" />
                   <p>Listening for incoming webhooks...</p>
-                  <p className="text-[11px] text-zinc-600">
+                  <p className="text-[11px] text-zinc-500">
                     Click "Send Test Webhook" above or send a POST request to your URL.
                   </p>
                 </div>
@@ -956,25 +966,25 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
           </div>
 
           {/* WEBHOOK EVENT INSPECTOR */}
-          <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto p-4 space-y-4">
+          <div className="flex-1 flex flex-col min-w-0 min-h-0 md:overflow-y-auto p-3 sm:p-4 space-y-4">
             {selectedLog ? (
               <div className="space-y-4">
                 {/* HEADER METRICS */}
                 <div
-                  className={`p-4 rounded-2xl border flex items-center justify-between ${
+                  className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
                     isDark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-slate-200"
                   }`}
                 >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-xs font-extrabold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded text-xs font-extrabold uppercase bg-purple-500/20 text-purple-500 border border-purple-500/30">
                         {selectedLog.method}
                       </span>
-                      <span className="font-mono text-sm font-bold">{selectedLog.path}</span>
+                      <span className="font-mono text-sm font-bold break-all">{selectedLog.path}</span>
                     </div>
-                    <div className="text-xs text-zinc-400 flex items-center gap-3">
+                    <div className={`text-xs flex flex-wrap items-center gap-3 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                       <span>Timestamp: {new Date(selectedLog.timestamp).toLocaleString()}</span>
-                      <span>Client IP: <code className="font-mono text-purple-400">{selectedLog.ip}</code></span>
+                      <span>Client IP: <code className="font-mono text-purple-500">{selectedLog.ip}</code></span>
                     </div>
                   </div>
 
@@ -985,9 +995,11 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                         "copy-wh-body"
                       )
                     }
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold hover:bg-zinc-800 cursor-pointer transition-colors"
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                      isDark ? "border-zinc-700 hover:bg-zinc-800 text-zinc-200" : "border-slate-300 hover:bg-slate-100 text-slate-800"
+                    }`}
                   >
-                    {copiedId === "copy-wh-body" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === "copy-wh-body" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                     Copy Payload
                   </button>
                 </div>
@@ -998,7 +1010,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                     isDark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-slate-200"
                   }`}
                 >
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-purple-500 flex items-center gap-1.5">
                     <FileJson className="w-3.5 h-3.5" />
                     Parsed JSON Payload
                   </h4>
@@ -1019,7 +1031,7 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                     isDark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-slate-200"
                   }`}
                 >
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                  <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     Received Request Headers ({Object.keys(selectedLog.headers || {}).length})
                   </h4>
                   <div
@@ -1029,15 +1041,15 @@ export const MockServerWebhookAgent: React.FC<MockServerWebhookAgentProps> = ({
                   >
                     {Object.entries(selectedLog.headers || {}).map(([key, val]) => (
                       <div key={key} className="py-1 flex justify-between gap-4">
-                        <span className="text-zinc-400 shrink-0 font-bold">{key}:</span>
-                        <span className="text-zinc-200 truncate select-all">{val}</span>
+                        <span className={`shrink-0 font-bold ${isDark ? "text-zinc-400" : "text-slate-600"}`}>{key}:</span>
+                        <span className={`truncate select-all ${isDark ? "text-zinc-200" : "text-slate-800"}`}>{val}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 space-y-2">
+              <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 space-y-2 py-8">
                 <Radio className="w-8 h-8 opacity-40 text-purple-400" />
                 <p className="text-sm">Select an incoming webhook from the left list to inspect.</p>
               </div>

@@ -74,48 +74,23 @@ const OPENROUTER_MODELS = [
   { id: "mistralai/mistral-large-2411", name: "Mistral Large 2", provider: "Mistral AI" }
 ];
 
-const INITIAL_EVENTS: CalendarEvent[] = [
-  {
-    id: "evt_1",
-    title: "🚀 AI Studio & Google Calendar Integration Review",
-    description: "Quarterly roadmap alignment, OpenRouter model benchmarking, and full-stack deploy verification.",
-    location: "Google Meet (Online)",
-    startDate: new Date().toISOString().split("T")[0],
-    startTime: "10:00",
-    endDate: new Date().toISOString().split("T")[0],
-    endTime: "11:30",
-    category: "work",
-    attendees: ["engineering@example.com", "ai-lead@example.com"],
-    color: "#4f46e5"
-  },
-  {
-    id: "evt_2",
-    title: "⚡ University Application & Research Deadline",
-    description: "Automated university preference counselor & Google Calendar event sync.",
-    location: "Online Portal",
-    startDate: new Date().toISOString().split("T")[0],
-    startTime: "14:00",
-    endDate: new Date().toISOString().split("T")[0],
-    endTime: "15:00",
-    category: "ai_task",
-    attendees: ["counselor@example.com"],
-    color: "#7c3aed"
-  }
-];
-
 export const GoogleCalendarOpenRouterAgent: React.FC<GoogleCalendarOpenRouterAgentProps> = ({
   theme,
   apiKey,
   selectedModel = "google/gemini-2.5-flash",
   onAddLog
 }) => {
+  const isDark = theme === "dark";
   // Calendar State
   const [events, setEvents] = useState<CalendarEvent[]>(() => {
     try {
       const saved = localStorage.getItem("gcal_openrouter_events");
-      return saved ? JSON.parse(saved) : INITIAL_EVENTS;
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((evt: any) => evt && evt.id !== "evt_1" && evt.id !== "evt_2");
     } catch {
-      return INITIAL_EVENTS;
+      return [];
     }
   });
 
@@ -175,6 +150,18 @@ export const GoogleCalendarOpenRouterAgent: React.FC<GoogleCalendarOpenRouterAge
   useEffect(() => {
     localStorage.setItem("gcal_openrouter_events", JSON.stringify(events));
   }, [events]);
+
+  // Escape key handler for open modals
+  useEffect(() => {
+    if (!confirmDeleteEvent && !isAddModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (confirmDeleteEvent) setConfirmDeleteEvent(null);
+      else if (isAddModalOpen) setIsAddModalOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmDeleteEvent, isAddModalOpen]);
 
   // Handle Google OAuth Sign In
   const handleGoogleSignIn = async () => {
@@ -492,33 +479,37 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
   };
 
   return (
-    <div className={`h-full w-full flex-1 flex flex-col overflow-y-auto p-4 md:p-6 space-y-6 ${
-      theme === "dark" ? "bg-[#121214] text-zinc-100" : "bg-slate-50 text-slate-800"
+    <div className={`h-full w-full flex-1 flex flex-col overflow-y-auto p-3 sm:p-4 md:p-6 space-y-5 sm:space-y-6 ${
+      isDark ? "bg-[#121214] text-zinc-100" : "bg-slate-50 text-slate-800"
     }`}>
       {/* HEADER BAR & REAL GOOGLE AUTH BANNER */}
-      <div className={`p-5 rounded-2xl border shadow-sm flex flex-wrap items-center justify-between gap-4 ${
-        theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+      <div className={`p-4 sm:p-5 rounded-2xl border shadow-sm flex flex-wrap items-center justify-between gap-4 ${
+        isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
       }`}>
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-2xl shadow-lg shadow-blue-500/20">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-3 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-2xl shadow-lg shadow-blue-500/20 shrink-0">
             <CalendarIcon className="w-6 h-6" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">Google Calendar Live OAuth & OpenRouter Agent</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base sm:text-xl font-bold tracking-tight">Google Calendar Live OAuth & OpenRouter Agent</h1>
               {currentUser ? (
-                <span className="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span className={`px-2.5 py-0.5 text-xs font-extrabold rounded-full border flex items-center gap-1 ${
+                  isDark ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                }`}>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                   Real Google OAuth Connected
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center gap-1">
-                  <Globe2 className="w-3.5 h-3.5 text-blue-400" />
+                <span className={`px-2.5 py-0.5 text-xs font-extrabold rounded-full border flex items-center gap-1 ${
+                  isDark ? "bg-blue-500/15 text-blue-400 border-blue-500/30" : "bg-blue-50 text-blue-700 border-blue-200"
+                }`}>
+                  <Globe2 className="w-3.5 h-3.5 text-blue-500" />
                   Google OAuth Ready
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
               Live Google Auth, direct Google Calendar event creation, real API sync, ICS exports, & AI scheduling.
             </p>
           </div>
@@ -527,37 +518,45 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
         {/* AUTH & ACTIONS CONTROLS */}
         <div className="flex flex-wrap items-center gap-2">
           {currentUser ? (
-            <div className="flex items-center gap-2 bg-zinc-950 p-1.5 px-3 rounded-xl border border-zinc-800">
+            <div className={`flex items-center gap-2 p-1.5 px-3 rounded-xl border ${
+              isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+            }`}>
               {currentUser.photoURL ? (
                 <img src={currentUser.photoURL} alt="Profile" className="w-6 h-6 rounded-full border border-blue-400" />
               ) : (
-                <UserIcon className="w-4 h-4 text-blue-400" />
+                <UserIcon className="w-4 h-4 text-blue-500" />
               )}
               <div className="text-left">
-                <p className="text-[11px] font-bold text-slate-200 leading-none">{currentUser.displayName || "Google User"}</p>
-                <p className="text-[9px] text-slate-400 leading-none mt-0.5">{currentUser.email}</p>
+                <p className={`text-[11px] font-bold leading-none ${isDark ? "text-slate-200" : "text-slate-800"}`}>{currentUser.displayName || "Google User"}</p>
+                <p className={`text-[9px] leading-none mt-0.5 ${isDark ? "text-slate-400" : "text-slate-500"}`}>{currentUser.email}</p>
               </div>
 
               <button
+                type="button"
                 onClick={() => handleSyncRealGoogleCalendar()}
                 disabled={isSyncingCalendar}
                 title="Sync Live Google Calendar Events"
-                className="ml-2 p-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/30 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                className={`ml-2 p-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 cursor-pointer ${
+                  isDark ? "bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border-blue-500/30" : "bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+                }`}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCalendar ? "animate-spin" : ""}`} />
                 <span>Sync</span>
               </button>
 
               <button
+                type="button"
                 onClick={handleGoogleSignOut}
                 title="Sign Out"
-                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-bold cursor-pointer"
+                aria-label="Sign out of Google Calendar"
+                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/20 text-xs font-bold cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : (
             <button
+              type="button"
               onClick={handleGoogleSignIn}
               disabled={isLoggingIn}
               className="gsi-material-button px-4 py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 shadow-sm flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
@@ -573,13 +572,17 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
           )}
 
           <button
+            type="button"
             onClick={handleExportIcs}
-            className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-200 text-xs font-bold border border-zinc-700 flex items-center gap-1.5 transition-all cursor-pointer"
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer ${
+              isDark ? "bg-zinc-800 hover:bg-zinc-700 text-slate-200 border-zinc-700" : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
+            }`}
           >
-            <Download className="w-3.5 h-3.5 text-blue-400" /> Export .ICS
+            <Download className="w-3.5 h-3.5 text-blue-500" /> Export .ICS
           </button>
 
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
             className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
           >
@@ -589,33 +592,39 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
       </div>
 
       {syncError && (
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold flex items-center justify-between gap-2">
+        <div className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
+          isDark ? "bg-rose-500/10 border-rose-500/30 text-rose-400" : "bg-rose-50 border-rose-200 text-rose-700"
+        }`}>
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{syncError}</span>
           </div>
-          <button onClick={() => setSyncError(null)} className="text-xs hover:text-white">Dismiss</button>
+          <button type="button" onClick={() => setSyncError(null)} className={`text-xs cursor-pointer ${isDark ? "hover:text-white" : "hover:text-slate-900"}`}>
+            Dismiss
+          </button>
         </div>
       )}
 
       {/* OPENROUTER AI SCHEDULER SECTION */}
-      <div className={`p-5 rounded-2xl border space-y-4 shadow-sm ${
-        theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+      <div className={`p-4 sm:p-5 rounded-2xl border space-y-4 shadow-sm ${
+        isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
       }`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-purple-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <Cpu className="w-4 h-4 text-purple-500" />
+            <h3 className={`text-xs font-bold uppercase tracking-wider ${isDark ? "text-slate-300" : "text-slate-700"}`}>
               AI Agent Natural Language Scheduler
             </h3>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 font-semibold">Active Model:</span>
+            <span className={`text-xs font-semibold ${isDark ? "text-slate-400" : "text-slate-600"}`}>Active Model:</span>
             <select
               value={activeModel}
               onChange={(e) => setActiveModel(e.target.value)}
-              className="p-1.5 rounded-xl text-xs font-bold bg-zinc-950 border border-zinc-700 text-white outline-none"
+              className={`p-1.5 rounded-xl text-xs font-bold border outline-none ${
+                isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+              }`}
             >
               {OPENROUTER_MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -632,10 +641,13 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
             value={aiPrompt}
             onChange={(e) => setAiPrompt(e.target.value)}
             placeholder="e.g. Schedule a Stanford admission consultation next Monday at 2 PM for 1 hour..."
-            className="flex-1 p-3 rounded-xl text-xs border outline-none bg-zinc-950 border-zinc-800 text-white focus:border-purple-500"
+            className={`flex-1 p-3 rounded-xl text-xs border outline-none focus:border-purple-500 ${
+              isDark ? "bg-zinc-950 border-zinc-800 text-white placeholder-zinc-500" : "bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400"
+            }`}
           />
 
           <button
+            type="button"
             onClick={handleAiSmartSchedule}
             disabled={isAiProcessing}
             className="px-5 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50 shrink-0"
@@ -654,18 +666,18 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Agenda & Event Details (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className={`p-5 rounded-2xl border space-y-4 shadow-sm ${
-            theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+          <div className={`p-4 sm:p-5 rounded-2xl border space-y-4 shadow-sm ${
+            isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
           }`}>
-            <div className="flex items-center justify-between border-b pb-3 border-zinc-800">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                <List className="w-4 h-4 text-blue-400" />
+            <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+              <h3 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                <List className="w-4 h-4 text-blue-500" />
                 Upcoming Agenda ({events.length} Events)
               </h3>
 
               {lastSyncedTime && (
-                <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                <span className="text-[10px] text-emerald-500 font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                   Synced {lastSyncedTime}
                 </span>
               )}
@@ -673,7 +685,9 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
 
             <div className="space-y-3 max-h-[500px] overflow-y-auto custom-scrollbar pr-1">
               {events.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-8">No scheduled events. Click "Add Event" or use AI!</p>
+                <p className={`text-xs text-center py-8 ${isDark ? "text-slate-500" : "text-slate-600"}`}>
+                  No scheduled events yet. Connect Google Calendar, click "Add Event", or schedule with AI above.
+                </p>
               ) : (
                 events.map((evt) => (
                   <div
@@ -681,41 +695,47 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
                     onClick={() => setSelectedEvent(evt)}
                     className={`p-3.5 rounded-xl border transition-all cursor-pointer space-y-2 ${
                       selectedEvent?.id === evt.id
-                        ? "bg-blue-950/40 border-blue-500/80 shadow-md ring-1 ring-blue-500/40"
-                        : theme === "dark"
+                        ? isDark
+                          ? "bg-blue-950/40 border-blue-500/80 shadow-md ring-1 ring-blue-500/40"
+                          : "bg-blue-50 border-blue-400 shadow-sm ring-1 ring-blue-300"
+                        : isDark
                           ? "bg-zinc-950 border-zinc-800/80 hover:border-zinc-700"
                           : "bg-slate-50 border-slate-200 hover:bg-slate-100"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span
                           className="w-2.5 h-2.5 rounded-full shrink-0"
                           style={{ backgroundColor: evt.color }}
                         />
-                        <h4 className="text-xs font-bold text-white line-clamp-1">{evt.title}</h4>
+                        <h4 className={`text-xs font-bold line-clamp-1 ${isDark ? "text-white" : "text-slate-900"}`}>{evt.title}</h4>
                       </div>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         {evt.isRealGoogleEvent && (
-                          <span className="text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                          <span className={`text-[9px] uppercase font-extrabold px-1.5 py-0.5 rounded border ${
+                            isDark ? "bg-blue-500/20 text-blue-400 border-blue-500/30" : "bg-blue-50 text-blue-700 border-blue-200"
+                          }`}>
                             Google API
                           </span>
                         )}
-                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-zinc-800 text-slate-300 shrink-0">
+                        <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded shrink-0 ${
+                          isDark ? "bg-zinc-800 text-slate-300" : "bg-slate-200 text-slate-700"
+                        }`}>
                           {evt.category}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                    <div className={`flex flex-wrap items-center gap-3 text-[11px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-blue-400" />
+                        <Clock className="w-3 h-3 text-blue-500" />
                         {evt.startDate} • {evt.startTime} - {evt.endTime}
                       </span>
                       {evt.location && (
                         <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-emerald-400" />
+                          <MapPin className="w-3 h-3 text-emerald-500" />
                           {evt.location}
                         </span>
                       )}
@@ -727,17 +747,21 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="text-[11px] text-blue-400 hover:text-blue-300 font-bold flex items-center gap-1"
+                        className={`text-[11px] font-bold flex items-center gap-1 ${
+                          isDark ? "text-blue-400 hover:text-blue-300" : "text-blue-600 hover:text-blue-700"
+                        }`}
                       >
                         <ExternalLink className="w-3 h-3" /> View in Google Calendar
                       </a>
 
                       <button
+                        type="button"
+                        aria-label={`Delete event ${evt.title}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           setConfirmDeleteEvent(evt);
                         }}
-                        className="text-zinc-500 hover:text-rose-400 p-1 text-xs"
+                        className="text-zinc-500 hover:text-rose-500 p-1 text-xs cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -751,35 +775,48 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
 
         {/* Right Column: Interactive Visual Month Grid (7 cols) */}
         <div className="lg:col-span-7">
-          <div className={`p-5 rounded-2xl border space-y-4 shadow-sm ${
-            theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+          <div className={`p-4 sm:p-5 rounded-2xl border space-y-4 shadow-sm ${
+            isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
           }`}>
-            <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
+            <div className={`flex flex-wrap items-center justify-between gap-2 pb-2 border-b ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
+                  aria-label="Previous month"
                   onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))}
-                  className="p-1.5 rounded-lg bg-zinc-800 text-slate-300 hover:bg-zinc-700 cursor-pointer"
+                  className={`p-1.5 rounded-lg cursor-pointer ${
+                    isDark ? "bg-zinc-800 text-slate-300 hover:bg-zinc-700" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <h3 className="text-sm font-extrabold text-white">
+                <h3 className={`text-sm font-extrabold ${isDark ? "text-white" : "text-slate-900"}`}>
                   {currentDate.toLocaleString("default", { month: "long", year: "numeric" })}
                 </h3>
                 <button
+                  type="button"
+                  aria-label="Next month"
                   onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))}
-                  className="p-1.5 rounded-lg bg-zinc-800 text-slate-300 hover:bg-zinc-700 cursor-pointer"
+                  className={`p-1.5 rounded-lg cursor-pointer ${
+                    isDark ? "bg-zinc-800 text-slate-300 hover:bg-zinc-700" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+              <div className={`flex items-center gap-1 p-1 rounded-xl border ${
+                isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-100 border-slate-200"
+              }`}>
                 {(["month", "agenda"] as const).map((m) => (
                   <button
                     key={m}
+                    type="button"
                     onClick={() => setViewMode(m)}
                     className={`px-3 py-1 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
-                      viewMode === m ? "bg-blue-600 text-white shadow" : "text-slate-400"
+                      viewMode === m
+                        ? "bg-blue-600 text-white shadow"
+                        : isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     {m}
@@ -791,7 +828,7 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
             {/* Calendar Month Grid */}
             <div className="grid grid-cols-7 gap-1 text-center">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <div key={day} className="text-[10px] font-bold text-slate-500 uppercase py-1">
+                <div key={day} className={`text-[10px] font-bold uppercase py-1 ${isDark ? "text-slate-500" : "text-slate-500"}`}>
                   {day}
                 </div>
               ))}
@@ -805,11 +842,11 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
                 return (
                   <div
                     key={idx}
-                    className={`min-h-[70px] p-1.5 rounded-xl border text-left flex flex-col justify-between transition-all ${
-                      theme === "dark" ? "bg-zinc-950/60 border-zinc-800/60 hover:border-zinc-700" : "bg-slate-100 border-slate-200"
+                    className={`min-h-[56px] sm:min-h-[70px] p-1 sm:p-1.5 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                      isDark ? "bg-zinc-950/60 border-zinc-800/60 hover:border-zinc-700" : "bg-slate-50 border-slate-200 hover:border-slate-300"
                     }`}
                   >
-                    <span className="text-[11px] font-bold text-slate-400">{dayNum}</span>
+                    <span className={`text-[11px] font-bold ${isDark ? "text-slate-400" : "text-slate-600"}`}>{dayNum}</span>
 
                     <div className="space-y-1">
                       {dayEvents.map((evt) => (
@@ -833,16 +870,27 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
 
       {/* CONFIRM DELETION MODAL (MANDATORY DESTRUCTIVE OPERATION CONFIRMATION) */}
       {confirmDeleteEvent && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl max-w-sm w-full space-y-4 text-white shadow-2xl">
-            <div className="flex items-center gap-3 text-rose-400">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm Event Deletion"
+          onClick={() => setConfirmDeleteEvent(null)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`border p-6 rounded-2xl max-w-sm w-full space-y-4 shadow-2xl ${
+              isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+            }`}
+          >
+            <div className="flex items-center gap-3 text-rose-500">
               <AlertCircle className="w-6 h-6 shrink-0" />
               <h3 className="text-base font-bold">Confirm Event Deletion</h3>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Are you sure you want to delete <strong className="text-white">"{confirmDeleteEvent.title}"</strong>?
+            <p className={`text-xs leading-relaxed ${isDark ? "text-slate-300" : "text-slate-600"}`}>
+              Are you sure you want to delete <strong className={isDark ? "text-white" : "text-slate-900"}>"{confirmDeleteEvent.title}"</strong>?
               {confirmDeleteEvent.isRealGoogleEvent && (
-                <span className="block mt-2 text-rose-300 font-semibold">
+                <span className="block mt-2 text-rose-500 font-semibold">
                   This will also permanently delete the event from your real Google Calendar account.
                 </span>
               )}
@@ -850,12 +898,16 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
 
             <div className="flex justify-end gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setConfirmDeleteEvent(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white cursor-pointer"
+                className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                  isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                }`}
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleConfirmDelete}
                 className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-md cursor-pointer"
               >
@@ -868,45 +920,69 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
 
       {/* ADD EVENT MODAL */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl max-w-md w-full space-y-4 text-white shadow-2xl">
-            <div className="flex justify-between items-center border-b border-zinc-800 pb-3">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add New Event"
+          onClick={() => setIsAddModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`border p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto ${
+              isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+            }`}
+          >
+            <div className={`flex justify-between items-center border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <CalendarIcon className="w-4 h-4 text-blue-400" /> Add New Event
+                <CalendarIcon className="w-4 h-4 text-blue-500" /> Add New Event
               </h3>
-              <button onClick={() => setIsAddModalOpen(false)} className="text-zinc-400 hover:text-white cursor-pointer">✕</button>
+              <button
+                type="button"
+                aria-label="Close Add Event dialog"
+                onClick={() => setIsAddModalOpen(false)}
+                className={`p-1 rounded-lg cursor-pointer ${isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}`}
+              >
+                ✕
+              </button>
             </div>
 
             <form onSubmit={handleAddEvent} className="space-y-3">
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Title</label>
+                <label className={`text-[10px] font-bold uppercase block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Title</label>
                 <input
                   type="text"
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. University Admissions Consultation"
-                  className="w-full p-2.5 rounded-xl text-xs border outline-none bg-zinc-950 border-zinc-700 text-white"
+                  className={`w-full p-2.5 rounded-xl text-xs border outline-none ${
+                    isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Date</label>
+                  <label className={`text-[10px] font-bold uppercase block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Date</label>
                   <input
                     type="date"
                     required
                     value={newDate}
                     onChange={(e) => setNewDate(e.target.value)}
-                    className="w-full p-2 rounded-xl text-xs border outline-none bg-zinc-950 border-zinc-700 text-white"
+                    className={`w-full p-2 rounded-xl text-xs border outline-none ${
+                      isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                    }`}
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Category</label>
+                  <label className={`text-[10px] font-bold uppercase block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Category</label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as any)}
-                    className="w-full p-2 rounded-xl text-xs border outline-none bg-zinc-950 border-zinc-700 text-white"
+                    className={`w-full p-2 rounded-xl text-xs border outline-none ${
+                      isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                    }`}
                   >
                     <option value="work">Work</option>
                     <option value="personal">Personal</option>
@@ -919,43 +995,51 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Start Time</label>
+                  <label className={`text-[10px] font-bold uppercase block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Start Time</label>
                   <input
                     type="time"
                     value={newStartTime}
                     onChange={(e) => setNewStartTime(e.target.value)}
-                    className="w-full p-2 rounded-xl text-xs border outline-none bg-zinc-950 border-zinc-700 text-white"
+                    className={`w-full p-2 rounded-xl text-xs border outline-none ${
+                      isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                    }`}
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">End Time</label>
+                  <label className={`text-[10px] font-bold uppercase block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>End Time</label>
                   <input
                     type="time"
                     value={newEndTime}
                     onChange={(e) => setNewEndTime(e.target.value)}
-                    className="w-full p-2 rounded-xl text-xs border outline-none bg-zinc-950 border-zinc-700 text-white"
+                    className={`w-full p-2 rounded-xl text-xs border outline-none ${
+                      isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                    }`}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Location</label>
+                <label className={`text-[10px] font-bold uppercase block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Location</label>
                 <input
                   type="text"
                   value={newLoc}
                   onChange={(e) => setNewLoc(e.target.value)}
                   placeholder="e.g. Google Meet / Virtual Room"
-                  className="w-full p-2 rounded-xl text-xs border outline-none bg-zinc-950 border-zinc-700 text-white"
+                  className={`w-full p-2 rounded-xl text-xs border outline-none ${
+                    isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Description</label>
+                <label className={`text-[10px] font-bold uppercase block mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Description</label>
                 <textarea
                   rows={2}
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
-                  className="w-full p-2 rounded-xl text-xs border outline-none bg-zinc-950 border-zinc-700 text-white resize-none"
+                  className={`w-full p-2 rounded-xl text-xs border outline-none resize-none ${
+                    isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
               </div>
 
@@ -963,7 +1047,9 @@ Today's date is: ${new Date().toISOString().split("T")[0]}`;
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white cursor-pointer"
+                  className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                    isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
+                  }`}
                 >
                   Cancel
                 </button>

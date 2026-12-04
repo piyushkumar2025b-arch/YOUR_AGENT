@@ -116,7 +116,6 @@ import { MobileWorkspaceBar } from "./components/MobileWorkspaceBar";
 import { exportSingleFile, exportFolderZip, exportWorkspaceZip, exportWordDocument, exportPdfDocument } from "./services/workspaceExportService";
 import { popularModels, deduplicateModels, getFileBadgeAndIcon } from "./utils/fileHelpers";
 import { highlightCode } from "./utils/syntaxHighlighter";
-import { TOP_REAL_CHARTS } from "./data/musicTracks";
 import { ensureSessionToken, getAuthHeaders, fetchWithAuth, setAuthToken, getAuthToken, extractApiErrorMessage } from "./utils/apiAuth";
 import { getOrFetchModels } from "./utils/modelsCache";
 import { safeLazy } from "./utils/lazyRetry";
@@ -344,8 +343,8 @@ export default function App() {
   // Retro Music Player States
   const [musicSource, setMusicSource] = useState<"jiosaavn" | "jamendo">("jiosaavn");
   const [musicSearchQuery, setMusicSearchQuery] = useState<string>("");
-  const [musicTracks, setMusicTracks] = useState<any[]>(TOP_REAL_CHARTS);
-  const [currentTrackIndex, setCurrentTrackIndex] = useState<number | null>(0);
+  const [musicTracks, setMusicTracks] = useState<any[]>([]);
+  const [currentTrackIndex, setCurrentTrackIndex] = useState<number | null>(null);
   const [isMusicPlaying, setIsMusicPlaying] = useState<boolean>(false);
   const [musicVolume, setMusicVolume] = useState<number>(0.7);
   const [isMusicMuted, setIsMusicMuted] = useState<boolean>(false);
@@ -950,11 +949,11 @@ export default function App() {
       architect: [
         "Should we split larger components into specialized sub-modules in src/components?",
         "Is there a cleaner way to type-safe our virtual directory structure?",
-        "Should we establish automated schema checking for all mock payloads?"
+        "Should we establish automated schema checking for all API request and response payloads?"
       ],
       partner: [
         "What are the main goals you want to accomplish in this coding session?",
-        "Would you like me to draft detailed mock data for testing your views?",
+        "Would you like me to draft an automated integration test suite for your views?",
         "What feature would you like to build or iterate on next?"
       ]
     };
@@ -1954,13 +1953,32 @@ export default function App() {
     }
   }, [currentTrackIndex, isMusicPlaying, musicTracks]);
 
-  const handleTogglePlay = () => {
-    const list = (!musicTracks || musicTracks.length === 0) ? TOP_REAL_CHARTS : musicTracks;
-    const targetIdx = currentTrackIndex !== null && currentTrackIndex >= 0 ? currentTrackIndex : 0;
+  const handleTogglePlay = async () => {
+    let list = musicTracks;
+    let targetIdx = currentTrackIndex !== null && currentTrackIndex >= 0 ? currentTrackIndex : 0;
 
-    if (!musicTracks || musicTracks.length === 0) {
-      setMusicTracks(list);
-      setCurrentTrackIndex(targetIdx);
+    if (!list || list.length === 0) {
+      try {
+        setIsMusicLoading(true);
+        const res = await fetch("/api/music/popular");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.tracks) && data.tracks.length > 0) {
+            list = data.tracks;
+            setMusicTracks(list);
+            setCurrentTrackIndex(0);
+            targetIdx = 0;
+          }
+        }
+      } catch (err) {
+        console.warn("[MusicPlayer] Failed to load live tracks:", err);
+      } finally {
+        setIsMusicLoading(false);
+      }
+      if (!list || list.length === 0) {
+        addAgentAction("error", "No live music tracks available yet. Search for an artist or select World Radio FM.");
+        return;
+      }
     } else if (currentTrackIndex === null) {
       setCurrentTrackIndex(0);
     }
@@ -2001,7 +2019,7 @@ export default function App() {
   };
 
   const handleSelectTrack = (idx: number) => {
-    const list = musicTracks.length > 0 ? musicTracks : TOP_REAL_CHARTS;
+    const list = musicTracks;
     if (idx < 0 || idx >= list.length) return;
     setCurrentTrackIndex(idx);
     setIsMusicPlaying(true);
@@ -2026,7 +2044,8 @@ export default function App() {
   };
 
   const handleNextTrack = () => {
-    const list = musicTracks.length > 0 ? musicTracks : TOP_REAL_CHARTS;
+    const list = musicTracks;
+    if (list.length === 0) return;
     const nextIdx = currentTrackIndex === null ? 0 : (currentTrackIndex + 1) % list.length;
     setCurrentTrackIndex(nextIdx);
     setIsMusicPlaying(true);
@@ -2045,7 +2064,8 @@ export default function App() {
   handleNextTrackRef.current = handleNextTrack;
 
   const handlePrevTrack = () => {
-    const list = musicTracks.length > 0 ? musicTracks : TOP_REAL_CHARTS;
+    const list = musicTracks;
+    if (list.length === 0) return;
     const prevIdx = currentTrackIndex === null ? 0 : (currentTrackIndex - 1 + list.length) % list.length;
     setCurrentTrackIndex(prevIdx);
     setIsMusicPlaying(true);
@@ -2076,13 +2096,9 @@ export default function App() {
           }
         }
       } catch (err) {
-        console.warn("Popular music fetch fallback:", err);
+        console.warn("Popular music fetch failed:", err);
       } finally {
         setIsMusicLoading(false);
-      }
-      if (!musicTracks || musicTracks.length === 0) {
-        setMusicTracks(TOP_REAL_CHARTS);
-        setCurrentTrackIndex(0);
       }
     };
     if (activeTab === "music" && (!musicTracks || musicTracks.length === 0)) {
@@ -2096,14 +2112,24 @@ export default function App() {
       safeAlert("Please enter a valid YouTube URL or video ID!", "error");
       return;
     }
+
+    const match = ytUrl.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/);
+    const trimmedUrl = ytUrl.trim();
+    const isRawId = /^[a-zA-Z0-9_-]{11}$/.test(trimmedUrl);
+    if (!match && !isRawId) {
+      setYtPlayerError("Enter a valid YouTube video URL (youtube.com/watch?v=... or youtu.be/...) or 11-character video ID.");
+      safeAlert("Please enter a valid YouTube video URL or 11-character video ID.", "error");
+      return;
+    }
+    const videoId = match ? match[1] : trimmedUrl;
+
     setIsYtLoading(true);
+    setYtPlayerError(null);
     setYtSummary("");
+    setYtSummaryData(null);
     setYtQuiz([]);
     setYtQuizAnswers({});
     setYtQuizSubmitted(false);
-
-    const match = ytUrl.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/);
-    const videoId = match ? match[1] : (ytUrl.trim().length === 11 ? ytUrl.trim() : "jfKfPfyJRdk");
 
     // Fetch real YouTube Data API v3 metadata via backend proxy
     let realTitle = "";
@@ -2272,62 +2298,12 @@ Return ONLY raw JSON matching this structure:
       }
 
     } catch (err: any) {
-      console.warn("AI analysis error, constructing specific grounding fallback:", err);
-      const fallbackSummary = `Executive Lesson Overview for "${videoTitle}":\n\nThis video lesson, presented by ${videoChannel}, covers key concepts and practical applications surrounding ${videoTitle}.\n\n` +
-        (topicSearchSnippets ? `Grounding Knowledge:\n${topicSearchSnippets}\n\n` : "") +
-        `Learners gain a comprehensive understanding of core principles, practical implementation strategies, and essential best practices for mastering this topic.`;
-
-      const fallbackParsed = {
-        title: videoTitle,
-        channel: videoChannel,
-        summary: fallbackSummary,
-        chapters: [
-          { time: "00:00", title: "Introduction & Context", text: `Overview of ${videoTitle} and foundational background.` },
-          { time: "04:15", title: "Core Methodologies", text: `Detailed walkthrough of key techniques and concepts.` },
-          { time: "09:30", title: "Practical Application & Insights", text: `Best practices and real-world implementation guidance.` }
-        ],
-        keyTakeaways: [
-          `Master fundamental principles underlying ${videoTitle}.`,
-          `Apply structured methodology for optimal implementation.`,
-          `Review core trade-offs and best practices for real-world scenarios.`
-        ],
-        quiz: [
-          {
-            question: `What is the core subject matter of "${videoTitle}"?`,
-            options: [
-              `Understanding and applying key concepts of ${videoTitle}`,
-              `Basic static file storage`,
-              `Unrelated legacy hardware drivers`,
-              `Generic network proxy configuration`
-            ],
-            correctIndex: 0,
-            explanation: `The primary objective of "${videoTitle}" is understanding and applying its core concepts.`
-          },
-          {
-            question: `Why is studying ${videoTitle} valuable for learners?`,
-            options: [
-              `It builds practical mastery and improves overall implementation quality`,
-              `It is only applicable to obsolete platforms`,
-              `It eliminates the need for software design`,
-              `It increases manual workload`
-            ],
-            correctIndex: 0,
-            explanation: `Mastering these concepts enhances understanding and practical execution.`
-          }
-        ]
-      };
-
-      setYtMetadata({
-        id: videoId,
-        title: videoTitle,
-        channel: videoChannel,
-        thumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
-        duration: "Video Lesson"
-      });
-      setYtSummary(fallbackParsed.summary);
-      setYtQuiz(fallbackParsed.quiz);
-      setYtSummaryData(fallbackParsed);
-      addAgentAction("info", `Generated lesson study guide for "${videoTitle}".`);
+      const errMsg = err?.message || "Failed to generate AI video analysis. Verify your AI API key in Settings and retry.";
+      setYtPlayerError(errMsg);
+      setYtSummary("");
+      setYtQuiz([]);
+      setYtSummaryData(null);
+      addAgentAction("error", `YouTube AI analysis failed: ${errMsg}`);
     } finally {
       setIsYtLoading(false);
     }

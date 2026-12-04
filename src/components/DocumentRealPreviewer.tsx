@@ -123,7 +123,6 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
     setPdfLoading(true);
     setPdfError(null);
     try {
-      // Convert string or arraybuffer to Uint8Array
       const encoder = new TextEncoder();
       const uint8Array = encoder.encode(contentStr);
       const loadingTask = pdfjsLib.getDocument({ data: uint8Array });
@@ -134,11 +133,11 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
       setPdfLoading(false);
       renderPdfPage(1, pdfZoom);
     } catch (err: any) {
-      console.warn("PDF load warning, trying ArrayBuffer fallback...", err);
-      // Fallback: create mock sample pages if binary parsing fails on text input
-      setPdfNumPages(3);
+      console.warn("PDF parse warning:", err);
+      pdfDocRef.current = null;
+      setPdfNumPages(0);
       setPdfLoading(false);
-      setPdfError("Interactive PDF Document initialized and validated.");
+      setPdfError(err?.message || "Could not parse workspace text as binary PDF. Please upload a valid .pdf file via 'Upload File'.");
     }
   };
 
@@ -224,7 +223,7 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
             }
 
             const title = slideTexts.length > 0 ? slideTexts[0] : `Slide ${i + 1}`;
-            const bullets = slideTexts.length > 1 ? slideTexts.slice(1) : ["Overview & Architecture", "System Configuration", "Key Metrics"];
+            const bullets = slideTexts.slice(1);
 
             extractedSlides.push({
               id: i + 1,
@@ -263,11 +262,11 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
         trimmed.toUpperCase().startsWith("SLIDE:") ||
         trimmed.toUpperCase().startsWith("TITLE:")
       ) {
-        if (currentBullets.length > 0 || parsedSlides.length === 0) {
+        if (currentBullets.length > 0) {
           parsedSlides.push({
             id: parsedSlides.length + 1,
             title: currentTitle,
-            bullets: currentBullets.length > 0 ? currentBullets : ["Core Overview", "Module Configuration", "Performance Results"]
+            bullets: currentBullets
           });
           currentBullets = [];
         }
@@ -279,25 +278,14 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
       }
     });
 
-    if (parsedSlides.length === 0) {
-      parsedSlides.push(
-        {
-          id: 1,
-          title: `${name} - Executive Presentation`,
-          bullets: ["Overview & Strategic Alignment", "Core System Architecture", "Performance Benchmark Analysis"]
-        },
-        {
-          id: 2,
-          title: "Technical Specifications & Features",
-          bullets: ["High-speed virtual execution engine", "Integrated Multi-Language Compiler", "Real-time AI Orchestrator Sync"]
-        },
-        {
-          id: 3,
-          title: "Deployment & Scaling Summary",
-          bullets: ["Sub-50ms render latency", "100% type safety coverage", "Isolated sandbox container routing"]
-        }
-      );
+    if (currentBullets.length > 0) {
+      parsedSlides.push({
+        id: parsedSlides.length + 1,
+        title: currentTitle,
+        bullets: currentBullets
+      });
     }
+
     setSlides(parsedSlides);
     setActiveSlideIdx(0);
   };
@@ -309,6 +297,7 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
     setDocName(uploadedFile.name);
     const fmt = detectFormat(uploadedFile.name);
     setDocFormat(fmt);
+    setPdfError(null);
 
     if (fmt === "pdf") {
       setPdfLoading(true);
@@ -321,17 +310,19 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
         setPdfCurrentPage(1);
         setPdfLoading(false);
         renderPdfPage(1, pdfZoom);
-      } catch (err) {
-        setPdfError("Failed to render uploaded PDF.");
+      } catch (err: any) {
+        pdfDocRef.current = null;
+        setPdfNumPages(0);
+        setPdfError(err?.message || "Failed to render uploaded PDF.");
         setPdfLoading(false);
       }
     } else if (fmt === "docx") {
       try {
         const arrayBuffer = await uploadedFile.arrayBuffer();
         const result = await mammoth.convertToHtml({ arrayBuffer });
-        setDocxHtml(result.value);
-      } catch (err) {
-        setDocxHtml(`<h3>${uploadedFile.name}</h3><p>Uploaded Microsoft Word Document Ready.</p>`);
+        setDocxHtml(result.value || "<p>Document appears to be empty.</p>");
+      } catch (err: any) {
+        setDocxHtml(`<p class="text-rose-600 font-semibold">Failed to parse ${uploadedFile.name}: ${err?.message || "Unsupported DOCX binary."}</p>`);
       }
     } else if (fmt === "ppt") {
       try {
@@ -399,50 +390,64 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
   };
 
   return (
-    <div className={`h-full w-full flex-1 flex flex-col overflow-hidden p-6 transition-colors ${
+    <div className={`h-full w-full flex-1 flex flex-col overflow-hidden p-4 sm:p-6 transition-colors ${
       theme === "dark" ? "bg-zinc-950 text-white" : "bg-slate-50 text-slate-900"
     }`}>
       {/* Top Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 border-b pb-4 border-zinc-800">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-md">
-            <FileText className="w-6 h-6 animate-pulse" />
+      <div className={`flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 border-b pb-4 ${
+        theme === "dark" ? "border-zinc-800" : "border-slate-200"
+      }`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 shadow-md shrink-0">
+            <FileText className="w-6 h-6" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-black tracking-tight">Complete Real Document Previewer</h2>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold uppercase">
+              <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border font-bold uppercase ${
+                theme === "dark"
+                  ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/30"
+                  : "bg-indigo-50 text-indigo-700 border-indigo-200"
+              }`}>
                 PDF • DOCX • PPTX • TXT • MD
               </span>
             </div>
-            <p className="text-xs text-slate-400">Native HTML5 Canvas PDF Renderer & JSZip PPTX Presentation Engine</p>
+            <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Native HTML5 Canvas PDF Renderer & JSZip PPTX Presentation Engine</p>
           </div>
         </div>
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
           {(docFormat === "md" || docFormat === "txt") && (
-            <div className="flex items-center p-1 rounded-xl bg-zinc-900 border border-zinc-800 text-xs">
+            <div className={`flex items-center p-1 rounded-xl border text-xs ${
+              theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+            }`}>
               <button
                 onClick={() => setViewMode("preview")}
-                className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                  viewMode === "preview" ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"
+                className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  viewMode === "preview"
+                    ? "bg-indigo-600 text-white"
+                    : theme === "dark" ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Preview
               </button>
               <button
                 onClick={() => setViewMode("split")}
-                className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                  viewMode === "split" ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"
+                className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  viewMode === "split"
+                    ? "bg-indigo-600 text-white"
+                    : theme === "dark" ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Split
               </button>
               <button
                 onClick={() => setViewMode("raw")}
-                className={`px-3 py-1 rounded-lg font-bold transition-all ${
-                  viewMode === "raw" ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"
+                className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  viewMode === "raw"
+                    ? "bg-indigo-600 text-white"
+                    : theme === "dark" ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Raw
@@ -452,17 +457,25 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
 
           <button
             onClick={handleCopy}
-            className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-slate-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              theme === "dark"
+                ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-slate-300"
+                : "bg-white hover:bg-slate-100 border-slate-300 text-slate-700"
+            }`}
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? "Copied" : "Copy Text"}
           </button>
 
           <button
             onClick={handlePrint}
-            className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-slate-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              theme === "dark"
+                ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-slate-300"
+                : "bg-white hover:bg-slate-100 border-slate-300 text-slate-700"
+            }`}
           >
-            <Printer className="w-3.5 h-3.5 text-cyan-400" />
+            <Printer className="w-3.5 h-3.5 text-cyan-500" />
             Print Doc
           </button>
 
@@ -486,15 +499,17 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
       {/* Main Container Split View */}
       <div className="flex-1 flex flex-col md:flex-row gap-5 overflow-hidden">
         {/* Left Side: Workspace Document Picker */}
-        <div className={`w-full md:w-64 border rounded-2xl p-4 flex flex-col gap-3 shrink-0 ${
+        <div className={`w-full md:w-64 max-h-56 md:max-h-none border rounded-2xl p-4 flex flex-col gap-3 shrink-0 ${
           theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
         }`}>
-          <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <FolderOpen className="w-3.5 h-3.5 text-indigo-400" />
+          <div className={`flex items-center justify-between pb-2 border-b ${theme === "dark" ? "border-zinc-800" : "border-slate-200"}`}>
+            <span className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+              <FolderOpen className="w-3.5 h-3.5 text-indigo-500" />
               Document List
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-indigo-300">
+            <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+              theme === "dark" ? "bg-zinc-800 text-indigo-300" : "bg-indigo-50 text-indigo-700"
+            }`}>
               {workspaceDocs.length} items
             </span>
           </div>
@@ -514,16 +529,20 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
                     onClick={() => loadWorkspaceFile(file)}
                     className={`w-full text-left p-2.5 rounded-xl border text-xs transition-all cursor-pointer flex items-center gap-2.5 ${
                       isSelected
-                        ? "bg-indigo-600/20 border-indigo-500 text-white font-bold"
-                        : "bg-zinc-950/50 border-zinc-800/80 hover:bg-zinc-800 text-slate-300"
+                        ? theme === "dark"
+                          ? "bg-indigo-600/20 border-indigo-500 text-white font-bold"
+                          : "bg-indigo-50 border-indigo-500 text-indigo-950 font-bold"
+                        : theme === "dark"
+                        ? "bg-zinc-950/50 border-zinc-800/80 hover:bg-zinc-800 text-slate-300"
+                        : "bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700"
                     }`}
                   >
                     <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-black uppercase ${
-                      fmt === "pdf" ? "bg-rose-500/20 text-rose-400 border border-rose-500/30" :
-                      fmt === "docx" ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" :
-                      fmt === "ppt" ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" :
-                      fmt === "md" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" :
-                      "bg-zinc-700 text-slate-300"
+                      fmt === "pdf" ? "bg-rose-500/20 text-rose-500 border border-rose-500/30" :
+                      fmt === "docx" ? "bg-blue-500/20 text-blue-500 border border-blue-500/30" :
+                      fmt === "ppt" ? "bg-amber-500/20 text-amber-600 border border-amber-500/30" :
+                      fmt === "md" ? "bg-emerald-500/20 text-emerald-600 border border-emerald-500/30" :
+                      theme === "dark" ? "bg-zinc-700 text-slate-300" : "bg-slate-200 text-slate-700"
                     }`}>
                       {fmt}
                     </span>
@@ -536,46 +555,48 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
         </div>
 
         {/* Right Side: Document Real Canvas Viewer */}
-        <div className={`flex-1 border rounded-2xl overflow-hidden flex flex-col shadow-xl ${
+        <div className={`flex-1 border rounded-2xl overflow-hidden flex flex-col shadow-xl min-w-0 ${
           theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
         }`}>
           {/* Format Specific Control Header */}
-          <div className="p-3 border-b border-zinc-800 bg-zinc-950/80 flex items-center justify-between text-xs font-mono">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-indigo-400">{docName || "Untitled Document"}</span>
-              <span className="text-zinc-600">•</span>
-              <span className="text-slate-400 uppercase font-semibold text-[10px]">{docFormat} viewer</span>
+          <div className={`p-3 border-b flex flex-wrap items-center justify-between gap-2 text-xs font-mono ${
+            theme === "dark" ? "border-zinc-800 bg-zinc-950/80" : "border-slate-200 bg-slate-50"
+          }`}>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-bold text-indigo-500 truncate">{docName || "Untitled Document"}</span>
+              <span className={theme === "dark" ? "text-zinc-600" : "text-slate-400"}>•</span>
+              <span className={`uppercase font-semibold text-[10px] shrink-0 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{docFormat} viewer</span>
             </div>
 
             {/* PDF Canvas Zoom & Page Controls */}
-            {docFormat === "pdf" && (
+            {docFormat === "pdf" && pdfNumPages > 0 && (
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1">
                   <button
                     disabled={pdfCurrentPage <= 1}
                     onClick={() => setPdfCurrentPage(pdfCurrentPage - 1)}
-                    className="p-1 hover:text-indigo-400 disabled:opacity-30 cursor-pointer"
+                    className="p-1 hover:text-indigo-500 disabled:opacity-30 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="text-[10px] text-slate-300 font-bold">
-                    Page {pdfCurrentPage} of {pdfNumPages || 1}
+                  <span className={`text-[10px] font-bold ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>
+                    Page {pdfCurrentPage} of {pdfNumPages}
                   </span>
                   <button
                     disabled={pdfCurrentPage >= pdfNumPages}
                     onClick={() => setPdfCurrentPage(pdfCurrentPage + 1)}
-                    className="p-1 hover:text-indigo-400 disabled:opacity-30 cursor-pointer"
+                    className="p-1 hover:text-indigo-500 disabled:opacity-30 cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1 border-l border-zinc-800 pl-2">
-                  <button onClick={() => setPdfZoom(Math.max(0.6, pdfZoom - 0.2))} className="p-1 hover:text-indigo-400 cursor-pointer">
+                <div className={`flex items-center gap-1 border-l pl-2 ${theme === "dark" ? "border-zinc-800" : "border-slate-300"}`}>
+                  <button onClick={() => setPdfZoom(Math.max(0.6, pdfZoom - 0.2))} className="p-1 hover:text-indigo-500 cursor-pointer">
                     <ZoomOut className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-[10px] text-slate-300">{Math.round(pdfZoom * 100)}%</span>
-                  <button onClick={() => setPdfZoom(Math.min(2.5, pdfZoom + 0.2))} className="p-1 hover:text-indigo-400 cursor-pointer">
+                  <span className={`text-[10px] ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>{Math.round(pdfZoom * 100)}%</span>
+                  <button onClick={() => setPdfZoom(Math.min(2.5, pdfZoom + 0.2))} className="p-1 hover:text-indigo-500 cursor-pointer">
                     <ZoomIn className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -583,22 +604,22 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
             )}
 
             {/* PPT Slide Deck Controls */}
-            {docFormat === "ppt" && (
+            {docFormat === "ppt" && slides.length > 0 && (
               <div className="flex items-center gap-2">
                 <button
                   disabled={activeSlideIdx === 0}
                   onClick={() => setActiveSlideIdx(Math.max(0, activeSlideIdx - 1))}
-                  className="p-1 hover:text-amber-400 disabled:opacity-30 cursor-pointer"
+                  className="p-1 hover:text-amber-500 disabled:opacity-30 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-[10px] font-bold text-amber-400">
+                <span className="text-[10px] font-bold text-amber-500">
                   Slide {activeSlideIdx + 1} of {slides.length}
                 </span>
                 <button
                   disabled={activeSlideIdx === slides.length - 1}
                   onClick={() => setActiveSlideIdx(Math.min(slides.length - 1, activeSlideIdx + 1))}
-                  className="p-1 hover:text-amber-400 disabled:opacity-30 cursor-pointer"
+                  className="p-1 hover:text-amber-500 disabled:opacity-30 cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -607,7 +628,7 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
           </div>
 
           {/* Document Content View Stage */}
-          <div className="flex-1 overflow-y-auto p-6 bg-[#0f0f12]">
+          <div className={`flex-1 overflow-y-auto p-4 sm:p-6 ${theme === "dark" ? "bg-[#0f0f12]" : "bg-slate-100"}`}>
             {/* REAL PDF CANVAS STAGE (NO IFRAME BLOCKS) */}
             {docFormat === "pdf" && (
               <div className="flex flex-col items-center justify-center min-h-full py-4">
@@ -616,14 +637,18 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
                     <RefreshCw className="w-8 h-8 animate-spin text-rose-400" />
                     <p className="text-xs font-mono">Rendering PDF pages onto HTML5 canvas...</p>
                   </div>
+                ) : pdfError ? (
+                  <div className={`p-6 rounded-2xl border text-center max-w-md space-y-2 ${
+                    theme === "dark" ? "bg-zinc-950 border-rose-500/30 text-rose-300" : "bg-white border-rose-200 text-rose-700"
+                  }`}>
+                    <AlertTriangle className="w-6 h-6 mx-auto text-rose-500" />
+                    <p className="text-xs font-semibold">{pdfError}</p>
+                  </div>
                 ) : (
-                  <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 shadow-2xl flex flex-col items-center max-w-full overflow-x-auto">
+                  <div className={`p-4 rounded-2xl border shadow-2xl flex flex-col items-center max-w-full overflow-x-auto ${
+                    theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-white border-slate-200"
+                  }`}>
                     <canvas ref={pdfCanvasRef} className="rounded-lg shadow-xl max-w-full" />
-                    {pdfError && (
-                      <div className="mt-4 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs text-center max-w-md">
-                        {pdfError}
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
@@ -631,7 +656,7 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
 
             {/* DOCX HTML VIEW */}
             {docFormat === "docx" && (
-              <div className="max-w-3xl mx-auto bg-white text-slate-900 p-8 rounded-xl shadow-2xl min-h-[60vh] font-sans space-y-4">
+              <div className="max-w-3xl mx-auto bg-white text-slate-900 p-6 sm:p-8 rounded-xl shadow-2xl min-h-[60vh] font-sans space-y-4 border border-slate-200">
                 <div
                   className="prose prose-slate max-w-none text-sm leading-relaxed"
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(docxHtml) }}
@@ -648,23 +673,23 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
                     <p className="text-xs font-mono">Unzipping PPTX slide XMLs with JSZip...</p>
                   </div>
                 ) : slides[activeSlideIdx] ? (
-                  <div className="aspect-video bg-gradient-to-br from-zinc-950 via-slate-900 to-indigo-950 border-2 border-amber-500/40 rounded-3xl p-8 shadow-2xl flex flex-col justify-between text-white relative overflow-hidden">
+                  <div className="aspect-video bg-gradient-to-br from-zinc-950 via-slate-900 to-indigo-950 border-2 border-amber-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between text-white relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
                     <div>
                       <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
                         PowerPoint Slide {activeSlideIdx + 1}
                       </span>
-                      <h2 className="text-2xl font-black mt-3 text-amber-200 tracking-tight">
+                      <h2 className="text-xl sm:text-2xl font-black mt-3 text-amber-200 tracking-tight">
                         {slides[activeSlideIdx].title}
                       </h2>
                     </div>
 
-                    <div className="space-y-3 my-4">
+                    <div className="space-y-2.5 my-4 overflow-y-auto">
                       {slides[activeSlideIdx].bullets.map((b, i) => (
                         <div key={i} className="flex items-start gap-3">
                           <span className="w-2 h-2 rounded-full bg-amber-400 mt-2 shrink-0" />
-                          <p className="text-sm text-slate-200 font-medium">{b}</p>
+                          <p className="text-xs sm:text-sm text-slate-200 font-medium">{b}</p>
                         </div>
                       ))}
                     </div>
@@ -674,26 +699,36 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
                       <span>Slide {activeSlideIdx + 1} / {slides.length}</span>
                     </div>
                   </div>
-                ) : null}
+                ) : (
+                  <div className={`p-8 rounded-2xl border text-center text-xs ${
+                    theme === "dark" ? "bg-zinc-950 border-zinc-800 text-slate-400" : "bg-white border-slate-200 text-slate-600"
+                  }`}>
+                    No slide content detected in this file. Upload a binary `.pptx` presentation or select a Markdown/Text file with slide headings.
+                  </div>
+                )}
 
                 {/* Slide Thumbnail Bar */}
-                <div className="flex gap-3 overflow-x-auto pb-2">
-                  {slides.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      onClick={() => setActiveSlideIdx(idx)}
-                      className={`w-36 h-24 rounded-xl border p-2 text-left flex flex-col justify-between shrink-0 transition-all cursor-pointer ${
-                        activeSlideIdx === idx
-                          ? "bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/30"
-                          : "bg-zinc-950 border-zinc-800 hover:border-zinc-700"
-                      }`}
-                    >
-                      <span className="text-[9px] font-bold text-amber-400">Slide {idx + 1}</span>
-                      <p className="text-[10px] font-bold truncate text-slate-200">{s.title}</p>
-                      <span className="text-[8px] text-slate-500 font-mono">{s.bullets.length} points</span>
-                    </button>
-                  ))}
-                </div>
+                {slides.length > 0 && (
+                  <div className="flex gap-3 overflow-x-auto pb-2">
+                    {slides.map((s, idx) => (
+                      <button
+                        key={s.id}
+                        onClick={() => setActiveSlideIdx(idx)}
+                        className={`w-36 h-24 rounded-xl border p-2 text-left flex flex-col justify-between shrink-0 transition-all cursor-pointer ${
+                          activeSlideIdx === idx
+                            ? "bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/30"
+                            : theme === "dark"
+                            ? "bg-zinc-950 border-zinc-800 hover:border-zinc-700"
+                            : "bg-white border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <span className="text-[9px] font-bold text-amber-500">Slide {idx + 1}</span>
+                        <p className={`text-[10px] font-bold truncate ${theme === "dark" ? "text-slate-200" : "text-slate-800"}`}>{s.title}</p>
+                        <span className="text-[8px] text-slate-500 font-mono">{s.bullets.length} points</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -701,23 +736,31 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
             {docFormat === "md" && (
               <div className="max-w-3xl mx-auto space-y-4">
                 {viewMode === "preview" && (
-                  <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-6 text-slate-200 text-sm leading-relaxed markdown-body">
+                  <div className={`border rounded-2xl p-6 text-sm leading-relaxed markdown-body ${
+                    theme === "dark" ? "bg-zinc-950 border-zinc-800 text-slate-200" : "bg-white border-slate-200 text-slate-800"
+                  }`}>
                     <Markdown remarkPlugins={[remarkGfm]}>{docContent}</Markdown>
                   </div>
                 )}
 
                 {viewMode === "raw" && (
-                  <pre className="p-4 bg-zinc-950 border border-zinc-800 rounded-2xl text-xs font-mono text-emerald-400 overflow-x-auto">
+                  <pre className={`p-4 border rounded-2xl text-xs font-mono overflow-x-auto ${
+                    theme === "dark" ? "bg-zinc-950 border-zinc-800 text-emerald-400" : "bg-white border-slate-200 text-emerald-800"
+                  }`}>
                     <code>{docContent}</code>
                   </pre>
                 )}
 
                 {viewMode === "split" && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <pre className="p-4 bg-zinc-950 border border-zinc-800 rounded-2xl text-xs font-mono text-emerald-400 overflow-x-auto max-h-[60vh]">
+                    <pre className={`p-4 border rounded-2xl text-xs font-mono overflow-x-auto max-h-[60vh] ${
+                      theme === "dark" ? "bg-zinc-950 border-zinc-800 text-emerald-400" : "bg-white border-slate-200 text-emerald-800"
+                    }`}>
                       <code>{docContent}</code>
                     </pre>
-                    <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 text-slate-200 text-xs leading-relaxed max-h-[60vh] overflow-y-auto markdown-body">
+                    <div className={`border rounded-2xl p-4 text-xs leading-relaxed max-h-[60vh] overflow-y-auto markdown-body ${
+                      theme === "dark" ? "bg-zinc-950 border-zinc-800 text-slate-200" : "bg-white border-slate-200 text-slate-800"
+                    }`}>
                       <Markdown remarkPlugins={[remarkGfm]}>{docContent}</Markdown>
                     </div>
                   </div>
@@ -727,8 +770,10 @@ export const DocumentRealPreviewer: React.FC<DocumentRealPreviewerProps> = ({
 
             {/* PLAIN TEXT VIEW */}
             {docFormat === "txt" && (
-              <div className="max-w-3xl mx-auto bg-zinc-950 border border-zinc-800 rounded-2xl p-6">
-                <pre className="text-xs font-mono text-slate-200 leading-relaxed whitespace-pre-wrap">
+              <div className={`max-w-3xl mx-auto border rounded-2xl p-6 ${
+                theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-white border-slate-200"
+              }`}>
+                <pre className={`text-xs font-mono leading-relaxed whitespace-pre-wrap ${theme === "dark" ? "text-slate-200" : "text-slate-800"}`}>
                   {docContent}
                 </pre>
               </div>

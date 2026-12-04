@@ -27,6 +27,7 @@ export const AdviceQuotesAgent: React.FC<AdviceQuotesAgentProps> = ({
   const [advice, setAdvice] = useState<string>("");
   const [adviceId, setAdviceId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [aiPhilosophy, setAiPhilosophy] = useState<string>("");
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
@@ -37,20 +38,27 @@ export const AdviceQuotesAgent: React.FC<AdviceQuotesAgentProps> = ({
 
   const fetchAdvice = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     setAiPhilosophy("");
     if (onAddLog) onAddLog("agent", "Fetching daily wisdom slip from AdviceSlip API...");
 
     try {
       const res = await fetch("/api/advice/random");
-      if (res.ok) {
-        const data = await res.json();
-        setAdvice(data.advice || "");
-        setAdviceId(data.id || null);
-        if (onAddLog) onAddLog("success", `Wisdom slip #${data.id} fetched via backend!`);
+      if (!res.ok) {
+        const { message } = await extractApiErrorMessage(res, `Advice API failed (${res.status})`);
+        throw new Error(message);
       }
-    } catch (e) {
-      setAdvice("Always treat people with kindness and consistency.");
-      setAdviceId(101);
+      const data = await res.json();
+      if (!data?.advice) throw new Error("Advice API returned an empty quote.");
+      setAdvice(data.advice);
+      setAdviceId(data.id ?? null);
+      if (onAddLog) onAddLog("success", `Wisdom slip #${data.id ?? "live"} fetched via backend!`);
+    } catch (e: any) {
+      const msg = e?.message || "Unable to fetch live wisdom right now. Please retry.";
+      setErrorMsg(msg);
+      setAdvice("");
+      setAdviceId(null);
+      if (onAddLog) onAddLog("error", msg);
     } finally {
       setIsLoading(false);
     }
@@ -100,6 +108,7 @@ export const AdviceQuotesAgent: React.FC<AdviceQuotesAgentProps> = ({
   };
 
   const handleCopy = () => {
+    if (!advice) return;
     navigator.clipboard.writeText(`"${advice}"`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -114,17 +123,19 @@ export const AdviceQuotesAgent: React.FC<AdviceQuotesAgentProps> = ({
         theme === "dark" ? "bg-gradient-to-r from-zinc-900 via-amber-950/40 to-zinc-900 border-zinc-800" : "bg-white border-slate-200"
       }`}>
         <div className="flex items-center gap-3.5">
-          <div className="p-3 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-600 text-white shadow-md">
+          <div className="p-3 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-600 text-white shadow-md shrink-0">
             <Quote className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-bold tracking-tight">Daily Wisdom & Philosophical Advice Agent</h1>
-              <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+              <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
+                theme === "dark" ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-amber-50 text-amber-700 border-amber-200"
+              }`}>
                 Live AdviceSlip API
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className={`text-xs mt-0.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
               Random wisdom slips, stoic life hacks, and AI philosophical executive reflection!
             </p>
           </div>
@@ -134,7 +145,7 @@ export const AdviceQuotesAgent: React.FC<AdviceQuotesAgentProps> = ({
           <button
             onClick={fetchAdvice}
             disabled={isLoading}
-            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-600 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-lg shadow-amber-500/20"
+            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-600 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-lg shadow-amber-500/20 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             New Wisdom
@@ -143,44 +154,78 @@ export const AdviceQuotesAgent: React.FC<AdviceQuotesAgentProps> = ({
       </div>
 
       <div className="max-w-2xl mx-auto w-full flex flex-col gap-6">
-        <div className={`p-8 rounded-2xl border space-y-6 text-center shadow-xl ${
+        <div className={`p-6 md:p-8 rounded-2xl border space-y-6 text-center shadow-xl ${
           theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
         }`}>
-          {adviceId && (
-            <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-widest block">
-              Wisdom Slip #{adviceId}
-            </span>
+          {errorMsg ? (
+            <div className={`p-4 rounded-xl border text-xs space-y-3 ${
+              theme === "dark" ? "bg-rose-950/30 border-rose-500/30 text-rose-300" : "bg-rose-50 border-rose-200 text-rose-800"
+            }`}>
+              <p className="font-semibold">{errorMsg}</p>
+              <button
+                onClick={fetchAdvice}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Retry Advice API
+              </button>
+            </div>
+          ) : isLoading && !advice ? (
+            <div className="py-8 text-xs text-slate-400 flex items-center justify-center gap-2">
+              <RefreshCw className="w-4 h-4 animate-spin text-amber-500" />
+              <span>Fetching live wisdom...</span>
+            </div>
+          ) : (
+            <>
+              {adviceId && (
+                <span className={`text-[10px] font-mono font-bold uppercase tracking-widest block ${
+                  theme === "dark" ? "text-amber-400" : "text-amber-700"
+                }`}>
+                  Wisdom Slip #{adviceId}
+                </span>
+              )}
+
+              <blockquote className={`text-lg md:text-xl font-bold italic leading-relaxed font-serif ${
+                theme === "dark" ? "text-white" : "text-slate-900"
+              }`}>
+                {advice ? `"${advice}"` : "Click New Wisdom to load a live quote."}
+              </blockquote>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  onClick={handleCopy}
+                  disabled={!advice}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
+                    theme === "dark" ? "bg-zinc-800 hover:bg-zinc-700 text-slate-200" : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+                  }`}
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? "Copied" : "Copy Quote"}
+                </button>
+
+                <button
+                  onClick={handleAiReflect}
+                  disabled={isAnalyzing || !advice}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-extrabold text-xs flex items-center gap-1.5 shadow cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className={`w-3.5 h-3.5 ${isAnalyzing ? "animate-spin" : ""}`} />
+                  {isAnalyzing ? "Reflecting..." : "AI Stoic Reflection"}
+                </button>
+              </div>
+            </>
           )}
 
-          <blockquote className="text-lg md:text-xl font-bold text-white italic leading-relaxed font-serif">
-            "{advice}"
-          </blockquote>
-
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <button
-              onClick={handleCopy}
-              className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? "Copied" : "Copy Quote"}
-            </button>
-
-            <button
-              onClick={handleAiReflect}
-              disabled={isAnalyzing}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-extrabold text-xs flex items-center gap-1.5 shadow cursor-pointer disabled:opacity-50"
-            >
-              <Sparkles className={`w-3.5 h-3.5 ${isAnalyzing ? "animate-spin" : ""}`} />
-              {isAnalyzing ? "Reflecting..." : "AI Stoic Reflection"}
-            </button>
-          </div>
-
           {aiPhilosophy && (
-            <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-500/30 text-left space-y-2">
-              <h4 className="text-xs font-bold uppercase text-amber-400 flex items-center gap-1.5">
+            <div className={`p-4 rounded-xl border text-left space-y-2 ${
+              theme === "dark" ? "bg-amber-950/30 border-amber-500/30" : "bg-amber-50 border-amber-200"
+            }`}>
+              <h4 className={`text-xs font-bold uppercase flex items-center gap-1.5 ${
+                theme === "dark" ? "text-amber-400" : "text-amber-800"
+              }`}>
                 <Sparkles className="w-3.5 h-3.5" /> AI Stoic Practical Reflection
               </h4>
-              <div className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-line">
+              <div className={`text-xs leading-relaxed font-sans whitespace-pre-line ${
+                theme === "dark" ? "text-slate-200" : "text-slate-800"
+              }`}>
                 {aiPhilosophy}
               </div>
             </div>

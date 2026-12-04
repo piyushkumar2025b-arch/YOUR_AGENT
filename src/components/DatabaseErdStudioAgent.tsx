@@ -620,57 +620,57 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
       </div>
 
       {/* Sub-header Navigation Bar */}
-      <div className={`px-5 py-2 border-b flex items-center justify-between gap-4 text-xs ${theme === "dark" ? "bg-slate-900/50 border-slate-800" : "bg-slate-100/70 border-slate-200"}`}>
-        <div className="flex items-center gap-1">
+      <div className={`px-3 sm:px-5 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs ${theme === "dark" ? "bg-slate-900/50 border-slate-800" : "bg-slate-100/70 border-slate-200"}`}>
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
           <button
             onClick={() => setActiveView("diagram")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeView === "diagram"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Grid className="w-3.5 h-3.5 text-blue-400" />
+            <Grid className="w-3.5 h-3.5 text-blue-500" />
             <span>Interactive ERD Diagram</span>
           </button>
           <button
             onClick={() => setActiveView("sql")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeView === "sql"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <FileCode className="w-3.5 h-3.5 text-emerald-400" />
+            <FileCode className="w-3.5 h-3.5 text-emerald-500" />
             <span>PostgreSQL DDL</span>
           </button>
           <button
             onClick={() => setActiveView("drizzle")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeView === "drizzle"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Code className="w-3.5 h-3.5 text-cyan-400" />
+            <Code className="w-3.5 h-3.5 text-cyan-500" />
             <span>Drizzle ORM</span>
           </button>
           <button
             onClick={() => setActiveView("types")}
-            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-md font-medium flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
               activeView === "types"
-                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? theme === "dark" ? "bg-slate-800 text-white shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200"
+                : theme === "dark" ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Layers className="w-3.5 h-3.5 text-purple-400" />
+            <Layers className="w-3.5 h-3.5 text-purple-500" />
             <span>TypeScript Types</span>
           </button>
         </div>
 
         {/* Templates Dropdown */}
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-slate-400">Template:</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className={`text-[11px] ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Template:</span>
           <select
             onChange={e => {
               const tmpl = TEMPLATES[e.target.value];
@@ -694,10 +694,10 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
       <div className="flex-1 flex overflow-hidden">
         {/* VIEW 1: INTERACTIVE ERD DIAGRAM */}
         {activeView === "diagram" && (
-          <div className="flex-1 flex flex-col md:flex-row h-full overflow-hidden">
+          <div className="flex-1 flex flex-col md:flex-row h-full overflow-y-auto md:overflow-hidden">
             {/* Left Sidebar: Tables List */}
-            <div className={`w-full md:w-72 lg:w-80 flex flex-col border-r h-full overflow-hidden shrink-0 ${theme === "dark" ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
-              <div className="p-3 border-b space-y-2">
+            <div className={`w-full md:w-72 lg:w-80 flex flex-col border-b md:border-b-0 md:border-r max-h-64 md:max-h-none md:h-full overflow-hidden shrink-0 ${theme === "dark" ? "bg-slate-900/40 border-slate-800" : "bg-slate-50 border-slate-200"}`}>
+              <div className={`p-3 border-b space-y-2 ${theme === "dark" ? "border-slate-800" : "border-slate-200"}`}>
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
                   <input
@@ -721,7 +721,7 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                       <button
                         key={t.id}
                         onClick={() => setSelectedTableId(t.id)}
-                        className={`w-full text-left p-2.5 rounded-lg border transition-all flex items-center justify-between ${
+                        className={`w-full text-left p-2.5 rounded-lg border transition-all flex items-center justify-between cursor-pointer ${
                           isSelected
                             ? theme === "dark"
                               ? "bg-slate-800 border-blue-500/60 shadow-sm"
@@ -732,11 +732,11 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <Database className={`w-3.5 h-3.5 ${isSelected ? "text-blue-400" : "text-slate-400"}`} />
-                          <span className="text-xs font-mono font-bold truncate text-slate-200">{t.name}</span>
+                          <Database className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-blue-500" : "text-slate-400"}`} />
+                          <span className={`text-xs font-mono font-bold truncate ${theme === "dark" ? "text-slate-200" : "text-slate-800"}`}>{t.name}</span>
                           <span className="text-[10px] text-slate-500">({t.columns.length})</span>
                         </div>
-                        <ChevronRight className={`w-3.5 h-3.5 ${isSelected ? "text-blue-400" : "text-slate-500"}`} />
+                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-blue-500" : "text-slate-500"}`} />
                       </button>
                     );
                   })}
@@ -758,14 +758,14 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
             </div>
 
             {/* Middle: Visual Schema Cards Canvas */}
-            <div className="flex-1 flex flex-col h-full overflow-y-auto p-5 space-y-6">
+            <div className="flex-1 flex flex-col md:h-full md:overflow-y-auto p-3 sm:p-5 space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-bold flex items-center gap-2">
+                  <h2 className="text-sm font-bold flex flex-wrap items-center gap-2">
                     <span>Visual Schema Map</span>
-                    <span className="text-xs text-slate-400 font-normal">({tables.length} tables, {tables.reduce((acc, t) => acc + t.columns.length, 0)} columns)</span>
+                    <span className={`text-xs font-normal ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>({tables.length} tables, {tables.reduce((acc, t) => acc + t.columns.length, 0)} columns)</span>
                   </h2>
-                  <p className="text-xs text-slate-400">Relationships connected via Foreign Key constraints</p>
+                  <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Relationships connected via Foreign Key constraints</p>
                 </div>
               </div>
 
@@ -780,41 +780,47 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                       className={`rounded-xl border shadow-md transition-all cursor-pointer ${
                         isSelected
                           ? "ring-2 ring-blue-500 border-blue-500/70"
-                          : "border-slate-800 hover:border-slate-700"
+                          : theme === "dark" ? "border-slate-800 hover:border-slate-700" : "border-slate-200 hover:border-slate-300"
                       } ${theme === "dark" ? "bg-slate-900" : "bg-white"}`}
                     >
                       {/* Table Header */}
-                      <div className={`px-4 py-2.5 border-b rounded-t-xl flex items-center justify-between ${theme === "dark" ? "bg-slate-800/80 border-slate-700" : "bg-slate-100 border-slate-200"}`}>
-                        <div className="flex items-center gap-2">
-                          <Database className="w-4 h-4 text-blue-400" />
-                          <span className="font-mono font-bold text-xs text-slate-100">{table.name}</span>
+                      <div className={`px-4 py-2.5 border-b rounded-t-xl flex items-center justify-between gap-2 ${theme === "dark" ? "bg-slate-800/80 border-slate-700" : "bg-slate-100 border-slate-200"}`}>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Database className="w-4 h-4 text-blue-500 shrink-0" />
+                          <span className={`font-mono font-bold text-xs truncate ${theme === "dark" ? "text-slate-100" : "text-slate-900"}`}>{table.name}</span>
                         </div>
                         {table.comment && (
-                          <span className="text-[10px] text-slate-400 truncate max-w-[150px]">{table.comment}</span>
+                          <span className={`text-[10px] truncate max-w-[150px] ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{table.comment}</span>
                         )}
                       </div>
 
                       {/* Columns List */}
-                      <div className="divide-y divide-slate-800/60 p-1">
+                      <div className={`divide-y p-1 ${theme === "dark" ? "divide-slate-800/60" : "divide-slate-200/80"}`}>
                         {table.columns.map(col => (
-                          <div key={col.id} className="px-3 py-1.5 flex items-center justify-between text-xs hover:bg-slate-800/30 rounded">
-                            <div className="flex items-center gap-1.5">
+                          <div key={col.id} className={`px-3 py-1.5 flex items-center justify-between gap-2 text-xs rounded ${theme === "dark" ? "hover:bg-slate-800/30" : "hover:bg-slate-50"}`}>
+                            <div className="flex items-center gap-1.5 min-w-0">
                               {col.isPrimary ? (
-                                <Key className="w-3 h-3 text-amber-400" />
+                                <Key className="w-3 h-3 text-amber-500 shrink-0" />
                               ) : col.foreignKey ? (
-                                <Share2 className="w-3 h-3 text-cyan-400" />
+                                <Share2 className="w-3 h-3 text-cyan-500 shrink-0" />
                               ) : (
-                                <Columns className="w-3 h-3 text-slate-500 opacity-60" />
+                                <Columns className="w-3 h-3 text-slate-500 opacity-60 shrink-0" />
                               )}
-                              <span className={`font-mono text-[11px] ${col.isPrimary ? "font-bold text-amber-300" : "text-slate-200"}`}>
+                              <span className={`font-mono text-[11px] truncate ${
+                                col.isPrimary
+                                  ? theme === "dark" ? "font-bold text-amber-300" : "font-bold text-amber-700"
+                                  : theme === "dark" ? "text-slate-200" : "text-slate-800"
+                              }`}>
                                 {col.name}
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-[10px] text-slate-400">{col.type}</span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className={`font-mono text-[10px] ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{col.type}</span>
                               {col.foreignKey && (
-                                <span className="px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 text-[9px] font-mono">
+                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono ${
+                                  theme === "dark" ? "bg-cyan-500/20 text-cyan-300" : "bg-cyan-100 text-cyan-800"
+                                }`}>
                                   → {col.foreignKey.targetTable}.{col.foreignKey.targetColumn}
                                 </span>
                               )}
@@ -833,17 +839,17 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
               {/* Selected Table Column Editor */}
               {selectedTable && (
                 <div className={`p-4 rounded-xl border space-y-3 mt-4 ${theme === "dark" ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Editing Table: <span className="text-blue-400 font-mono">{selectedTable.name}</span>
+                      <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+                        Editing Table: <span className="text-blue-500 font-mono">{selectedTable.name}</span>
                       </h3>
                       <span className="text-xs text-slate-500">({selectedTable.columns.length} columns)</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={handleAddColumn}
-                        className="px-2.5 py-1 text-xs font-medium rounded bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1"
+                        className="px-2.5 py-1 text-xs font-medium rounded bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" /> Add Column
                       </button>
@@ -857,7 +863,7 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                           setSelectedTableId(tables[0].id);
                           showToast("Deleted table.");
                         }}
-                        className="px-2.5 py-1 text-xs text-rose-400 hover:bg-rose-500/10 rounded transition-colors flex items-center gap-1"
+                        className="px-2.5 py-1 text-xs text-rose-500 hover:bg-rose-500/10 rounded transition-colors flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 className="w-3 h-3" /> Delete Table
                       </button>
@@ -868,7 +874,7 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead>
-                        <tr className="border-b border-slate-800 text-slate-400">
+                        <tr className={`border-b ${theme === "dark" ? "border-slate-800 text-slate-400" : "border-slate-200 text-slate-600"}`}>
                           <th className="py-2 px-2 font-medium">Column Name</th>
                           <th className="py-2 px-2 font-medium">Data Type</th>
                           <th className="py-2 px-2 font-medium">Primary Key</th>
@@ -877,7 +883,7 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                           <th className="py-2 px-2 font-medium">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800">
+                      <tbody className={`divide-y ${theme === "dark" ? "divide-slate-800" : "divide-slate-200"}`}>
                         {selectedTable.columns.map(col => (
                           <tr key={col.id}>
                             <td className="py-2 px-2">
@@ -992,7 +998,8 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                                     )
                                   );
                                 }}
-                                className="text-rose-400 hover:text-rose-300"
+                                aria-label={`Delete column ${col.name}`}
+                                className="text-rose-500 hover:text-rose-400 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1010,16 +1017,16 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
 
         {/* VIEW 2: POSTGRESQL DDL */}
         {activeView === "sql" && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden p-5">
-            <div className="flex items-center justify-between mb-3">
+          <div className="flex-1 flex flex-col h-full overflow-hidden p-3 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
                 <h2 className="text-sm font-bold">PostgreSQL DDL Migration Script (schema.sql)</h2>
-                <p className="text-xs text-slate-400">Complete SQL definitions ready to execute on PostgreSQL / Cloud SQL / Supabase</p>
+                <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Complete SQL definitions ready to execute on PostgreSQL / Cloud SQL / Supabase</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   onClick={() => handleCopy(generatedSqlDdl, "SQL DDL")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${
                     theme === "dark" ? "bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-800"
                   }`}
                 >
@@ -1028,7 +1035,7 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                 </button>
                 <button
                   onClick={() => onSaveFile("schema.sql", generatedSqlDdl)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1.5 shadow"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1.5 shadow cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save schema.sql</span>
@@ -1045,16 +1052,16 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
 
         {/* VIEW 3: DRIZZLE ORM */}
         {activeView === "drizzle" && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden p-5">
-            <div className="flex items-center justify-between mb-3">
+          <div className="flex-1 flex flex-col h-full overflow-hidden p-3 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
                 <h2 className="text-sm font-bold">Drizzle ORM Schema (src/db/schema.ts)</h2>
-                <p className="text-xs text-slate-400">Type-safe PostgreSQL tables & relations for Drizzle ORM</p>
+                <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Type-safe PostgreSQL tables & relations for Drizzle ORM</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   onClick={() => handleCopy(generatedDrizzleSchema, "Drizzle Schema")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${
                     theme === "dark" ? "bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-800"
                   }`}
                 >
@@ -1063,7 +1070,7 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                 </button>
                 <button
                   onClick={() => onSaveFile("src/db/schema.ts", generatedDrizzleSchema)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1.5 shadow"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1.5 shadow cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save src/db/schema.ts</span>
@@ -1080,16 +1087,16 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
 
         {/* VIEW 4: TYPESCRIPT TYPES */}
         {activeView === "types" && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden p-5">
-            <div className="flex items-center justify-between mb-3">
+          <div className="flex-1 flex flex-col h-full overflow-hidden p-3 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
                 <h2 className="text-sm font-bold">TypeScript Entity Interfaces (src/types/entities.ts)</h2>
-                <p className="text-xs text-slate-400">Pure TypeScript model representations with nullability handling</p>
+                <p className={`text-xs ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>Pure TypeScript model representations with nullability handling</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   onClick={() => handleCopy(generatedTypeScriptModels, "TypeScript Interfaces")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-pointer ${
                     theme === "dark" ? "bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200" : "bg-white border-slate-300 hover:bg-slate-100 text-slate-800"
                   }`}
                 >
@@ -1098,7 +1105,7 @@ export const DatabaseErdStudioAgent: React.FC<DatabaseErdStudioAgentProps> = ({
                 </button>
                 <button
                   onClick={() => onSaveFile("src/types/entities.ts", generatedTypeScriptModels)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 shadow"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-1.5 shadow cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save src/types/entities.ts</span>

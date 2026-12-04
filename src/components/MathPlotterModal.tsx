@@ -324,6 +324,16 @@ export const MathPlotterModal: React.FC<MathPlotterModalProps> = ({
     }
   }, [isFullScreen, isOpen, containerEl]);
 
+  // Escape key handler for modal dismissal
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   // Attach ResizeObserver to containerEl
   useEffect(() => {
     if (!containerEl) return;
@@ -393,16 +403,37 @@ export const MathPlotterModal: React.FC<MathPlotterModalProps> = ({
   // Fetch real crypto price once if requested
   const fetchRealCryptoPrice = async () => {
     try {
-      const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${cryptoSymbol.toUpperCase()}`);
-      if (res.ok) {
-        const json = await res.json();
-        const price = parseFloat(json.price);
-        if (!isNaN(price)) {
-          setCryptoPrice(price);
+      const sym = cryptoSymbol.toUpperCase().trim() || "BTCUSDT";
+      const baseTicker = sym.replace(/USDT$|USD$/i, "").toLowerCase();
+      // Try backend market prices first, then Binance live ticker
+      try {
+        const proxyRes = await fetch("/api/crypto/market-prices");
+        if (proxyRes.ok) {
+          const proxyData = await proxyRes.json();
+          const coins = Array.isArray(proxyData?.coins) ? proxyData.coins : [];
+          const found = coins.find((c: any) => String(c.symbol || "").toLowerCase() === baseTicker);
+          if (found && Number.isFinite(Number(found.current_price))) {
+            setCryptoPrice(Number(found.current_price));
+            setAnalysisError(null);
+            return;
+          }
         }
+      } catch {}
+
+      const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${encodeURIComponent(sym)}`);
+      if (!res.ok) {
+        throw new Error(`Ticker API responded with HTTP ${res.status}`);
       }
-    } catch {
-      // Fallback to stock base price
+      const json = await res.json();
+      const price = parseFloat(json.price);
+      if (!isNaN(price)) {
+        setCryptoPrice(price);
+        setAnalysisError(null);
+      } else {
+        throw new Error(`Invalid price returned for ${sym}`);
+      }
+    } catch (err: any) {
+      setAnalysisError(err?.message || `Unable to fetch live price for ${cryptoSymbol}.`);
     }
   };
 
@@ -1362,44 +1393,56 @@ export const MathPlotterModal: React.FC<MathPlotterModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isDark = theme === "dark";
+
   return (
-    <div className={`fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md transition-all duration-300 ${
-      isFullScreen ? "p-0" : "p-2 sm:p-5 overflow-y-auto custom-scrollbar"
-    }`}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Interactive Math Engine and Plotter"
+      onClick={onClose}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md transition-all duration-300 ${
+        isFullScreen ? "p-0" : "p-2 sm:p-5 overflow-y-auto custom-scrollbar"
+      }`}
+    >
       {/* Outer Card Container */}
-      <div className={`w-full flex flex-col shadow-2xl border border-zinc-800 bg-[#0d0d10] text-zinc-100 transition-all duration-300 ${
-        isFullScreen
-          ? "w-screen h-screen max-w-none max-h-none rounded-none border-0 overflow-hidden"
-          : "max-w-7xl max-h-[94vh] rounded-2xl overflow-hidden"
-      }`}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full flex flex-col shadow-2xl border bg-[#0d0d10] text-zinc-100 border-zinc-800 transition-all duration-300 ${
+          isFullScreen
+            ? "w-screen h-screen max-w-none max-h-none rounded-none border-0 overflow-hidden"
+            : "max-w-7xl max-h-[94vh] rounded-2xl overflow-hidden"
+        }`}
+      >
         
         {/* TOP HEADER MODAL BAR */}
-        <div className={`px-5 py-3 border-b flex items-center justify-between shrink-0 ${
-          theme === "dark" ? "bg-[#141418] border-zinc-800" : "bg-slate-50 border-slate-200"
+        <div className={`px-4 sm:px-5 py-3 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
+          isDark ? "bg-[#141418] border-zinc-800" : "bg-slate-50 border-slate-200"
         }`}>
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white shadow-md">
-              <Calculator className="w-5 h-5 animate-pulse" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 text-white shadow-md shrink-0">
+              <Calculator className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-black tracking-tight text-white">Interactive Math Engine & Plotter</h2>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className={`text-base font-black tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>Interactive Math Engine & Plotter</h2>
                 <span className="text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-xs flex items-center gap-1">
                   <Zap className="w-3 h-3 text-amber-300" /> Real-time 2D/3D Plotly
                 </span>
               </div>
-              <p className="text-xs text-zinc-400">
+              <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                 Calculus derivatives, definite integrals, 3D surface manifolds, vector fields & real-time live data streams.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {/* All-in-One Size Fixer Button */}
             <button
+              type="button"
               onClick={handleForceResize}
               disabled={isAutoResizing}
-              className="px-3 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 font-bold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 font-bold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-xs"
               title="All-in-One Size Fixer: Recalibrate canvas viewport, margins, and graph scaling"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-indigo-400 ${isAutoResizing ? "animate-spin" : ""}`} />
@@ -1408,31 +1451,38 @@ export const MathPlotterModal: React.FC<MathPlotterModalProps> = ({
 
             {/* Fullscreen Toggle Button */}
             <button
+              type="button"
               onClick={() => setIsFullScreen(!isFullScreen)}
               className={`px-3 py-1.5 rounded-xl border font-bold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-xs ${
                 isFullScreen
-                  ? "border-amber-500/40 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
-                  : "border-cyan-500/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
+                  ? "border-amber-500/40 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
+                  : "border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20"
               }`}
               title={isFullScreen ? "Restore Normal Screen Mode" : "Maximize to Full Screen"}
             >
               {isFullScreen ? (
                 <>
-                  <Minimize2 className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Exit Fullscreen</span>
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Exit Fullscreen</span>
                 </>
               ) : (
                 <>
-                  <Maximize2 className="w-3.5 h-3.5 text-cyan-300" />
-                  <span>Full Screen</span>
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Full Screen</span>
                 </>
               )}
             </button>
 
             {/* Close Button */}
             <button
+              type="button"
+              aria-label="Close Math Plotter"
               onClick={onClose}
-              className="p-2 rounded-xl border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-all cursor-pointer"
+              className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                isDark
+                  ? "border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+                  : "border-slate-300 bg-white hover:bg-slate-100 text-slate-700"
+              }`}
               title="Close Math Plotter"
             >
               <X className="w-5 h-5" />

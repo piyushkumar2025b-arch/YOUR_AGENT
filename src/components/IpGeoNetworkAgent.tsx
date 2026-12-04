@@ -46,6 +46,7 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
   const [ipData, setIpData] = useState<IpGeoData | null>(null);
   const [customIp, setCustomIp] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pingMs, setPingMs] = useState<number | null>(null);
   const [aiSecurityReport, setAiSecurityReport] = useState<string>("");
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
@@ -57,6 +58,7 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
 
   const fetchIpGeoData = async (queryIp?: string) => {
     setIsLoading(true);
+    setErrorMsg(null);
     const startTime = performance.now();
     if (onAddLog) onAddLog("agent", "Performing live network packet routing & Geo-IP telemetry lookup...");
 
@@ -86,20 +88,11 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
         }
       }
       throw new Error("Live IP lookup limit reached or invalid response");
-    } catch (e) {
-      // Fallback network data
-      setIpData({
-        ip: "104.28.18.92",
-        city: "Mountain View",
-        region: "California",
-        country_name: "United States",
-        country_code: "US",
-        latitude: 37.386,
-        longitude: -122.0838,
-        org: "AS15169 Google LLC",
-        timezone: "America/Los_Angeles"
-      });
-      setPingMs(32);
+    } catch (e: any) {
+      const msg = e?.message || "Unable to fetch live Geo-IP telemetry.";
+      setErrorMsg(msg);
+      setIpData(null);
+      if (onAddLog) onAddLog("error", msg);
     } finally {
       setIsLoading(false);
     }
@@ -155,26 +148,33 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const isDark = theme === "dark";
+  const rowCls = `p-3 rounded-xl border flex items-center justify-between gap-3 ${
+    isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+  }`;
+
   return (
     <div className={`w-full min-h-full flex flex-col p-4 md:p-6 transition-colors duration-200 ${
-      theme === "dark" ? "bg-zinc-950 text-white" : "bg-slate-50 text-slate-900"
+      isDark ? "bg-zinc-950 text-white" : "bg-slate-50 text-slate-900"
     }`}>
       {/* Banner Header */}
       <div className={`p-5 rounded-2xl border mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm ${
-        theme === "dark" ? "bg-gradient-to-r from-zinc-900 via-teal-950/40 to-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+        isDark ? "bg-gradient-to-r from-zinc-900 via-teal-950/40 to-zinc-900 border-zinc-800" : "bg-white border-slate-200"
       }`}>
         <div className="flex items-center gap-3.5">
-          <div className="p-3 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-md">
+          <div className="p-3 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-md shrink-0">
             <Globe className="w-6 h-6 animate-pulse" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-bold tracking-tight">IP Geolocation & Network Security Agent</h1>
-              <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/30">
+              <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
+                isDark ? "bg-teal-500/15 text-teal-400 border-teal-500/30" : "bg-teal-50 text-teal-700 border-teal-200"
+              }`}>
                 Live Geo-IP API
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
               Instant IP address lookup, ISP ASN routing, ping response latency, and AI threat security audit!
             </p>
           </div>
@@ -186,8 +186,8 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
             value={customIp}
             onChange={(e) => setCustomIp(e.target.value)}
             placeholder="Enter custom IP (e.g. 8.8.8.8)..."
-            className={`px-3 py-2 rounded-2xl text-xs border outline-none md:w-56 ${
-              theme === "dark" ? "bg-zinc-950 border-zinc-800 text-white focus:border-teal-500" : "bg-slate-50 border-slate-200"
+            className={`px-3 py-2 rounded-2xl text-xs border outline-none flex-1 md:w-56 min-w-0 ${
+              isDark ? "bg-zinc-950 border-zinc-800 text-white focus:border-teal-500" : "bg-slate-50 border-slate-300 text-slate-900 focus:border-teal-500"
             }`}
           />
           <button
@@ -201,50 +201,64 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
         </form>
       </div>
 
-      {ipData && (
+      {errorMsg ? (
+        <div className={`max-w-xl mx-auto w-full p-6 rounded-2xl border text-center space-y-3 ${
+          isDark ? "bg-zinc-900 border-zinc-800 text-rose-300" : "bg-white border-rose-200 text-rose-700"
+        }`}>
+          <p className="text-xs font-semibold">{errorMsg}</p>
+          <button
+            onClick={() => fetchIpGeoData(customIp)}
+            className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold cursor-pointer"
+          >
+            Retry Lookup
+          </button>
+        </div>
+      ) : ipData ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* IP Card Metrics (5 cols) */}
           <div className="lg:col-span-5 flex flex-col gap-4">
             <div className={`p-5 rounded-2xl border space-y-4 shadow-sm ${
-              theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+              isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className={`flex items-center justify-between pb-3 border-b ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                   Client IP Telemetry
                 </h3>
                 <button
                   onClick={handleCopyIp}
-                  className="px-3 py-1 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer border ${
+                    isDark ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-slate-200" : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700"
+                  }`}
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                   {copied ? "Copied" : "Copy IP"}
                 </button>
               </div>
 
               <div className="space-y-3">
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 font-medium">Public IP Address:</span>
-                  <span className="text-sm font-bold font-mono text-teal-400">{ipData.ip}</span>
+                <div className={rowCls}>
+                  <span className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>Public IP Address:</span>
+                  <span className="text-sm font-bold font-mono text-teal-500">{ipData.ip}</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 font-medium">Location:</span>
-                  <span className="text-xs font-bold text-white">{ipData.city}, {ipData.country_name}</span>
+                <div className={rowCls}>
+                  <span className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>Location:</span>
+                  <span className={`text-xs font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{ipData.city}, {ipData.country_name}</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 font-medium">ISP / Organization:</span>
-                  <span className="text-xs font-mono font-bold text-slate-300">{ipData.org}</span>
+                <div className={rowCls}>
+                  <span className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>ISP / Organization:</span>
+                  <span className={`text-xs font-mono font-bold truncate max-w-[200px] ${isDark ? "text-slate-300" : "text-slate-800"}`}>{ipData.org}</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 font-medium">Roundtrip Latency:</span>
-                  <span className="text-xs font-mono font-bold text-emerald-400">{pingMs} ms</span>
+                <div className={rowCls}>
+                  <span className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>Roundtrip Latency:</span>
+                  <span className="text-xs font-mono font-bold text-emerald-500">{pingMs} ms</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 font-medium">Coordinates:</span>
-                  <span className="text-xs font-mono text-slate-400">{ipData.latitude}, {ipData.longitude}</span>
+                <div className={rowCls}>
+                  <span className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>Coordinates:</span>
+                  <span className={`text-xs font-mono ${isDark ? "text-slate-400" : "text-slate-600"}`}>{ipData.latitude}, {ipData.longitude}</span>
                 </div>
               </div>
             </div>
@@ -253,11 +267,11 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
           {/* AI Security Scan & Map Coordinates (7 cols) */}
           <div className="lg:col-span-7 flex flex-col gap-4">
             <div className={`p-5 rounded-2xl border space-y-4 shadow-sm ${
-              theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+              isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-teal-400" /> Cyber Security AI Threat Audit
+              <div className={`flex items-center justify-between pb-3 border-b flex-wrap gap-2 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+                <h3 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                  <ShieldCheck className="w-4 h-4 text-teal-500" /> Cyber Security AI Threat Audit
                 </h3>
 
                 <button
@@ -271,11 +285,13 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
               </div>
 
               {aiSecurityReport ? (
-                <div className="p-4 rounded-xl bg-teal-950/30 border border-teal-500/30 space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-teal-400 flex items-center gap-1.5">
+                <div className={`p-4 rounded-xl border space-y-2 ${
+                  isDark ? "bg-teal-950/30 border-teal-500/30" : "bg-teal-50 border-teal-200"
+                }`}>
+                  <h4 className="text-xs font-bold uppercase text-teal-500 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" /> AI Threat Telemetry Analysis
                   </h4>
-                  <div className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-line">
+                  <div className={`text-xs leading-relaxed font-sans whitespace-pre-line ${isDark ? "text-slate-200" : "text-slate-800"}`}>
                     {aiSecurityReport}
                   </div>
                 </div>
@@ -287,7 +303,7 @@ export const IpGeoNetworkAgent: React.FC<IpGeoNetworkAgentProps> = ({
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

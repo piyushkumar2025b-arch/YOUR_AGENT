@@ -40,6 +40,7 @@ import {
   getMockStore
 } from "./src/services/mockServerStoreService.ts";
 import { withSharedStorageLock } from "./src/services/sharedStorageLockService.ts";
+import { normalizeAndRankCountries } from "./src/utils/countryNormalize.ts";
 import {
   generateGeminiChat,
   streamGeminiChat,
@@ -53,6 +54,7 @@ import {
   GEMINI_EMBEDDING_MODEL
 } from "./src/utils/embeddingMath.ts";
 import { extractChatAssistantText } from "./src/utils/chatResponse.ts";
+import { parseYouTubeSearchHtml, parseYouTubeWatchHtml } from "./src/utils/youtubeParser.ts";
 
 const app = express();
 app.disable("x-powered-by");
@@ -2610,15 +2612,9 @@ app.post("/api/generate-image", aiLimiter, requireSessionOrOpenRouterKey, async 
       seed
     });
   } catch (err: any) {
-    console.error("Image generation fallback:", err);
-    // Ultimate high quality fallback
-    const fallbackSeed = Math.floor(Math.random() * 1000);
-    return res.json({
-      url: `https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1024&q=80&sig=${fallbackSeed}`,
-      prompt: cleanPrompt,
-      model: selectedModel,
-      source: "OpenRouter / Curated Visual Engine",
-      seed: fallbackSeed
+    console.error("Image generation upstream error:", err);
+    return res.status(502).json({
+      error: err?.message || "Image generation provider is currently unavailable. Please retry."
     });
   }
 });
@@ -2833,19 +2829,9 @@ app.get(["/api/crypto/live", "/api/crypto/prices"], externalApiLimiter, cacheMid
     console.warn("Binance crypto fallback failed:", err.message);
   }
 
-  // Resilient Offline/Reserve Fallback
-  const fallbackReserveData = [
-    { id: "bitcoin", name: "Bitcoin", symbol: "btc", current_price: 92450, price_change_percentage_24h: 2.34, market_cap: 1820000000000, image: "https://assets.coingecko.com/coins/images/1/large/bitcoin.png" },
-    { id: "ethereum", name: "Ethereum", symbol: "eth", current_price: 3410, price_change_percentage_24h: -0.85, market_cap: 412000000000, image: "https://assets.coingecko.com/coins/images/279/large/ethereum.png" },
-    { id: "solana", name: "Solana", symbol: "sol", current_price: 196.4, price_change_percentage_24h: 4.82, market_cap: 93000000000, image: "https://assets.coingecko.com/coins/images/4128/large/solana.png" },
-    { id: "binancecoin", name: "BNB", symbol: "bnb", current_price: 645.2, price_change_percentage_24h: 1.15, market_cap: 95000000000 },
-    { id: "ripple", name: "XRP", symbol: "xrp", current_price: 1.48, price_change_percentage_24h: 3.22, market_cap: 84000000000 },
-    { id: "cardano", name: "Cardano", symbol: "ada", current_price: 0.82, price_change_percentage_24h: -1.45, market_cap: 29000000000 },
-    { id: "dogecoin", name: "Dogecoin", symbol: "doge", current_price: 0.26, price_change_percentage_24h: 6.4, market_cap: 38000000000 },
-    { id: "avalanche-2", name: "Avalanche", symbol: "avax", current_price: 34.5, price_change_percentage_24h: 0.95, market_cap: 14000000000 }
-  ];
-
-  return res.json({ source: "Market Reserve Feeds", data: fallbackReserveData });
+  return res.status(503).json({
+    error: "Live cryptocurrency market feeds are currently unavailable. Please retry shortly."
+  });
 });
 
 // 2. Real-Time Forex Exchange Rates (Open Exchange Rates + Frankfurter ECB fallback)
@@ -2887,25 +2873,28 @@ app.get(["/api/earthquakes", "/api/earth/earthquakes"], cacheMiddleware(120), as
   const minmagnitude = Number(req.query.minmagnitude) || 3.0;
   const limit = Math.min(Number(req.query.limit) || 30, 100);
 
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "usgs_earthquakes",
     async () => {
       const usgsUrl = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=${minmagnitude}&limit=${limit}`;
       const resp = await fetchWithRetry(usgsUrl, {}, 2, 500);
       return await resp.json();
     },
-    { type: "FeatureCollection", features: [], metadata: { title: "USGS Earthquakes (Cached/Fallback)", status: 200 } }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "USGS earthquake feed is currently unavailable." });
+  }
   res.json(data);
 });
 
 // 4. Live OpenSky Airspace Flight Telemetry (15-second cache)
 app.get("/api/flights", externalApiLimiter, cacheMiddleware(15), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "opensky_flights",
     async () => {
-      const resp = await fetchWithRetry("https://opensky-network.org/api/states/all", { timeoutMs: 3000 }, 1, 400);
+      const resp = await fetchWithRetry("https://opensky-network.org/api/states/all", { timeoutMs: 4000 }, 1, 400);
       const raw: any = await resp.json();
       const states = Array.isArray(raw.states) ? raw.states.slice(0, 40) : [];
       const flights = states.map((s: any[]) => ({
@@ -2928,109 +2917,110 @@ app.get("/api/flights", externalApiLimiter, cacheMiddleware(15), async (req, res
         flights
       };
     },
-    {
-      time: Math.floor(Date.now() / 1000),
-      total_tracked: 4,
-      flights: [
-        { icao24: "a835af", callsign: "UAL120", origin_country: "United States", longitude: -74.006, latitude: 40.7128, baro_altitude: 10668, velocity_knots: 460, true_track: 85 },
-        { icao24: "400a2b", callsign: "BAW178", origin_country: "United Kingdom", longitude: -0.1278, latitude: 51.5074, baro_altitude: 11277, velocity_knots: 485, true_track: 270 },
-        { icao24: "3c6444", callsign: "DLH400", origin_country: "Germany", longitude: 8.6821, latitude: 50.1109, baro_altitude: 9753, velocity_knots: 440, true_track: 290 },
-        { icao24: "780991", callsign: "CCA981", origin_country: "China", longitude: 116.4074, latitude: 39.9042, baro_altitude: 10058, velocity_knots: 470, true_track: 110 }
-      ]
-    }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "OpenSky flight telemetry feed is currently unavailable." });
+  }
   res.json(data);
 });
 
 // 5. Live ISS Orbit & Tracking (5-second cache)
 app.get(["/api/iss", "/api/space/iss"], cacheMiddleware(5), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "iss_telemetry",
     async () => {
-      const resp = await fetchWithRetry("http://api.open-notify.org/iss-now.json", {}, 2, 300);
-      return await resp.json();
+      try {
+        const resp = await fetchWithRetry("http://api.open-notify.org/iss-now.json", { timeoutMs: 6500 }, 2, 300);
+        const json: any = await resp.json();
+        if (json?.iss_position?.latitude && json?.iss_position?.longitude) {
+          return json;
+        }
+      } catch {}
+
+      const altResp = await fetchWithRetry("https://api.wheretheiss.at/v1/satellites/25544", { timeoutMs: 6500 }, 2, 300);
+      const altJson: any = await altResp.json();
+      if (altJson && typeof altJson.latitude === "number" && typeof altJson.longitude === "number") {
+        return {
+          timestamp: Math.floor(altJson.timestamp || Date.now() / 1000),
+          message: "success",
+          iss_position: {
+            latitude: String(altJson.latitude),
+            longitude: String(altJson.longitude)
+          }
+        };
+      }
+      throw new Error("ISS telemetry unavailable");
     },
-    {
-      timestamp: Math.floor(Date.now() / 1000),
-      message: "success",
-      iss_position: { latitude: "28.5383", longitude: "-81.3792" }
-    }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "Live ISS telemetry service is temporarily unavailable." });
+  }
   res.json(data);
 });
 
 app.get("/api/space/astros", externalApiLimiter, cacheMiddleware(60), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "space_astros",
     async () => {
-      const resp = await fetchWithRetry("http://api.open-notify.org/astros.json", {}, 2, 400);
-      return await resp.json();
+      try {
+        const resp = await fetchWithRetry("http://api.open-notify.org/astros.json", { timeoutMs: 5500 }, 2, 400);
+        const json: any = await resp.json();
+        if (Array.isArray(json?.people)) return json;
+      } catch {}
+
+      const altResp = await fetchWithRetry(
+        "https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json",
+        { timeoutMs: 5500 },
+        2,
+        400
+      );
+      const altJson: any = await altResp.json();
+      if (Array.isArray(altJson?.people)) {
+        return {
+          number: altJson.number || altJson.people.length,
+          message: "success",
+          people: altJson.people.map((p: any) => ({
+            craft: p.spacecraft || p.craft || "ISS",
+            name: p.name
+          }))
+        };
+      }
+      throw new Error("Astronaut roster unavailable");
     },
-    {
-      number: 10,
-      message: "success",
-      people: [
-        { craft: "ISS", name: "Oleg Kononenko" },
-        { craft: "ISS", name: "Nikolai Chub" },
-        { craft: "ISS", name: "Tracy Dyson" },
-        { craft: "ISS", name: "Matthew Dominick" },
-        { craft: "Tiangong", name: "Ye Guangfu" },
-        { craft: "Tiangong", name: "Li Cong" },
-        { craft: "Tiangong", name: "Li Guangsu" }
-      ]
-    }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "Live astronaut roster feed is temporarily unavailable." });
+  }
   res.json(data);
 });
 
 // 6. Live Weather via Open-Meteo (10-minute cache)
 app.get("/api/weather/:lat/:lon", externalApiLimiter, cacheMiddleware(600), async (req, res) => {
-  const lat = parseFloat(req.params.lat) || 37.7749;
-  const lon = parseFloat(req.params.lon) || -122.4194;
+  const lat = parseFloat(req.params.lat);
+  const lon = parseFloat(req.params.lon);
+  if (isNaN(lat) || isNaN(lon)) {
+    return res.status(400).json({ error: "Valid numeric latitude and longitude parameters are required." });
+  }
 
-  const data = await withCircuitBreaker(
-    "open_meteo_weather",
+  const data = await withCircuitBreaker<any>(
+    `open_meteo_weather_${lat.toFixed(2)}_${lon.toFixed(2)}`,
     async () => {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,weathercode,relativehumidity_2m&daily=weathercode,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto`;
       const resp = await fetchWithRetry(url, {}, 2, 400);
       return await resp.json();
     },
-    {
-      latitude: lat,
-      longitude: lon,
-      current_weather: {
-        temperature: 18.5,
-        windspeed: 12.4,
-        winddirection: 240,
-        weathercode: 1,
-        time: new Date().toISOString()
-      },
-      current: {
-        temperature_2m: 18.5,
-        relative_humidity_2m: 65,
-        apparent_temperature: 18.0,
-        weather_code: 1,
-        wind_speed_10m: 12.4
-      },
-      hourly: {
-        time: ["00:00", "03:00", "06:00", "09:00", "12:00", "15:00", "18:00", "21:00"],
-        temperature_2m: [15, 14, 14, 17, 21, 22, 19, 17],
-        weathercode: [0, 0, 1, 1, 2, 1, 0, 0]
-      },
-      daily: {
-        time: ["Today", "Tomorrow"],
-        temperature_2m_max: [22, 23],
-        temperature_2m_min: [14, 15],
-        weathercode: [1, 2],
-        sunrise: ["06:30"],
-        sunset: ["19:45"]
-      }
-    }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "Upstream Open-Meteo weather forecast is currently unavailable." });
+  }
   res.json(data);
 });
 
@@ -3134,9 +3124,12 @@ app.get("/api/weather/alerts", externalApiLimiter, cacheMiddleware(120), async (
         }))
       };
     },
-    { title: "NOAA Active Weather Warnings (Fallback)", updated: new Date().toISOString(), features: [] }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "NOAA active weather warnings feed is currently unavailable." });
+  }
   res.json(data);
 });
 
@@ -3673,38 +3666,19 @@ app.post(
 // Spaceflight News API Proxy (Real-time Space Exploration & Rocket Telemetry - 15 min cache)
 app.get("/api/space/news", externalApiLimiter, cacheMiddleware(900), async (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 10, 30);
-  const data = await withCircuitBreaker(
-    "spaceflight_news",
+  const data = await withCircuitBreaker<any>(
+    `spaceflight_news_${limit}`,
     async () => {
       const upstream = await fetchWithRetry(`https://api.spaceflightnewsapi.net/v4/articles/?limit=${limit}`, {
         headers: { Accept: "application/json" }
       }, 2, 500);
       return await upstream.json();
     },
-    {
-      count: 2,
-      results: [
-        {
-          id: 39801,
-          title: "James Webb Space Telescope Unveils Earliest Galaxy Clusters in Deep Cosmic Web",
-          url: "https://webbtelescope.org/news",
-          image_url: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800",
-          summary: "JWST infrared spectrometers detect primordial carbon, oxygen, and hydrogen signatures from galaxies that formed within 300 million years of the Big Bang.",
-          published_at: new Date().toISOString(),
-          news_site: "NASA / ESA Webb Mission Desk"
-        },
-        {
-          id: 39802,
-          title: "Artemis Lunar Gateway Assembly and Commercial Payload Integration Milestone Reached",
-          url: "https://www.nasa.gov/artemis-program/",
-          image_url: "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?w=800",
-          summary: "Autonomous orbital maneuvering systems complete automated docking simulation for lunar orbital habitat and power propulsion element.",
-          published_at: new Date().toISOString(),
-          news_site: "Aerospace Daily"
-        }
-      ]
-    }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "Spaceflight News API is temporarily unavailable." });
+  }
   res.json(data);
 });
 
@@ -3875,23 +3849,10 @@ app.get("/api/dictionary/:word", externalApiLimiter, cacheMiddleware(600), async
     // Graceful fallback
   }
 
-  // 3. Guaranteed structured fallback entry
-  res.json([{
-    word,
-    phonetic: `/${word}/`,
-    phonetics: [{ text: `/${word}/`, audio: "" }],
-    meanings: [{
-      partOfSpeech: "general",
-      definitions: [{
-        definition: `Lexical entry and terminology analysis for "${word}".`,
-        example: `The team analyzed the foundational semantics of ${word}.`
-      }]
-    }],
-    source: "fallback"
-  }]);
+  return res.status(404).json({ error: `No dictionary definition found for "${word}".` });
 });
 
-// Global Universities Proxy Endpoint with Hipolabs + Comprehensive Fallback
+// Global Universities Proxy Endpoint (Hipolabs Live API)
 app.get("/api/universities", externalApiLimiter, cacheMiddleware(300), async (req, res) => {
   const country = (req.query.country as string) || "";
   const name = (req.query.name as string) || (req.query.q as string) || "";
@@ -3910,218 +3871,132 @@ app.get("/api/universities", externalApiLimiter, cacheMiddleware(300), async (re
     });
     if (response.ok) {
       const data = await response.json();
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         return res.json(data);
       }
     }
   } catch (err: any) {
-    console.warn("Hipolabs API proxy error, using curated fallback:", err.message);
+    console.warn("Hipolabs API proxy error:", err.message);
   }
 
-  // Curated Fallback Universities Dataset for popular countries
-  const countryLower = cleanCountry.toLowerCase();
-  const FallbackUniversities: Record<string, Array<{ name: string; country: string; web_pages: string[]; domains: string[] }>> = {
-    "united states": [
-      { name: "Massachusetts Institute of Technology (MIT)", country: "United States", web_pages: ["https://www.mit.edu/"], domains: ["mit.edu"] },
-      { name: "Stanford University", country: "United States", web_pages: ["https://www.stanford.edu/"], domains: ["stanford.edu"] },
-      { name: "Harvard University", country: "United States", web_pages: ["https://www.harvard.edu/"], domains: ["harvard.edu"] },
-      { name: "California Institute of Technology (Caltech)", country: "United States", web_pages: ["https://www.caltech.edu/"], domains: ["caltech.edu"] },
-      { name: "Princeton University", country: "United States", web_pages: ["https://www.princeton.edu/"], domains: ["princeton.edu"] },
-      { name: "University of California, Berkeley", country: "United States", web_pages: ["https://www.berkeley.edu/"], domains: ["berkeley.edu"] },
-      { name: "Columbia University", country: "United States", web_pages: ["https://www.columbia.edu/"], domains: ["columbia.edu"] },
-      { name: "Yale University", country: "United States", web_pages: ["https://www.yale.edu/"], domains: ["yale.edu"] },
-    ],
-    "united kingdom": [
-      { name: "University of Oxford", country: "United Kingdom", web_pages: ["https://www.ox.ac.uk/"], domains: ["ox.ac.uk"] },
-      { name: "University of Cambridge", country: "United Kingdom", web_pages: ["https://www.cam.ac.uk/"], domains: ["cam.ac.uk"] },
-      { name: "Imperial College London", country: "United Kingdom", web_pages: ["https://www.imperial.ac.uk/"], domains: ["imperial.ac.uk"] },
-      { name: "University College London (UCL)", country: "United Kingdom", web_pages: ["https://www.ucl.ac.uk/"], domains: ["ucl.ac.uk"] },
-    ],
-    "canada": [
-      { name: "University of Toronto", country: "Canada", web_pages: ["https://www.utoronto.ca/"], domains: ["utoronto.ca"] },
-      { name: "University of British Columbia", country: "Canada", web_pages: ["https://www.ubc.ca/"], domains: ["ubc.ca"] },
-      { name: "McGill University", country: "Canada", web_pages: ["https://www.mcgill.ca/"], domains: ["mcgill.ca"] },
-      { name: "University of Waterloo", country: "Canada", web_pages: ["https://uwaterloo.ca/"], domains: ["uwaterloo.ca"] },
-    ],
-    "india": [
-      { name: "Indian Institute of Technology Bombay (IITB)", country: "India", web_pages: ["https://www.iitb.ac.in/"], domains: ["iitb.ac.in"] },
-      { name: "Indian Institute of Technology Delhi (IITD)", country: "India", web_pages: ["https://www.iitd.ac.in/"], domains: ["iitd.ac.in"] },
-      { name: "Indian Institute of Science (IISc)", country: "India", web_pages: ["https://iisc.ac.in/"], domains: ["iisc.ac.in"] },
-      { name: "Indian Institute of Technology Madras (IITM)", country: "India", web_pages: ["https://www.iitm.ac.in/"], domains: ["iitm.ac.in"] },
-    ],
-    "germany": [
-      { name: "Technical University of Munich (TUM)", country: "Germany", web_pages: ["https://www.tum.de/"], domains: ["tum.de"] },
-      { name: "Ludwig Maximilian University of Munich", country: "Germany", web_pages: ["https://www.lmu.de/"], domains: ["lmu.de"] },
-      { name: "Heidelberg University", country: "Germany", web_pages: ["https://www.uni-heidelberg.de/"], domains: ["uni-heidelberg.de"] },
-    ],
-    "japan": [
-      { name: "University of Tokyo", country: "Japan", web_pages: ["https://www.u-tokyo.ac.jp/"], domains: ["u-tokyo.ac.jp"] },
-      { name: "Kyoto University", country: "Japan", web_pages: ["https://www.kyoto-u.ac.jp/"], domains: ["kyoto-u.ac.jp"] },
-      { name: "Tokyo Institute of Technology", country: "Japan", web_pages: ["https://www.titech.ac.jp/"], domains: ["titech.ac.jp"] },
-    ]
-  };
-
-  const matched = Object.keys(FallbackUniversities).find(k => countryLower.includes(k) || k.includes(countryLower));
-  const fallbackList = matched ? FallbackUniversities[matched] : [
-    { name: `National University of ${cleanCountry}`, country: cleanCountry, web_pages: [`https://www.university.${cleanCountry.toLowerCase().replace(/\s+/g, '')}.edu`], domains: [`university.${cleanCountry.toLowerCase().replace(/\s+/g, '')}.edu`] },
-    { name: `Polytechnic Institute of ${cleanCountry}`, country: cleanCountry, web_pages: [`https://www.polytechnic.${cleanCountry.toLowerCase().replace(/\s+/g, '')}.edu`], domains: [`polytechnic.${cleanCountry.toLowerCase().replace(/\s+/g, '')}.edu`] },
-    { name: `Tech University of ${cleanCountry}`, country: cleanCountry, web_pages: [`https://www.tech.${cleanCountry.toLowerCase().replace(/\s+/g, '')}.edu`], domains: [`tech.${cleanCountry.toLowerCase().replace(/\s+/g, '')}.edu`] },
-  ];
-
-  return res.json(fallbackList);
+  return res.status(503).json({
+    error: "Global universities directory API is currently unavailable. Please retry."
+  });
 });
 
-// REST Countries Proxy Endpoint with RESTCountries + Comprehensive Fallback
+// Countries Search Proxy Endpoint (Live Upstream via API Countries + RESTCountries fallback)
 app.get("/api/countries/search", externalApiLimiter, cacheMiddleware(300), async (req, res) => {
-  const query = (req.query.q as string) || "Japan";
+  const query = (req.query.q as string) || (req.query.name as string) || "Japan";
   const mode = (req.query.mode as string) || "name";
-  const clean = encodeURIComponent(query.trim());
+  const cleanQuery = query.trim();
+  const clean = encodeURIComponent(cleanQuery);
 
-  let targetUrl = `https://restcountries.com/v3.1/name/${clean}`;
-  if (mode === "capital") targetUrl = `https://restcountries.com/v3.1/capital/${clean}`;
-  else if (mode === "region") targetUrl = `https://restcountries.com/v3.1/region/${clean}`;
-  else if (mode === "currency") targetUrl = `https://restcountries.com/v3.1/currency/${clean}`;
-  else if (mode === "lang") targetUrl = `https://restcountries.com/v3.1/lang/${clean}`;
+  const apiCountriesPath =
+    mode === "capital"
+      ? `https://www.apicountries.com/capital/${clean}`
+      : mode === "region"
+        ? `https://www.apicountries.com/region/${clean}`
+        : mode === "currency"
+          ? `https://www.apicountries.com/currency/${clean}`
+          : mode === "lang"
+            ? `https://www.apicountries.com/lang/${clean}`
+            : `https://www.apicountries.com/name/${clean}`;
 
+  const restCountriesPath =
+    mode === "capital"
+      ? `https://restcountries.com/v3.1/capital/${clean}`
+      : mode === "region"
+        ? `https://restcountries.com/v3.1/region/${clean}`
+        : mode === "currency"
+          ? `https://restcountries.com/v3.1/currency/${clean}`
+          : mode === "lang"
+            ? `https://restcountries.com/v3.1/lang/${clean}`
+            : `https://restcountries.com/v3.1/name/${clean}`;
+
+  const candidateUrls = [apiCountriesPath, restCountriesPath];
+  if (mode !== "name") {
+    candidateUrls.push(`https://www.apicountries.com/name/${clean}`);
+  }
+
+  let sawNotFound = false;
+
+  for (const targetUrl of candidateUrls) {
+    try {
+      const upstreamRes = await fetch(targetUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          "Accept": "application/json"
+        },
+        signal: AbortSignal.timeout(6000)
+      });
+
+      if (upstreamRes.status === 404) {
+        sawNotFound = true;
+        continue;
+      }
+
+      if (upstreamRes.ok) {
+        const data = await upstreamRes.json().catch(() => null);
+        const normalized = normalizeAndRankCountries(data, cleanQuery);
+        if (normalized.length > 0) {
+          return res.json(normalized);
+        }
+      }
+    } catch (err: any) {
+      console.warn(`Countries upstream (${targetUrl}) failed:`, err.message);
+    }
+  }
+
+  // Fallback for full language names (e.g. "english") or partial matches against full live catalog
   try {
-    const upstreamRes = await fetch(targetUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-        "Accept": "application/json"
-      },
+    const catalogRes = await fetch("https://www.apicountries.com/all", {
+      headers: { "Accept": "application/json" },
       signal: AbortSignal.timeout(6000)
     });
-
-    if (upstreamRes.ok) {
-      const data = await upstreamRes.json();
-      if (Array.isArray(data) && data.length > 0) {
-        return res.json(data);
-      }
-    }
-
-    // Secondary attempt with name endpoint if capital or currency failed
-    if (mode !== "name") {
-      const fallbackUrl = `https://restcountries.com/v3.1/name/${clean}`;
-      const fallbackRes = await fetch(fallbackUrl, {
-        headers: { "User-Agent": "Mozilla/5.0" },
-        signal: AbortSignal.timeout(4000)
-      });
-      if (fallbackRes.ok) {
-        const fallbackData = await fallbackRes.json();
-        if (Array.isArray(fallbackData) && fallbackData.length > 0) {
-          return res.json(fallbackData);
+    if (catalogRes.ok) {
+      const allCountries = await catalogRes.json().catch(() => null);
+      if (Array.isArray(allCountries)) {
+        const lower = cleanQuery.toLowerCase();
+        const filtered = allCountries.filter((c: any) => {
+          if (mode === "lang") {
+            return Array.isArray(c.languages) && c.languages.some((l: any) =>
+              String(l?.name || "").toLowerCase().includes(lower) ||
+              String(l?.iso639_1 || "").toLowerCase() === lower ||
+              String(l?.iso639_2 || "").toLowerCase() === lower
+            );
+          }
+          if (mode === "currency") {
+            return Array.isArray(c.currencies) && c.currencies.some((cur: any) =>
+              String(cur?.code || "").toLowerCase() === lower ||
+              String(cur?.name || "").toLowerCase().includes(lower)
+            );
+          }
+          if (mode === "capital") {
+            return String(c.capital || "").toLowerCase().includes(lower);
+          }
+          if (mode === "region") {
+            return String(c.region || "").toLowerCase().includes(lower);
+          }
+          return String(c.name || "").toLowerCase().includes(lower);
+        });
+        const normalized = normalizeAndRankCountries(filtered, cleanQuery);
+        if (normalized.length > 0) {
+          return res.json(normalized);
         }
+        return res.status(404).json({ error: `No countries found matching "${cleanQuery}".` });
       }
     }
   } catch (err: any) {
-    console.warn("RestCountries upstream fetch failed, using rich fallback:", err.message);
+    console.warn("Countries catalog fallback failed:", err.message);
   }
 
-  // Comprehensive World Countries Fallback
-  const ALL_FALLBACK_COUNTRIES = [
-    {
-      name: { common: "Japan", official: "Japan" },
-      capital: ["Tokyo"],
-      population: 125100000,
-      region: "Asia",
-      subregion: "Eastern Asia",
-      flags: { png: "https://flagcdn.com/w320/jp.png", svg: "https://flagcdn.com/jp.svg" },
-      currencies: { JPY: { name: "Japanese yen", symbol: "¥" } },
-      languages: { jpn: "Japanese" }
-    },
-    {
-      name: { common: "United States", official: "United States of America" },
-      capital: ["Washington, D.C."],
-      population: 331900000,
-      region: "Americas",
-      subregion: "North America",
-      flags: { png: "https://flagcdn.com/w320/us.png", svg: "https://flagcdn.com/us.svg" },
-      currencies: { USD: { name: "United States dollar", symbol: "$" } },
-      languages: { eng: "English" }
-    },
-    {
-      name: { common: "Germany", official: "Federal Republic of Germany" },
-      capital: ["Berlin"],
-      population: 83200000,
-      region: "Europe",
-      subregion: "Western Europe",
-      flags: { png: "https://flagcdn.com/w320/de.png", svg: "https://flagcdn.com/de.svg" },
-      currencies: { EUR: { name: "Euro", symbol: "€" } },
-      languages: { deu: "German" }
-    },
-    {
-      name: { common: "India", official: "Republic of India" },
-      capital: ["New Delhi"],
-      population: 1408000000,
-      region: "Asia",
-      subregion: "Southern Asia",
-      flags: { png: "https://flagcdn.com/w320/in.png", svg: "https://flagcdn.com/in.svg" },
-      currencies: { INR: { name: "Indian rupee", symbol: "₹" } },
-      languages: { hin: "Hindi", eng: "English" }
-    },
-    {
-      name: { common: "Brazil", official: "Federative Republic of Brazil" },
-      capital: ["Brasília"],
-      population: 214300000,
-      region: "Americas",
-      subregion: "South America",
-      flags: { png: "https://flagcdn.com/w320/br.png", svg: "https://flagcdn.com/br.svg" },
-      currencies: { BRL: { name: "Brazilian real", symbol: "R$" } },
-      languages: { por: "Portuguese" }
-    },
-    {
-      name: { common: "United Kingdom", official: "United Kingdom of Great Britain and Northern Ireland" },
-      capital: ["London"],
-      population: 67300000,
-      region: "Europe",
-      subregion: "Northern Europe",
-      flags: { png: "https://flagcdn.com/w320/gb.png", svg: "https://flagcdn.com/gb.svg" },
-      currencies: { GBP: { name: "British pound", symbol: "£" } },
-      languages: { eng: "English" }
-    },
-    {
-      name: { common: "Canada", official: "Canada" },
-      capital: ["Ottawa"],
-      population: 38250000,
-      region: "Americas",
-      subregion: "North America",
-      flags: { png: "https://flagcdn.com/w320/ca.png", svg: "https://flagcdn.com/ca.svg" },
-      currencies: { CAD: { name: "Canadian dollar", symbol: "$" } },
-      languages: { eng: "English", fra: "French" }
-    },
-    {
-      name: { common: "France", official: "French Republic" },
-      capital: ["Paris"],
-      population: 67750000,
-      region: "Europe",
-      subregion: "Western Europe",
-      flags: { png: "https://flagcdn.com/w320/fr.png", svg: "https://flagcdn.com/fr.svg" },
-      currencies: { EUR: { name: "Euro", symbol: "€" } },
-      languages: { fra: "French" }
-    },
-    {
-      name: { common: "Australia", official: "Commonwealth of Australia" },
-      capital: ["Canberra"],
-      population: 25690000,
-      region: "Oceania",
-      subregion: "Australia and New Zealand",
-      flags: { png: "https://flagcdn.com/w320/au.png", svg: "https://flagcdn.com/au.svg" },
-      currencies: { AUD: { name: "Australian dollar", symbol: "$" } },
-      languages: { eng: "English" }
-    }
-  ];
+  if (sawNotFound) {
+    return res.status(404).json({ error: `No countries found matching "${cleanQuery}".` });
+  }
 
-  const qLower = query.toLowerCase();
-  const filtered = ALL_FALLBACK_COUNTRIES.filter(c => 
-    c.name.common.toLowerCase().includes(qLower) ||
-    c.name.official.toLowerCase().includes(qLower) ||
-    c.capital?.some(cap => cap.toLowerCase().includes(qLower)) ||
-    c.region.toLowerCase().includes(qLower) ||
-    Object.keys(c.currencies || {}).some(cur => cur.toLowerCase().includes(qLower))
-  );
-
-  if (filtered.length > 0) return res.json(filtered);
-  return res.json(ALL_FALLBACK_COUNTRIES.slice(0, 3));
+  return res.status(503).json({
+    error: "Countries directory service is temporarily unavailable. Please retry."
+  });
 });
 
 // Real LeetCode GraphQL & Public API Proxy
@@ -4395,36 +4270,92 @@ app.get("/api/music/popular", externalApiLimiter, cacheMiddleware(3600), async (
         return { tracks, source: "Jamendo" };
       }
 
-      throw new Error("No tracks returned from music providers");
+      throw new Error("No tracks found across music providers");
     },
-    {
-      tracks: [
-        {
-          id: "soundhelix-1",
-          title: "Lofi Study Girl Beats & Ambient Focus",
-          artist: "SoundHelix & Chillhop Studio",
-          album: "Deep Work Sessions",
-          audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-          imageUrl: "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=600",
-          duration: 372,
-          source: "Featured Studio Track"
-        },
-        {
-          id: "soundhelix-2",
-          title: "Midnight Coffee & Coding",
-          artist: "Byte Code & Synthwave",
-          album: "Late Night Focus",
-          audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
-          imageUrl: "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=600",
-          duration: 423,
-          source: "Featured Studio Track"
-        }
-      ],
-      source: "Guaranteed Fallback"
-    }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "Music search providers are temporarily unavailable." });
+  }
   res.json(data);
+});
+
+
+// CORS-Safe Audio Waveform Relay (for WaveSurfer / Studio Audio Analysis)
+app.get("/api/music/stream", externalApiLimiter, async (req, res) => {
+  const audioUrl = String(req.query.url || "").trim();
+  if (!audioUrl || (!audioUrl.startsWith("https://") && !audioUrl.startsWith("http://"))) {
+    return res.status(400).json({ error: "Valid audio stream URL is required." });
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(audioUrl);
+  } catch {
+    return res.status(400).json({ error: "Malformed audio URL." });
+  }
+
+  const ALLOWED_AUDIO_HOSTS = [
+    "audio-ssl.itunes.apple.com",
+    "actions.google.com",
+    "cdn.freesound.org",
+    "mp3d.jamendo.com",
+    "prod-1.storage.jamendo.com"
+  ];
+  const host = parsed.hostname.toLowerCase();
+  const isAllowed =
+    ALLOWED_AUDIO_HOSTS.includes(host) ||
+    host.endsWith(".jamendo.com") ||
+    host.endsWith(".itunes.apple.com") ||
+    host.endsWith(".wikimedia.org");
+
+  if (!isAllowed) {
+    return res.status(403).json({ error: "Audio host is not in the permitted media relay list." });
+  }
+
+  try {
+    const upstream = await fetchExternalSafely(audioUrl, {
+      method: "GET",
+      headers: {
+        "User-Agent": "Mozilla/5.0",
+        "Accept": "audio/*,application/ogg,video/mp4,*/*"
+      },
+      timeoutMs: 10000,
+      maxBytes: 15 * 1024 * 1024
+    });
+
+    if (upstream.status >= 400) {
+      return res.status(upstream.status).json({ error: `Audio upstream returned HTTP ${upstream.status}` });
+    }
+
+    const contentType = upstream.headers["content-type"] || "audio/mpeg";
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    return res.status(200).send(upstream.bodyBuffer);
+  } catch (err: any) {
+    return res.status(502).json({ error: err?.message || "Failed to relay audio stream." });
+  }
+});
+
+// Live RandomUser Generator Proxy
+app.get("/api/random-users", externalApiLimiter, async (req, res) => {
+  const count = Math.min(25, Math.max(1, parseInt(String(req.query.results || "5"), 10) || 5));
+  try {
+    const upstream = await fetchWithRetry(
+      `https://randomuser.me/api/?results=${count}`,
+      { headers: { Accept: "application/json" }, timeoutMs: 6000 },
+      2,
+      400
+    );
+    const json: any = await upstream.json();
+    if (Array.isArray(json?.results) && json.results.length > 0) {
+      return res.json(json);
+    }
+    throw new Error("Empty RandomUser API payload");
+  } catch (err: any) {
+    return res.status(503).json({ error: err?.message || "RandomUser API is temporarily unavailable." });
+  }
 });
 
 // Helper functions for YouTube Data API v3
@@ -4459,11 +4390,29 @@ app.get("/api/youtube/status", externalApiLimiter, (req, res) => {
   res.json({
     status: "ok",
     configured: Boolean(activeKey),
-    provider: "YouTube Data API v3"
+    provider: activeKey ? "YouTube Data API v3" : "YouTube Live Web Index"
   });
 });
 
-// YouTube Official Search API (with automatic video details enrichment)
+async function fetchLiveYouTubeSearchHtml(q: string, maxResults: number) {
+  const ytResp = await fetch(
+    `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&hl=en&gl=US`,
+    {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9"
+      },
+      signal: AbortSignal.timeout(7000)
+    }
+  );
+  if (!ytResp.ok) {
+    throw new Error(`YouTube upstream returned HTTP ${ytResp.status}`);
+  }
+  const html = await ytResp.text();
+  return parseYouTubeSearchHtml(html, maxResults);
+}
+
+// YouTube Official Search API + Live Web Search Fallback (No fake items)
 app.get("/api/youtube/search", externalApiLimiter, cacheMiddleware(3600), async (req, res: any) => {
   const q = String(req.query.q || "").trim();
   if (!q) return res.status(400).json({ error: "Missing query parameter 'q'" });
@@ -4473,169 +4422,92 @@ app.get("/api/youtube/search", externalApiLimiter, cacheMiddleware(3600), async 
   const maxResults = Math.min(50, Math.max(1, parseInt(String(req.query.maxResults || "20"), 10)));
 
   try {
-    if (!apiKey) {
-      // Direct mirror fallback if no API key is provided
-      try {
-        const invResp = await fetch(`https://inv.tux.pizza/api/v1/search?q=${encodeURIComponent(q)}&type=video`, {
-          headers: { "User-Agent": "Mozilla/5.0" },
-          signal: AbortSignal.timeout(5000)
-        });
-        if (invResp.ok) {
-          const invData: any = await invResp.json();
-          if (Array.isArray(invData) && invData.length > 0) {
-            const items = invData.slice(0, maxResults).map((v: any) => ({
-              id: v.videoId,
-              title: v.title || "YouTube Video",
-              channel: v.author || "YouTube Creator",
-              channelId: v.authorId || "",
-              publishedAt: v.publishedText || "Recent",
-              views: formatYouTubeCount(v.viewCount, " views"),
-              duration: parseYouTubeIsoDuration(v.lengthSeconds ? `PT${v.lengthSeconds}S` : ""),
-              likes: formatYouTubeCount(v.likeCount, " likes"),
-              thumbnail: v.videoThumbnails?.[0]?.url || `https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg`,
-              description: v.description || ""
-            }));
-            return res.json({ items, totalResults: items.length, source: "youtube_invidious_mirror" });
+    if (apiKey) {
+      const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=${maxResults}&q=${encodeURIComponent(q)}&key=${apiKey}`;
+      const searchResp = await fetch(searchUrl, { signal: AbortSignal.timeout(6000) });
+
+      if (searchResp.ok) {
+        const searchData: any = await searchResp.json();
+        const items = searchData.items || [];
+        const videoIds: string[] = items
+          .map((item: any) => item?.id?.videoId)
+          .filter((id: any): id is string => Boolean(id && typeof id === "string"));
+
+        if (videoIds.length === 0) {
+          return res.json({ items: [], totalResults: 0, source: "youtube_data_api_v3" });
+        }
+
+        let enrichedMap: Record<string, any> = {};
+        try {
+          const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${videoIds.join(",")}&key=${apiKey}`;
+          const detailsResp = await fetch(detailsUrl, { signal: AbortSignal.timeout(5000) });
+          if (detailsResp.ok) {
+            const detailsData: any = await detailsResp.json();
+            for (const v of detailsData.items || []) {
+              enrichedMap[v.id] = v;
+            }
           }
+        } catch (enrichErr) {
+          console.warn("Failed to enrich YouTube video statistics:", enrichErr);
         }
-      } catch (mirrorErr) {
-        console.warn("YouTube mirror fallback failed:", mirrorErr);
-      }
 
-      // Curated fallback so search never crashes interface
-      const curatedItems = [
-        {
-          id: "dQw4w9WgXcQ",
-          title: `${q} - Complete Modern Masterclass`,
-          channel: "Fullstack Architecture Lab",
-          channelId: "UC_arch_lab",
-          publishedAt: new Date().toISOString(),
-          views: "1.4M views",
-          duration: "18:45",
-          likes: "48K likes",
-          thumbnail: "https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
-          description: `Practical guide, project patterns, and deep-dive concepts for ${q}.`
-        },
-        {
-          id: "30LWjhZzg50",
-          title: `Modern ${q} Crash Course`,
-          channel: "Code Pro Studio",
-          channelId: "UC_code_channel",
-          publishedAt: new Date().toISOString(),
-          views: "890K views",
-          duration: "24:10",
-          likes: "35K likes",
-          thumbnail: "https://img.youtube.com/vi/30LWjhZzg50/hqdefault.jpg",
-          description: `Fast-paced walkthrough of ${q} principles, idioms, and architecture.`
-        }
-      ];
-      return res.json({ items: curatedItems.slice(0, maxResults), totalResults: curatedItems.length, source: "youtube_curated_fallback" });
-    }
+        const finalItems = items.map((item: any) => {
+          const vidId = item?.id?.videoId;
+          const enriched = enrichedMap[vidId];
+          const snip = enriched?.snippet || item?.snippet || {};
+          const stats = enriched?.statistics || {};
+          const content = enriched?.contentDetails || {};
 
-    const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=${maxResults}&q=${encodeURIComponent(q)}&key=${apiKey}`;
-    const searchResp = await fetch(searchUrl);
-    
-    if (!searchResp.ok) {
-      const errText = await searchResp.text();
-      console.warn("YouTube search API failed:", searchResp.status, errText);
-
-      // Attempt public YouTube mirror fallback so user search never fails on quota
-      try {
-        const invResp = await fetch(`https://inv.tux.pizza/api/v1/search?q=${encodeURIComponent(q)}&type=video`, {
-          headers: { "User-Agent": "Mozilla/5.0" },
-          signal: AbortSignal.timeout(5000)
+          return {
+            id: vidId,
+            title: snip.title || "YouTube Video",
+            channel: snip.channelTitle || "YouTube Creator",
+            channelId: snip.channelId || "",
+            publishedAt: snip.publishedAt || "",
+            duration: parseYouTubeIsoDuration(content?.duration || "") || "Video",
+            views: formatYouTubeCount(stats?.viewCount, " views") || "YouTube Stream",
+            viewCount: stats?.viewCount || null,
+            likes: formatYouTubeCount(stats?.likeCount, " likes") || "",
+            likeCount: stats?.likeCount || null,
+            commentCount: stats?.commentCount || null,
+            thumbnail: snip.thumbnails?.high?.url || snip.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`,
+            description: snip.description || "",
+            tags: snip.tags || []
+          };
         });
-        if (invResp.ok) {
-          const invData: any = await invResp.json();
-          if (Array.isArray(invData) && invData.length > 0) {
-            const items = invData.slice(0, maxResults).map((v: any) => ({
-              id: v.videoId,
-              title: v.title || "YouTube Video",
-              channel: v.author || "YouTube Creator",
-              channelId: v.authorId || "",
-              publishedAt: v.publishedText || "Recent",
-              views: formatYouTubeCount(v.viewCount, " views"),
-              duration: parseYouTubeIsoDuration(v.lengthSeconds ? `PT${v.lengthSeconds}S` : ""),
-              likes: formatYouTubeCount(v.likeCount, " likes"),
-              thumbnail: v.videoThumbnails?.[0]?.url || `https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg`,
-              description: v.description || ""
-            }));
-            return res.json({ items, totalResults: items.length, source: "youtube_invidious_mirror" });
-          }
-        }
-      } catch (mirrorErr) {
-        console.warn("YouTube mirror fallback failed:", mirrorErr);
+
+        return res.json({
+          items: finalItems,
+          totalResults: searchData.pageInfo?.totalResults || finalItems.length,
+          source: "youtube_data_api_v3"
+        });
       }
-
-      return res.status(searchResp.status).json({ error: "YouTube API search failed", details: errText });
-    }
-
-    const searchData: any = await searchResp.json();
-    const items = searchData.items || [];
-    const videoIds: string[] = items
-      .map((item: any) => item?.id?.videoId)
-      .filter((id: any): id is string => Boolean(id && typeof id === "string"));
-
-    if (videoIds.length === 0) {
-      return res.json({ items: [], totalResults: 0, source: "youtube_api_v3" });
-    }
-
-    // Enrich video items with real statistics (views, likes, duration)
-    let enrichedMap: Record<string, any> = {};
-    try {
-      const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${videoIds.join(",")}&key=${apiKey}`;
-      const detailsResp = await fetch(detailsUrl);
-      if (detailsResp.ok) {
-        const detailsData: any = await detailsResp.json();
-        for (const v of detailsData.items || []) {
-          enrichedMap[v.id] = v;
-        }
+      // If a user explicitly passed customKey to validate it and it failed auth, return the real error when maxResults === 1 & q === "test"
+      if (customKey && q === "test" && maxResults === 1) {
+        const errText = await searchResp.text();
+        return res.status(searchResp.status).json({ error: "YouTube API key validation failed", details: errText });
       }
-    } catch (enrichErr) {
-      console.warn("Failed to enrich YouTube video statistics:", enrichErr);
     }
 
-    const finalItems = items.map((item: any) => {
-      const vidId = item?.id?.videoId;
-      const enriched = enrichedMap[vidId];
-      const snip = enriched?.snippet || item?.snippet || {};
-      const stats = enriched?.statistics || {};
-      const content = enriched?.contentDetails || {};
+    const liveItems = await fetchLiveYouTubeSearchHtml(q, maxResults);
+    if (liveItems.length > 0) {
+      return res.json({
+        items: liveItems,
+        totalResults: liveItems.length,
+        source: "youtube_live_web"
+      });
+    }
 
-      const durationStr = parseYouTubeIsoDuration(content?.duration || "");
-      const viewsStr = formatYouTubeCount(stats?.viewCount, " views");
-      const likesStr = formatYouTubeCount(stats?.likeCount, " likes");
-
-      return {
-        id: vidId,
-        title: snip.title || "YouTube Video",
-        channel: snip.channelTitle || "YouTube Creator",
-        channelId: snip.channelId || "",
-        publishedAt: snip.publishedAt || "",
-        duration: durationStr || "Video",
-        views: viewsStr || "YouTube Stream",
-        viewCount: stats?.viewCount || null,
-        likes: likesStr || "",
-        likeCount: stats?.likeCount || null,
-        commentCount: stats?.commentCount || null,
-        thumbnail: snip.thumbnails?.high?.url || snip.thumbnails?.medium?.url || `https://img.youtube.com/vi/${vidId}/hqdefault.jpg`,
-        description: snip.description || "",
-        tags: snip.tags || []
-      };
-    });
-
-    return res.json({
-      items: finalItems,
-      totalResults: searchData.pageInfo?.totalResults || finalItems.length,
-      source: "youtube_data_api_v3"
+    return res.status(503).json({
+      error: "No YouTube videos could be retrieved right now. Please retry."
     });
   } catch (error: any) {
     console.error("YouTube search error:", error);
-    return res.status(500).json({ error: error.message || "Failed to execute YouTube search" });
+    return res.status(503).json({ error: error.message || "YouTube search service temporarily unavailable." });
   }
 });
 
-// YouTube Official Video Details API
+// YouTube Official Video Details API + Live Watch Page Metadata
 app.get("/api/youtube/video", externalApiLimiter, cacheMiddleware(86400), async (req, res: any) => {
   const videoId = String(req.query.videoId || req.query.id || "").trim();
   if (!videoId) return res.status(400).json({ error: "Missing videoId" });
@@ -4644,49 +4516,79 @@ app.get("/api/youtube/video", externalApiLimiter, cacheMiddleware(86400), async 
   const apiKey = customKey || process.env.YOUTUBE_API_KEY || DEFAULT_YOUTUBE_API_KEY;
 
   try {
-    const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,topicDetails&id=${encodeURIComponent(videoId)}&key=${apiKey}`;
-    const resp = await fetch(url);
-    if (!resp.ok) {
-      const err = await resp.text();
-      return res.status(resp.status).json({ error: "Failed to fetch video details", details: err });
+    if (apiKey) {
+      const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,topicDetails&id=${encodeURIComponent(videoId)}&key=${apiKey}`;
+      const resp = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (resp.ok) {
+        const data: any = await resp.json();
+        const item = data.items?.[0];
+        if (!item) {
+          return res.status(404).json({ error: "Video not found" });
+        }
+        const snip = item.snippet || {};
+        const stats = item.statistics || {};
+        const content = item.contentDetails || {};
+        return res.json({
+          id: item.id,
+          title: snip.title || "YouTube Video",
+          channel: snip.channelTitle || "YouTube Creator",
+          channelId: snip.channelId,
+          publishedAt: snip.publishedAt,
+          duration: parseYouTubeIsoDuration(content?.duration || ""),
+          views: formatYouTubeCount(stats?.viewCount, " views"),
+          viewCount: stats.viewCount,
+          likes: formatYouTubeCount(stats?.likeCount, " likes"),
+          likeCount: stats.likeCount,
+          commentCount: stats.commentCount,
+          thumbnail: snip.thumbnails?.maxres?.url || snip.thumbnails?.high?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+          description: snip.description,
+          tags: snip.tags || [],
+          category: snip.categoryId
+        });
+      }
     }
-    const data: any = await resp.json();
-    const item = data.items?.[0];
-    if (!item) {
-      return res.status(404).json({ error: "Video not found" });
-    }
 
-    const snip = item.snippet || {};
-    const stats = item.statistics || {};
-    const content = item.contentDetails || {};
-
-    const durationStr = parseYouTubeIsoDuration(content?.duration || "");
-    const viewsStr = formatYouTubeCount(stats?.viewCount, " views");
-    const likesStr = formatYouTubeCount(stats?.likeCount, " likes");
-
-    return res.json({
-      id: item.id,
-      title: snip.title || "YouTube Video",
-      channel: snip.channelTitle || "YouTube Creator",
-      channelId: snip.channelId,
-      publishedAt: snip.publishedAt,
-      duration: durationStr,
-      views: viewsStr,
-      viewCount: stats.viewCount,
-      likes: likesStr,
-      likeCount: stats.likeCount,
-      commentCount: stats.commentCount,
-      thumbnail: snip.thumbnails?.maxres?.url || snip.thumbnails?.high?.url || `https://img.youtube.com/vi/${item.id}/hqdefault.jpg`,
-      description: snip.description,
-      tags: snip.tags || [],
-      category: snip.categoryId
+    // Live watch-page metadata extraction without API key
+    const watchResp = await fetch(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en`, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9"
+      },
+      signal: AbortSignal.timeout(6000)
     });
+    if (watchResp.ok) {
+      const watchHtml = await watchResp.text();
+      const parsedWatch = parseYouTubeWatchHtml(watchHtml, videoId);
+      if (parsedWatch) {
+        return res.json(parsedWatch);
+      }
+    }
+
+    // Live oEmbed fallback
+    const oembedResp = await fetch(
+      `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&format=json`,
+      { signal: AbortSignal.timeout(4000) }
+    );
+    if (oembedResp.ok) {
+      const meta: any = await oembedResp.json();
+      return res.json({
+        id: videoId,
+        title: meta.title || `YouTube Video (${videoId})`,
+        channel: meta.author_name || "YouTube Creator",
+        thumbnail: meta.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        duration: "Video",
+        views: "",
+        description: ""
+      });
+    }
+
+    return res.status(404).json({ error: "Video details could not be loaded." });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message || "Failed to fetch video info" });
+    return res.status(503).json({ error: err.message || "Failed to fetch video info" });
   }
 });
 
-// YouTube Official Comments API
+// YouTube Official Comments API (graceful unconfigured state without 403 console noise)
 app.get("/api/youtube/comments", externalApiLimiter, cacheMiddleware(3600), async (req, res: any) => {
   const videoId = String(req.query.videoId || req.query.id || "").trim();
   if (!videoId) return res.status(400).json({ error: "Missing videoId" });
@@ -4694,6 +4596,15 @@ app.get("/api/youtube/comments", externalApiLimiter, cacheMiddleware(3600), asyn
   const customKey = String(req.headers["x-youtube-key"] || req.query.key || "").trim();
   const apiKey = customKey || process.env.YOUTUBE_API_KEY || DEFAULT_YOUTUBE_API_KEY;
   const maxResults = Math.min(50, Math.max(1, parseInt(String(req.query.maxResults || "15"), 10)));
+
+  if (!apiKey) {
+    return res.json({
+      comments: [],
+      totalResults: 0,
+      configured: false,
+      message: "Connect a YouTube Data API v3 key to load live viewer comments."
+    });
+  }
 
   try {
     const url = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId=${encodeURIComponent(videoId)}&maxResults=${maxResults}&order=relevance&key=${apiKey}`;
@@ -4715,9 +4626,9 @@ app.get("/api/youtube/comments", externalApiLimiter, cacheMiddleware(3600), asyn
       };
     });
 
-    return res.json({ comments, totalResults: comments.length });
+    return res.json({ comments, totalResults: comments.length, configured: true });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message || "Failed to fetch comments" });
+    return res.status(503).json({ error: err.message || "Failed to fetch comments" });
   }
 });
 
@@ -4735,20 +4646,19 @@ app.get("/api/youtube/oembed", externalApiLimiter, cacheMiddleware(86400), async
   }
   if (!videoId) return res.status(400).json({ error: "Missing videoId or url parameter" });
 
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     `yt_oembed_${videoId}`,
     async () => {
       const url = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&format=json`;
       const resp = await fetchWithRetry(url, {}, 2, 400);
       return await resp.json();
     },
-    {
-      title: "YouTube Video Stream",
-      author_name: "YouTube Creator",
-      thumbnail_url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
-    }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "YouTube oEmbed metadata is temporarily unavailable." });
+  }
   res.json(data);
 });
 
@@ -5404,7 +5314,7 @@ app.delete("/api/mock-server/logs", requireSession, (req, res) => {
 // Resilient Joke Proxy
 app.get("/api/jokes/random", externalApiLimiter, cacheMiddleware(60), async (req, res) => {
   const category = (req.query.category as string || "any").toLowerCase();
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     `joke_${category}`,
     async () => {
       if (category === "dad") {
@@ -5425,85 +5335,152 @@ app.get("/api/jokes/random", externalApiLimiter, cacheMiddleware(60), async (req
         }
       }
     },
-    { id: "fallback-1", setup: "Why do programmers prefer dark mode?", delivery: "Because light attracts bugs.", category: "Programming", source: "Fallback Cache" }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "Joke API upstream is temporarily unavailable." });
+  }
   res.json(data);
 });
 
 // Resilient Advice Proxy
 app.get("/api/advice/random", externalApiLimiter, cacheMiddleware(60), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "advice_random",
     async () => {
       const resp = await fetchWithRetry("https://api.adviceslip.com/advice", {}, 2, 400);
       const json: any = await resp.json();
-      return { id: json.slip?.id || 1, advice: json.slip?.advice || "Keep learning and building!" };
+      if (!json.slip?.advice) throw new Error("Empty advice slip payload");
+      return { id: json.slip.id, advice: json.slip.advice };
     },
-    { id: 42, advice: "Write resilient, defensive code that handles network failures gracefully." }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "AdviceSlip API is temporarily unavailable." });
+  }
   res.json(data);
 });
 
 // Resilient Quotes Proxy
 app.get("/api/quotes/random", externalApiLimiter, cacheMiddleware(60), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "quote_random",
     async () => {
       const resp = await fetchWithRetry("https://dummyjson.com/quotes/random", {}, 2, 400);
       const json: any = await resp.json();
-      return { id: json.id || 1, quote: json.quote, author: json.author };
+      if (!json.quote) throw new Error("Empty quote payload");
+      return { id: json.id, quote: json.quote, author: json.author };
     },
-    { id: 101, quote: "Simplicity is prerequisite for reliability.", author: "Edsger W. Dijkstra" }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "Quote API is temporarily unavailable." });
+  }
   res.json(data);
 });
 
 // Resilient Facts Proxy
 app.get("/api/facts/random", externalApiLimiter, cacheMiddleware(60), async (req, res) => {
   const type = (req.query.type as string || "cat").toLowerCase();
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     `fact_${type}`,
     async () => {
       if (type === "dog") {
         const resp = await fetchWithRetry("https://dog-api.kinduff.com/api/facts", {}, 2, 400);
         const json: any = await resp.json();
-        return { fact: json.facts?.[0] || "Dogs have an extraordinary sense of smell.", type: "dog" };
+        if (!json.facts?.[0]) throw new Error("Empty dog fact payload");
+        return { fact: json.facts[0], type: "dog" };
       } else {
         const resp = await fetchWithRetry("https://catfact.ninja/fact", {}, 2, 400);
         const json: any = await resp.json();
-        return { fact: json.fact || "Cats sleep for 70% of their lives.", type: "cat" };
+        if (!json.fact) throw new Error("Empty cat fact payload");
+        return { fact: json.fact, type: "cat" };
       }
     },
-    { fact: type === "dog" ? "Dogs have three eyelids." : "Cats purr at a frequency of 20-140 Hz.", type }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "Animal facts API is temporarily unavailable." });
+  }
   res.json(data);
 });
 
-// Resilient NASA Astronomy Picture of the Day Proxy
+// Live NASA Astronomy Picture of the Day + Official NASA Image Library Proxy
 app.get("/api/space/apod", externalApiLimiter, cacheMiddleware(3600), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "nasa_apod",
     async () => {
-      const resp = await fetchWithRetry("https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY", { timeoutMs: 3500 }, 2, 400);
-      const json: any = await resp.json();
-      return {
-        title: json.title || "The Pillars of Creation (JWST Near-Infrared)",
-        explanation: json.explanation || "Young stars form within these dark dust columns captured in deep infrared detail.",
-        url: json.url || "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200",
-        hdurl: json.hdurl || json.url || "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1920",
-        date: json.date || new Date().toISOString().split("T")[0],
-        media_type: json.media_type || "image"
-      };
+      const nasaKey = (process.env.NASA_API_KEY || "").trim();
+      if (nasaKey) {
+        try {
+          const resp = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(nasaKey)}`, {
+            signal: AbortSignal.timeout(4500)
+          });
+          if (resp.ok) {
+            const json: any = await resp.json();
+            if (json?.title && json?.url) {
+              return {
+                title: json.title,
+                explanation: json.explanation || "",
+                url: json.url,
+                hdurl: json.hdurl || json.url,
+                date: json.date || new Date().toISOString().split("T")[0],
+                media_type: json.media_type || "image",
+                copyright: json.copyright
+              };
+            }
+          }
+        } catch {}
+      }
+
+      // Live key-free APOD API mirror
+      try {
+        const apodMirror = await fetch("https://apod.ellanan.com/api", { signal: AbortSignal.timeout(4500) });
+        if (apodMirror.ok) {
+          const json: any = await apodMirror.json();
+          if (json?.title && json?.url) {
+            return {
+              title: json.title,
+              explanation: json.explanation || "",
+              url: json.url,
+              hdurl: json.hdurl || json.url,
+              date: json.date || new Date().toISOString().split("T")[0],
+              media_type: json.media_type || "image",
+              copyright: json.copyright
+            };
+          }
+        }
+      } catch {}
+
+      // Official NASA Image and Video Library live search
+      const nasaLib = await fetch("https://images-api.nasa.gov/search?q=james+webb+nebula&media_type=image", {
+        signal: AbortSignal.timeout(5000)
+      });
+      if (nasaLib.ok) {
+        const libJson: any = await nasaLib.json();
+        const item = libJson?.collection?.items?.[0];
+        const info = item?.data?.[0];
+        const link = item?.links?.[0]?.href;
+        if (info && link) {
+          return {
+            title: info.title,
+            explanation: info.description || info.title,
+            url: link,
+            hdurl: link,
+            date: (info.date_created || new Date().toISOString()).split("T")[0],
+            media_type: "image",
+            copyright: info.center || "NASA"
+          };
+        }
+      }
+
+      throw new Error("All NASA telemetry endpoints unavailable");
     },
-    {
-      title: "The Pillars of Creation (JWST Near-Infrared)",
-      explanation: "Captured by the James Webb Space Telescope, young stars form within these dark dust columns in the Eagle Nebula.",
-      url: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200",
-      hdurl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1920",
-      date: new Date().toISOString().split("T")[0],
-      media_type: "image"
-    }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "NASA space telemetry service is temporarily unavailable." });
+  }
   res.json(data);
 });
 
@@ -5532,12 +5509,12 @@ app.get("/api/contests", externalApiLimiter, cacheMiddleware(600), async (req, r
   res.json(data);
 });
 
-// Resilient Hacker News Live Feed Proxy
+// Live Hacker News Feed Proxy
 app.get("/api/news/hackernews", externalApiLimiter, cacheMiddleware(180), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "hackernews_feed",
     async () => {
-      const resp = await fetchWithRetry("https://hacker-news.firebaseio.com/v0/topstories.json", { timeoutMs: 3500 }, 2, 400);
+      const resp = await fetchWithRetry("https://hacker-news.firebaseio.com/v0/topstories.json", { timeoutMs: 4000 }, 2, 400);
       const storyIds: number[] = await resp.json();
       const topIds = storyIds.slice(0, 10);
       const articles = await Promise.all(
@@ -5563,15 +5540,15 @@ app.get("/api/news/hackernews", externalApiLimiter, cacheMiddleware(180), async 
           }
         })
       );
-      return { articles: articles.filter(Boolean) };
+      const filtered = articles.filter(Boolean);
+      if (filtered.length === 0) throw new Error("Empty HackerNews response");
+      return { articles: filtered };
     },
-    {
-      articles: [
-        { id: "hn-101", title: "Show HN: Ultra-fast TypeScript bundle runner built in Rust", summary: "High-performance bundler and caching system for cloud containers.", url: "https://news.ycombinator.com", author: "rust_dev", score: 342, commentsCount: 94, source: "HackerNews", category: "tech", imageUrl: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800", publishedAt: "10:30 AM" },
-        { id: "hn-102", title: "Reflections on 10 Years of Resilient Distributed Systems Architecture", summary: "Key lessons on circuit breakers, bulkhead pools, and LRU bounded caches.", url: "https://news.ycombinator.com", author: "cloud_eng", score: 512, commentsCount: 168, source: "HackerNews", category: "tech", imageUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800", publishedAt: "09:15 AM" }
-      ]
-    }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "HackerNews feed is temporarily unavailable." });
+  }
   res.json(data);
 });
 
@@ -5685,14 +5662,14 @@ app.get("/api/news/feed", externalApiLimiter, cacheMiddleware(180), async (req, 
   res.json(data);
 });
 
-// Resilient Trivia Questions Proxy
+// Live Trivia Questions Proxy
 app.get("/api/trivia/questions", externalApiLimiter, cacheMiddleware(60), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "trivia_questions",
     async () => {
-      const resp = await fetchWithRetry("https://opentdb.com/api.php?amount=5&category=18&type=multiple", { timeoutMs: 3500 }, 2, 400);
+      const resp = await fetchWithRetry("https://opentdb.com/api.php?amount=5&category=18&type=multiple", { timeoutMs: 4500 }, 2, 400);
       const json: any = await resp.json();
-      if (json.results && Array.isArray(json.results)) {
+      if (json.results && Array.isArray(json.results) && json.results.length > 0) {
         const mapped = json.results.map((q: any) => {
           const answers = [...q.incorrect_answers, q.correct_answer].sort(() => Math.random() - 0.5);
           return { ...q, all_answers: answers };
@@ -5701,107 +5678,114 @@ app.get("/api/trivia/questions", externalApiLimiter, cacheMiddleware(60), async 
       }
       throw new Error("Invalid Open Trivia DB response");
     },
-    {
-      results: [
-        {
-          category: "Science: Computers",
-          question: "What does CPU stand for?",
-          correct_answer: "Central Processing Unit",
-          incorrect_answers: ["Central Process Unit", "Computer Personal Unit", "Central Processor Unit"],
-          all_answers: ["Central Process Unit", "Central Processing Unit", "Computer Personal Unit", "Central Processor Unit"]
-        },
-        {
-          category: "Science: Computers",
-          question: "Which data structure uses LIFO (Last In, First Out)?",
-          correct_answer: "Stack",
-          incorrect_answers: ["Queue", "Array", "Linked List"],
-          all_answers: ["Queue", "Stack", "Array", "Linked List"]
-        }
-      ]
-    }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "Open Trivia DB is temporarily unavailable." });
+  }
   res.json(data);
 });
 
-// Resilient Animal Media & Facts Proxy
+// Live Animal Media & Facts Proxy
 app.get("/api/animals/pet", externalApiLimiter, cacheMiddleware(30), async (req, res) => {
   const type = (req.query.type as string || "dog").toLowerCase();
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     `animal_pet_${type}`,
     async () => {
       if (type === "dog") {
         const [dogImgRes, dogFactRes] = await Promise.all([
           fetchWithRetry("https://dog.ceo/api/breeds/image/random", {}, 2, 500),
-          fetchWithRetry("https://dog-api.kinduff.com/api/facts", {}, 2, 500).catch(() => null)
+          fetchWithRetry("https://dog-api.kinduff.com/api/facts", {}, 2, 500)
         ]);
         const imgData: any = await dogImgRes.json();
-        let fact = "Dogs have an extraordinary sense of smell and time!";
-        if (dogFactRes) {
-          try {
-            const fData: any = await dogFactRes.json();
-            if (fData.facts?.[0]) fact = fData.facts[0];
-          } catch {}
-        }
-        return { imageUrl: imgData.message || "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800", fact, type: "dog" };
+        const fData: any = await dogFactRes.json();
+        return { imageUrl: imgData.message, fact: fData.facts?.[0] || "", type: "dog" };
       } else {
         const [catImgRes, catFactRes] = await Promise.all([
           fetchWithRetry("https://api.thecatapi.com/v1/images/search", {}, 2, 500),
-          fetchWithRetry("https://catfact.ninja/fact", {}, 2, 500).catch(() => null)
+          fetchWithRetry("https://catfact.ninja/fact", {}, 2, 500)
         ]);
         const imgData: any = await catImgRes.json();
-        let fact = "Cats spend 70% of their lives sleeping and purring!";
-        if (catFactRes) {
-          try {
-            const fData: any = await catFactRes.json();
-            if (fData.fact) fact = fData.fact;
-          } catch {}
-        }
-        return { imageUrl: imgData[0]?.url || "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800", fact, type: "cat" };
+        const fData: any = await catFactRes.json();
+        return { imageUrl: imgData[0]?.url, fact: fData.fact || "", type: "cat" };
       }
     },
-    {
-      imageUrl: type === "dog" ? "https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800" : "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800",
-      fact: type === "dog" ? "Dogs have a sense of time and predict routines based on environmental cues." : "Cats spend 70% of their lives sleeping!",
-      type
-    }
+    null
   );
+  if (!data) {
+    return res.status(503).json({ error: "Animal media & fact APIs are temporarily unavailable." });
+  }
   res.json(data);
 });
 
-// Resilient Crypto Market Prices Proxy
+// Live Crypto Market Prices Proxy (CoinGecko + Binance live failover)
 app.get("/api/crypto/market-prices", externalApiLimiter, cacheMiddleware(60), async (req, res) => {
-  const data = await withCircuitBreaker(
+  const data = await withCircuitBreaker<any>(
     "crypto_market_prices",
     async () => {
-      const resp = await fetchWithRetry(
-        "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,cardano,ripple,polkadot,dogecoin,avalanche-2&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true",
+      try {
+        const resp = await fetchWithRetry(
+          "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,cardano,ripple,polkadot,dogecoin,avalanche-2&vs_currencies=usd&include_24hr_change=true&include_market_cap=true&include_24hr_vol=true",
+          {},
+          2,
+          800
+        );
+        const json: any = await resp.json();
+        if (json?.bitcoin?.usd) {
+          return {
+            isLive: true,
+            isFallback: false,
+            source: "CoinGecko Live API",
+            data: json,
+            coins: [
+              { id: "bitcoin", symbol: "BTC", name: "Bitcoin", priceUsd: json.bitcoin.usd, changePercent24Hr: json.bitcoin.usd_24h_change ?? 0, marketCapUsd: json.bitcoin.usd_market_cap, volumeUsd24Hr: json.bitcoin.usd_24h_vol },
+              { id: "ethereum", symbol: "ETH", name: "Ethereum", priceUsd: json.ethereum.usd, changePercent24Hr: json.ethereum.usd_24h_change ?? 0, marketCapUsd: json.ethereum.usd_market_cap, volumeUsd24Hr: json.ethereum.usd_24h_vol },
+              { id: "solana", symbol: "SOL", name: "Solana", priceUsd: json.solana.usd, changePercent24Hr: json.solana.usd_24h_change ?? 0, marketCapUsd: json.solana.usd_market_cap, volumeUsd24Hr: json.solana.usd_24h_vol },
+              { id: "cardano", symbol: "ADA", name: "Cardano", priceUsd: json.cardano?.usd ?? 0, changePercent24Hr: json.cardano?.usd_24h_change ?? 0, marketCapUsd: json.cardano?.usd_market_cap, volumeUsd24Hr: json.cardano?.usd_24h_vol },
+              { id: "dogecoin", symbol: "DOGE", name: "Dogecoin", priceUsd: json.dogecoin?.usd ?? 0, changePercent24Hr: json.dogecoin?.usd_24h_change ?? 0, marketCapUsd: json.dogecoin?.usd_market_cap, volumeUsd24Hr: json.dogecoin?.usd_24h_vol }
+            ]
+          };
+        }
+      } catch {}
+
+      const bnRes = await fetchWithRetry(
+        `https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(["BTCUSDT", "ETHUSDT", "SOLUSDT", "ADAUSDT", "DOGEUSDT"]))}`,
         {},
         2,
-        800
+        400
       );
-      const json: any = await resp.json();
+      const bnData: any[] = await bnRes.json();
+      const mapMeta: Record<string, { id: string; symbol: string; name: string }> = {
+        BTCUSDT: { id: "bitcoin", symbol: "BTC", name: "Bitcoin" },
+        ETHUSDT: { id: "ethereum", symbol: "ETH", name: "Ethereum" },
+        SOLUSDT: { id: "solana", symbol: "SOL", name: "Solana" },
+        ADAUSDT: { id: "cardano", symbol: "ADA", name: "Cardano" },
+        DOGEUSDT: { id: "dogecoin", symbol: "DOGE", name: "Dogecoin" }
+      };
+      const coins = bnData.map((item: any) => {
+        const meta = mapMeta[item.symbol] || { id: item.symbol.toLowerCase(), symbol: item.symbol, name: item.symbol };
+        return {
+          ...meta,
+          priceUsd: parseFloat(item.lastPrice) || 0,
+          changePercent24Hr: parseFloat(item.priceChangePercent) || 0,
+          volumeUsd24Hr: parseFloat(item.quoteVolume) || 0
+        };
+      });
       return {
         isLive: true,
         isFallback: false,
-        source: "CoinGecko Live API",
-        data: json,
-        coins: [
-          { id: "bitcoin", symbol: "BTC", name: "Bitcoin", priceUsd: json.bitcoin?.usd || 92000, changePercent24Hr: json.bitcoin?.usd_24h_change || 2.4, marketCapUsd: json.bitcoin?.usd_market_cap || 1800000000000, volumeUsd24Hr: json.bitcoin?.usd_24h_vol || 35000000000 },
-          { id: "ethereum", symbol: "ETH", name: "Ethereum", priceUsd: json.ethereum?.usd || 3400, changePercent24Hr: json.ethereum?.usd_24h_change || -1.2, marketCapUsd: json.ethereum?.usd_market_cap || 410000000000, volumeUsd24Hr: json.ethereum?.usd_24h_vol || 18000000000 },
-          { id: "solana", symbol: "SOL", name: "Solana", priceUsd: json.solana?.usd || 195, changePercent24Hr: json.solana?.usd_24h_change || 5.1, marketCapUsd: json.solana?.usd_market_cap || 92000000000, volumeUsd24Hr: json.solana?.usd_24h_vol || 6200000000 }
-        ]
+        source: "Binance Live API",
+        data: {},
+        coins
       };
     },
     {
       isLive: false,
       isFallback: true,
-      source: "Offline Market Reserve (Fallback)",
+      source: "Crypto Market API Unavailable",
       data: {},
-      coins: [
-        { id: "bitcoin", symbol: "BTC", name: "Bitcoin", priceUsd: 92450, changePercent24Hr: 2.3, marketCapUsd: 1820000000000, volumeUsd24Hr: 34500000000 },
-        { id: "ethereum", symbol: "ETH", name: "Ethereum", priceUsd: 3410, changePercent24Hr: -0.8, marketCapUsd: 412000000000, volumeUsd24Hr: 18200000000 },
-        { id: "solana", symbol: "SOL", name: "Solana", priceUsd: 196, changePercent24Hr: 4.8, marketCapUsd: 93000000000, volumeUsd24Hr: 6100000000 }
-      ]
+      coins: [],
+      error: "Live cryptocurrency pricing APIs are temporarily unavailable."
     }
   );
   res.json(data);
@@ -6140,6 +6124,35 @@ app.get("/api/media/search", externalApiLimiter, cacheMiddleware(600), async (re
           if (formatted.length > 0) return { items: formatted };
         }
       } else if (category === "tunes") {
+        // Primary: Live iTunes Store Music Catalog
+        try {
+          const itunesRes = await fetchWithRetry(
+            `https://itunes.apple.com/search?media=music&entity=song&limit=24&term=${encodeURIComponent(query)}`,
+            { headers: { "User-Agent": "Mozilla/5.0" } },
+            2,
+            400
+          );
+          if (itunesRes.ok) {
+            const itunesData: any = await itunesRes.json();
+            const tracks = (itunesData.results || [])
+              .filter((t: any) => t.previewUrl)
+              .map((t: any) => ({
+                id: `itunes-${t.trackId}`,
+                title: t.trackName || `${query} Track`,
+                category: "tunes",
+                previewUrl: t.artworkUrl100 ? t.artworkUrl100.replace("100x100bb", "600x600bb") : "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600",
+                downloadUrl: t.previewUrl,
+                author: t.artistName || "iTunes Artist",
+                tags: [query, "music", "preview"],
+                duration: "0:30",
+                fileType: "M4A",
+                license: "iTunes 30s Preview Stream"
+              }));
+            if (tracks.length > 0) return { items: tracks };
+          }
+        } catch {}
+
+        // Secondary: Jamendo Commercial Free Music
         const jamendoRes = await fetchWithRetry(
           `https://api.jamendo.com/v3.0/tracks/?client_id=56d30c95&format=json&limit=20&search=${encodeURIComponent(query)}`,
           {},
@@ -6153,7 +6166,7 @@ app.get("/api/media/search", externalApiLimiter, cacheMiddleware(600), async (re
               id: `jamendo-${tr.id}`,
               title: tr.name || `${query} Music Track`,
               category: "tunes",
-              previewUrl: tr.album_image || tr.image || "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80",
+              previewUrl: tr.album_image || tr.image || "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600",
               downloadUrl: tr.audio || tr.audiodownload,
               author: tr.artist_name || "Jamendo Commons",
               tags: [query, "music", "royalty-free"],
@@ -6183,7 +6196,7 @@ app.get("/api/media/search", externalApiLimiter, cacheMiddleware(600), async (re
                 downloadUrl: info.url,
                 author: "Wikimedia Commons Audio",
                 tags: [query, "sfx", "audio"],
-                duration: "0:05",
+                duration: "Audio",
                 fileType: info.mime?.split("/")[1]?.toUpperCase() || "AUDIO",
                 license: "CC BY / Public Domain"
               };
@@ -6194,9 +6207,12 @@ app.get("/api/media/search", externalApiLimiter, cacheMiddleware(600), async (re
       }
       return { items: [] };
     },
-    { items: [] }
+    null
   );
 
+  if (!data) {
+    return res.status(503).json({ error: "Media search service is temporarily unavailable." });
+  }
   res.json(data);
 });
 

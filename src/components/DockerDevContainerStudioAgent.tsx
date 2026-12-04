@@ -482,21 +482,23 @@ temp`;
       isDark ? "bg-[#0c0c0e] text-zinc-100" : "bg-slate-50 text-slate-800"
     }`}>
       {/* Header */}
-      <div className={`px-5 py-3 border-b flex items-center justify-between shrink-0 ${
+      <div className={`px-3 sm:px-5 py-3 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
         isDark ? "border-zinc-800 bg-[#121216]" : "border-slate-200 bg-white"
       }`}>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-sky-500/20 shrink-0">
             <Box className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-bold text-sm">Docker & DevContainer Studio</h2>
-              <span className="px-2 py-0.5 text-[10px] rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold">
+              <span className={`px-2 py-0.5 text-[10px] rounded-full border font-semibold ${
+                isDark ? "bg-sky-500/10 text-sky-400 border-sky-500/20" : "bg-sky-100 text-sky-800 border-sky-300"
+              }`}>
                 Production-Ready
               </span>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
               Workspace containerization architect, Hadolint security checker & multi-stage optimizer
             </p>
           </div>
@@ -524,9 +526,9 @@ temp`;
       </div>
 
       {/* Main Workspace */}
-      <div className="flex-1 flex flex-col md:flex-row min-w-0 min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-col md:flex-row min-w-0 min-h-0 overflow-y-auto md:overflow-hidden">
         {/* Left: Configuration Panel */}
-        <div className={`w-full md:w-80 border-r flex flex-col shrink-0 overflow-y-auto ${
+        <div className={`w-full md:w-80 border-b md:border-b-0 md:border-r flex flex-col shrink-0 md:overflow-y-auto ${
           isDark ? "border-zinc-800 bg-[#101014]" : "border-slate-200 bg-white"
         }`}>
           {/* Stack Detection Banner */}
@@ -573,8 +575,8 @@ temp`;
             </div>
 
             {/* Compose Services */}
-            <div className="space-y-2 pt-2 border-t border-zinc-800">
-              <label className="text-xs font-semibold block text-zinc-400">Services in docker-compose</label>
+            <div className={`space-y-2 pt-2 border-t ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+              <label className={`text-xs font-semibold block ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Services in docker-compose</label>
 
               <label className="flex items-center gap-2 text-xs cursor-pointer">
                 <input
@@ -583,7 +585,7 @@ temp`;
                   onChange={(e) => setIncludePostgres(e.target.checked)}
                   className="rounded border-zinc-700 text-sky-600 focus:ring-sky-500"
                 />
-                <Database className="w-3.5 h-3.5 text-blue-400" />
+                <Database className="w-3.5 h-3.5 text-blue-500" />
                 <span>PostgreSQL 16 (Port 5432)</span>
               </label>
 
@@ -594,14 +596,14 @@ temp`;
                   onChange={(e) => setIncludeRedis(e.target.checked)}
                   className="rounded border-zinc-700 text-sky-600 focus:ring-sky-500"
                 />
-                <Zap className="w-3.5 h-3.5 text-rose-400" />
+                <Zap className="w-3.5 h-3.5 text-rose-500" />
                 <span>Redis 7 Cache (Port 6379)</span>
               </label>
             </div>
 
             {/* Hardening Options */}
-            <div className="space-y-2 pt-2 border-t border-zinc-800">
-              <label className="text-xs font-semibold block text-zinc-400">Hardening & Optimization</label>
+            <div className={`space-y-2 pt-2 border-t ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+              <label className={`text-xs font-semibold block ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Hardening & Optimization</label>
 
               <label className="flex items-center gap-2 text-xs cursor-pointer">
                 <input
@@ -610,7 +612,7 @@ temp`;
                   onChange={(e) => setMultiStage(e.target.checked)}
                   className="rounded border-zinc-700 text-sky-600 focus:ring-sky-500"
                 />
-                <Layers className="w-3.5 h-3.5 text-sky-400" />
+                <Layers className="w-3.5 h-3.5 text-sky-500" />
                 <span>Multi-Stage Layer Caching</span>
               </label>
 
@@ -621,7 +623,7 @@ temp`;
                   onChange={(e) => setNonRootUser(e.target.checked)}
                   className="rounded border-zinc-700 text-sky-600 focus:ring-sky-500"
                 />
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                 <span>Non-Root User (<code className="font-mono">USER node</code>)</span>
               </label>
             </div>
@@ -631,8 +633,8 @@ temp`;
               isDark ? "bg-zinc-900/60 border-zinc-800" : "bg-slate-100 border-slate-200"
             }`}>
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-zinc-300 flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-emerald-400" /> Healthcheck Ping
+                <span className={`font-semibold flex items-center gap-1.5 ${isDark ? "text-zinc-300" : "text-slate-700"}`}>
+                  <Activity className="w-3.5 h-3.5 text-emerald-500" /> Healthcheck Ping
                 </span>
                 <span className="text-[10px] text-zinc-500 font-mono">Port {appPort}</span>
               </div>
@@ -673,13 +675,13 @@ temp`;
         {/* Right: File Preview & Editor */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
           {/* File Tabs Bar */}
-          <div className={`px-4 pt-2 border-b flex items-center justify-between shrink-0 ${
+          <div className={`px-3 sm:px-4 pt-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 ${
             isDark ? "border-zinc-800 bg-[#141418]" : "border-slate-200 bg-slate-100"
           }`}>
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
               <button
                 onClick={() => setActiveTab("dockerfile")}
-                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                   activeTab === "dockerfile"
                     ? isDark ? "bg-[#101014] text-sky-400 border-t-2 border-sky-500" : "bg-white text-sky-600 border-t-2 border-sky-600 shadow-xs"
                     : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
@@ -691,7 +693,7 @@ temp`;
 
               <button
                 onClick={() => setActiveTab("compose")}
-                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                   activeTab === "compose"
                     ? isDark ? "bg-[#101014] text-sky-400 border-t-2 border-sky-500" : "bg-white text-sky-600 border-t-2 border-sky-600 shadow-xs"
                     : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
@@ -703,7 +705,7 @@ temp`;
 
               <button
                 onClick={() => setActiveTab("dockerignore")}
-                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                   activeTab === "dockerignore"
                     ? isDark ? "bg-[#101014] text-sky-400 border-t-2 border-sky-500" : "bg-white text-sky-600 border-t-2 border-sky-600 shadow-xs"
                     : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
@@ -715,7 +717,7 @@ temp`;
 
               <button
                 onClick={() => setActiveTab("devcontainer")}
-                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                   activeTab === "devcontainer"
                     ? isDark ? "bg-[#101014] text-sky-400 border-t-2 border-sky-500" : "bg-white text-sky-600 border-t-2 border-sky-600 shadow-xs"
                     : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
@@ -727,19 +729,19 @@ temp`;
 
               <button
                 onClick={() => setActiveTab("validator")}
-                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                   activeTab === "validator"
                     ? isDark ? "bg-[#101014] text-emerald-400 border-t-2 border-emerald-500" : "bg-white text-emerald-600 border-t-2 border-emerald-600 shadow-xs"
                     : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                 <span>Hadolint & Security Checks</span>
               </button>
 
               <button
                 onClick={() => setActiveTab("cheatsheet")}
-                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-t-lg text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
                   activeTab === "cheatsheet"
                     ? isDark ? "bg-[#101014] text-amber-400 border-t-2 border-amber-500" : "bg-white text-amber-600 border-t-2 border-amber-600 shadow-xs"
                     : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
@@ -752,7 +754,7 @@ temp`;
 
             {/* Action buttons on tab */}
             {activeTab !== "cheatsheet" && activeTab !== "validator" && (
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-1.5">
                 <button
                   onClick={handleSaveActiveFile}
                   className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition-colors cursor-pointer"
@@ -776,7 +778,7 @@ temp`;
                     isDark ? "border-zinc-700 bg-zinc-800 text-zinc-300 hover:text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
-                  {copiedKey === "active" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedKey === "active" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedKey === "active" ? "Copied!" : "Copy"}</span>
                 </button>
               </div>
@@ -784,20 +786,22 @@ temp`;
           </div>
 
           {/* Content Pane */}
-          <div className="flex-1 overflow-auto p-4 font-mono text-xs">
+          <div className="flex-1 md:overflow-auto p-3 sm:p-4 font-mono text-xs">
             {activeTab === "validator" ? (
               <div className="space-y-4 max-w-3xl font-sans">
                 <div className={`p-4 rounded-xl border ${isDark ? "border-zinc-800 bg-[#121216]" : "border-slate-200 bg-white"}`}>
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <div>
-                      <h4 className="font-bold text-sm text-emerald-400 flex items-center gap-2">
+                      <h4 className={`font-bold text-sm flex items-center gap-2 ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>
                         <ShieldCheck className="w-4 h-4" /> Hadolint & Container Security Audit
                       </h4>
-                      <p className="text-xs text-zinc-400">
+                      <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                         Evaluates Dockerfile, image layering, user privileges, and compose network isolation.
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
+                      isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                    }`}>
                       {ruleChecks.filter(r => r.status === "pass").length}/{ruleChecks.length} Passed
                     </span>
                   </div>
@@ -812,24 +816,26 @@ temp`;
                             : isDark ? "bg-amber-950/20 border-amber-500/30" : "bg-amber-50 border-amber-200"
                         }`}
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             {rule.status === "pass" ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                             ) : (
-                              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
                             )}
-                            <span className="font-bold text-zinc-100">{rule.title}</span>
+                            <span className={`font-bold ${isDark ? "text-zinc-100" : "text-slate-900"}`}>{rule.title}</span>
                           </div>
-                          <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                            rule.status === "pass" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
+                          <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${
+                            rule.status === "pass"
+                              ? isDark ? "bg-emerald-500/20 text-emerald-300" : "bg-emerald-100 text-emerald-800"
+                              : isDark ? "bg-amber-500/20 text-amber-300" : "bg-amber-100 text-amber-800"
                           }`}>
                             {rule.status}
                           </span>
                         </div>
-                        <p className="text-zinc-300 text-[11px] pl-6">{rule.detail}</p>
+                        <p className={`text-[11px] pl-6 ${isDark ? "text-zinc-300" : "text-slate-700"}`}>{rule.detail}</p>
                         {rule.fixRecommendation && rule.status !== "pass" && (
-                          <p className="text-amber-400 text-[10px] pl-6 font-semibold">Tip: {rule.fixRecommendation}</p>
+                          <p className={`text-[10px] pl-6 font-semibold ${isDark ? "text-amber-400" : "text-amber-700"}`}>Tip: {rule.fixRecommendation}</p>
                         )}
                       </div>
                     ))}
@@ -839,10 +845,10 @@ temp`;
             ) : activeTab === "cheatsheet" ? (
               <div className="space-y-4 max-w-3xl font-sans">
                 <div className={`p-4 rounded-xl border ${isDark ? "border-zinc-800 bg-[#121216]" : "border-slate-200 bg-white"}`}>
-                  <h4 className="font-bold text-sm text-sky-400 mb-2 flex items-center gap-2">
+                  <h4 className={`font-bold text-sm mb-2 flex items-center gap-2 ${isDark ? "text-sky-400" : "text-sky-700"}`}>
                     <Terminal className="w-4 h-4" /> Docker CLI Production Workflow
                   </h4>
-                  <p className="text-xs text-zinc-400 mb-4">
+                  <p className={`text-xs mb-4 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     Run these commands in your project terminal to build, run, and manage your containers.
                   </p>
 

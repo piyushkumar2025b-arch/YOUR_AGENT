@@ -65,6 +65,7 @@ export default function LoadStressBenchmarkStudioAgent({
   onSaveFile,
   onAddLog
 }: LoadStressBenchmarkStudioAgentProps) {
+  const isDark = theme !== "light";
   // Discovery of workspace endpoints
   const discoveredEndpoints = useMemo(() => {
     const list: string[] = ["/api/health", "/api/crypto/live", "/api/forex/latest", "/api/weather?city=Tokyo"];
@@ -456,28 +457,30 @@ runBenchmark().catch(console.error);
   };
 
   return (
-    <div className={`w-full h-full flex flex-col ${theme === "dark" ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"} overflow-hidden`}>
+    <div className={`w-full h-full flex flex-col ${isDark ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"} overflow-hidden`}>
       {/* Top Banner */}
-      <div className={`px-5 py-3 border-b flex items-center justify-between ${theme === "dark" ? "border-slate-800 bg-slate-900/70" : "border-slate-200 bg-white"}`}>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
+      <div className={`px-3 sm:px-5 py-3 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${isDark ? "border-slate-800 bg-slate-900/70" : "border-slate-200 bg-white"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center text-white shadow-md shadow-amber-500/20 shrink-0">
             <Flame className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold tracking-tight">Load & Stress Testing Benchmark</h2>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">
+              <span className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border ${
+                isDark ? "bg-amber-500/20 text-amber-400 border-amber-500/30" : "bg-amber-100 text-amber-800 border-amber-200"
+              }`}>
                 k6 & Autocannon Suite
               </span>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
               Measure real-time RPS, latency percentiles (p50, p90, p95, p99), error rates, and simulate spike stress profiles.
             </p>
           </div>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {isRunning ? (
             <button
               onClick={stopBenchmark}
@@ -499,31 +502,31 @@ runBenchmark().catch(console.error);
           <button
             onClick={handleSaveK6ToWorkspace}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-all ${
-              theme === "dark"
+              isDark
                 ? "border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200"
                 : "border-slate-300 bg-white hover:bg-slate-100 text-slate-700"
             }`}
             title="Save k6 script to workspace"
           >
-            <Save className="w-3.5 h-3.5 text-amber-400" />
+            <Save className="w-3.5 h-3.5 text-amber-500" />
             Save k6 Script
           </button>
         </div>
       </div>
 
       {/* Main Workspace Layout */}
-      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
         {/* Left Config Sidebar */}
-        <div className={`w-full md:w-80 border-r flex flex-col overflow-y-auto ${theme === "dark" ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-slate-100/60"} p-4 space-y-4`}>
+        <div className={`w-full md:w-80 border-b md:border-b-0 md:border-r flex flex-col md:overflow-y-auto shrink-0 ${isDark ? "border-slate-800 bg-slate-900/40" : "border-slate-200 bg-slate-100/60"} p-4 space-y-4`}>
           <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span className={`text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
               <Sliders className="w-3.5 h-3.5 text-amber-500" /> Test Target & Profile
             </span>
           </div>
 
           {/* Humanized Quick Presets */}
           <div className="space-y-1.5 p-2.5 rounded-xl border border-amber-500/20 bg-amber-500/5">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400 flex items-center gap-1">
+            <span className={`text-[10px] uppercase font-bold tracking-wider flex items-center gap-1 ${isDark ? "text-amber-400" : "text-amber-700"}`}>
               <Zap className="w-3 h-3" /> Quick Test Presets
             </span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -544,12 +547,14 @@ runBenchmark().catch(console.error);
                   }}
                   className={`p-1.5 rounded-md border text-left text-[11px] font-medium transition-colors ${
                     targetUrl === preset.url && concurrency === preset.vus
-                      ? "bg-amber-500/20 border-amber-500 text-amber-300 font-bold"
-                      : "border-slate-700/60 bg-slate-800/40 text-slate-300 hover:bg-slate-800"
+                      ? (isDark ? "bg-amber-500/20 border-amber-500 text-amber-300 font-bold" : "bg-amber-100 border-amber-500 text-amber-900 font-bold")
+                      : isDark
+                      ? "border-slate-700/60 bg-slate-800/40 text-slate-300 hover:bg-slate-800"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   <div className="truncate">{preset.label}</div>
-                  <div className="text-[9px] text-slate-400 font-mono">{preset.vus} VUs • {preset.duration}s</div>
+                  <div className={`text-[9px] font-mono ${isDark ? "text-slate-400" : "text-slate-500"}`}>{preset.vus} VUs • {preset.duration}s</div>
                 </button>
               ))}
             </div>
@@ -557,14 +562,14 @@ runBenchmark().catch(console.error);
 
           {/* Target URL */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-300">Target Endpoint URL</label>
+            <label className={`text-xs font-medium ${isDark ? "text-slate-300" : "text-slate-700"}`}>Target Endpoint URL</label>
             <div className="flex gap-1.5">
               <select
                 value={httpMethod}
                 onChange={e => setHttpMethod(e.target.value as any)}
                 disabled={isRunning}
                 className={`px-2 py-1.5 rounded-md text-xs font-bold font-mono border ${
-                  theme === "dark" ? "bg-slate-800 border-slate-700 text-amber-400" : "bg-white border-slate-300 text-amber-600"
+                  isDark ? "bg-slate-800 border-slate-700 text-amber-400" : "bg-white border-slate-300 text-amber-700"
                 }`}
               >
                 <option value="GET">GET</option>
@@ -578,8 +583,8 @@ runBenchmark().catch(console.error);
                 onChange={e => setTargetUrl(e.target.value)}
                 disabled={isRunning}
                 placeholder="/api/health or https://..."
-                className={`flex-1 px-2.5 py-1.5 rounded-md text-xs font-mono border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                  theme === "dark" ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
+                className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-md text-xs font-mono border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
+                  isDark ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
                 }`}
               />
             </div>
@@ -593,8 +598,10 @@ runBenchmark().catch(console.error);
                   disabled={isRunning}
                   className={`text-[10px] px-1.5 py-0.5 rounded font-mono transition-colors ${
                     targetUrl === ep
-                      ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
-                      : "bg-slate-800/60 text-slate-400 hover:text-slate-200"
+                      ? (isDark ? "bg-amber-500/20 text-amber-400 border border-amber-500/40" : "bg-amber-100 text-amber-800 border border-amber-300")
+                      : isDark
+                      ? "bg-slate-800/60 text-slate-400 hover:text-slate-200"
+                      : "bg-white border border-slate-200 text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {ep}
@@ -605,7 +612,7 @@ runBenchmark().catch(console.error);
 
           {/* Load Profile Selector */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-300">Traffic Simulation Profile</label>
+            <label className={`text-xs font-medium ${isDark ? "text-slate-300" : "text-slate-700"}`}>Traffic Simulation Profile</label>
             <div className="grid grid-cols-2 gap-1.5">
               {LOAD_PROFILES.map(lp => (
                 <button
@@ -614,14 +621,14 @@ runBenchmark().catch(console.error);
                   disabled={isRunning}
                   className={`p-2 rounded-lg border text-left transition-all ${
                     profile === lp.id
-                      ? "bg-amber-500/15 border-amber-500/50 text-amber-300 ring-1 ring-amber-500/30"
-                      : theme === "dark"
+                      ? (isDark ? "bg-amber-500/15 border-amber-500/50 text-amber-300 ring-1 ring-amber-500/30" : "bg-amber-50 border-amber-500 text-amber-900 ring-1 ring-amber-500/30")
+                      : isDark
                       ? "bg-slate-800/40 border-slate-800 text-slate-400 hover:bg-slate-800"
                       : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
                   <div className="text-[11px] font-bold">{lp.name}</div>
-                  <div className="text-[9px] text-slate-400 truncate">{lp.description}</div>
+                  <div className={`text-[9px] truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>{lp.description}</div>
                 </button>
               ))}
             </div>
@@ -630,8 +637,8 @@ runBenchmark().catch(console.error);
           {/* Concurrency (VUs) Slider */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-medium text-slate-300">Concurrent Virtual Users (VUs)</span>
-              <span className="font-bold text-amber-400 font-mono">{concurrency} VUs</span>
+              <span className={`font-medium ${isDark ? "text-slate-300" : "text-slate-700"}`}>Concurrent Virtual Users (VUs)</span>
+              <span className={`font-bold font-mono ${isDark ? "text-amber-400" : "text-amber-700"}`}>{concurrency} VUs</span>
             </div>
             <input
               type="range"
@@ -640,7 +647,7 @@ runBenchmark().catch(console.error);
               value={concurrency}
               onChange={e => setConcurrency(parseInt(e.target.value, 10))}
               disabled={isRunning}
-              className="w-full accent-amber-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer"
+              className={`w-full accent-amber-500 h-1.5 rounded-lg cursor-pointer ${isDark ? "bg-slate-700" : "bg-slate-300"}`}
             />
             <div className="flex justify-between text-[10px] text-slate-500 font-mono">
               <span>1</span>
@@ -653,8 +660,8 @@ runBenchmark().catch(console.error);
           {/* Test Duration Slider */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-medium text-slate-300">Test Duration</span>
-              <span className="font-bold text-amber-400 font-mono">{durationSeconds}s</span>
+              <span className={`font-medium ${isDark ? "text-slate-300" : "text-slate-700"}`}>Test Duration</span>
+              <span className={`font-bold font-mono ${isDark ? "text-amber-400" : "text-amber-700"}`}>{durationSeconds}s</span>
             </div>
             <input
               type="range"
@@ -663,7 +670,7 @@ runBenchmark().catch(console.error);
               value={durationSeconds}
               onChange={e => setDurationSeconds(parseInt(e.target.value, 10))}
               disabled={isRunning}
-              className="w-full accent-amber-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer"
+              className={`w-full accent-amber-500 h-1.5 rounded-lg cursor-pointer ${isDark ? "bg-slate-700" : "bg-slate-300"}`}
             />
             <div className="flex justify-between text-[10px] text-slate-500 font-mono">
               <span>3s</span>
@@ -676,15 +683,15 @@ runBenchmark().catch(console.error);
           {/* Timeout */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-center text-xs">
-              <span className="font-medium text-slate-300">Request Timeout</span>
-              <span className="font-mono text-slate-400 text-xs">{timeoutMs}ms</span>
+              <span className={`font-medium ${isDark ? "text-slate-300" : "text-slate-700"}`}>Request Timeout</span>
+              <span className={`font-mono text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>{timeoutMs}ms</span>
             </div>
             <select
               value={timeoutMs}
               onChange={e => setTimeoutMs(parseInt(e.target.value, 10))}
               disabled={isRunning}
               className={`w-full px-2.5 py-1.5 rounded-md text-xs font-mono border ${
-                theme === "dark" ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
+                isDark ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
               }`}
             >
               <option value="1000">1,000 ms (1s)</option>
@@ -696,14 +703,14 @@ runBenchmark().catch(console.error);
 
           {/* Headers JSON */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-slate-300">Custom Headers (JSON)</label>
+            <label className={`text-xs font-medium ${isDark ? "text-slate-300" : "text-slate-700"}`}>Custom Headers (JSON)</label>
             <textarea
               rows={2}
               value={customHeaders}
               onChange={e => setCustomHeaders(e.target.value)}
               disabled={isRunning}
               className={`w-full p-2 rounded-md font-mono text-[11px] border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                theme === "dark" ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
+                isDark ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
               }`}
             />
           </div>
@@ -711,14 +718,14 @@ runBenchmark().catch(console.error);
           {/* Request Body JSON if POST/PUT */}
           {httpMethod !== "GET" && (
             <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-300">Request Body (JSON)</label>
+              <label className={`text-xs font-medium ${isDark ? "text-slate-300" : "text-slate-700"}`}>Request Body (JSON)</label>
               <textarea
                 rows={3}
                 value={requestBody}
                 onChange={e => setRequestBody(e.target.value)}
                 disabled={isRunning}
                 className={`w-full p-2 rounded-md font-mono text-[11px] border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                  theme === "dark" ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
+                  isDark ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
                 }`}
               />
             </div>
@@ -726,56 +733,56 @@ runBenchmark().catch(console.error);
         </div>
 
         {/* Right Main Content */}
-        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+        <div className="flex-1 min-w-0 flex flex-col md:overflow-hidden">
           {/* View Tab Selector */}
-          <div className={`px-4 py-2 border-b flex items-center justify-between ${theme === "dark" ? "border-slate-800 bg-slate-900/60" : "border-slate-200 bg-slate-100"}`}>
-            <div className="flex items-center gap-1 text-xs">
+          <div className={`px-3 sm:px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 shrink-0 ${isDark ? "border-slate-800 bg-slate-900/60" : "border-slate-200 bg-slate-100"}`}>
+            <div className="flex items-center gap-1 text-xs overflow-x-auto no-scrollbar max-w-full">
               <button
                 onClick={() => setActiveTab("dashboard")}
-                className={`px-3 py-1 rounded-md font-medium transition-all ${
+                className={`px-3 py-1 rounded-md font-medium transition-all shrink-0 whitespace-nowrap ${
                   activeTab === "dashboard"
-                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? (isDark ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "bg-amber-100 text-amber-800 border border-amber-300")
+                    : (isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900")
                 }`}
               >
                 Live Metrics Dashboard
               </button>
               <button
                 onClick={() => setActiveTab("histogram")}
-                className={`px-3 py-1 rounded-md font-medium transition-all ${
+                className={`px-3 py-1 rounded-md font-medium transition-all shrink-0 whitespace-nowrap ${
                   activeTab === "histogram"
-                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? (isDark ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "bg-amber-100 text-amber-800 border border-amber-300")
+                    : (isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900")
                 }`}
               >
                 Latency Distribution
               </button>
               <button
                 onClick={() => setActiveTab("k6")}
-                className={`px-3 py-1 rounded-md font-medium transition-all ${
+                className={`px-3 py-1 rounded-md font-medium transition-all shrink-0 whitespace-nowrap ${
                   activeTab === "k6"
-                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? (isDark ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "bg-amber-100 text-amber-800 border border-amber-300")
+                    : (isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900")
                 }`}
               >
                 k6 Script
               </button>
               <button
                 onClick={() => setActiveTab("autocannon")}
-                className={`px-3 py-1 rounded-md font-medium transition-all ${
+                className={`px-3 py-1 rounded-md font-medium transition-all shrink-0 whitespace-nowrap ${
                   activeTab === "autocannon"
-                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? (isDark ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "bg-amber-100 text-amber-800 border border-amber-300")
+                    : (isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900")
                 }`}
               >
                 Autocannon Script
               </button>
               <button
                 onClick={() => setActiveTab("logs")}
-                className={`px-3 py-1 rounded-md font-medium transition-all ${
+                className={`px-3 py-1 rounded-md font-medium transition-all shrink-0 whitespace-nowrap ${
                   activeTab === "logs"
-                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? (isDark ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "bg-amber-100 text-amber-800 border border-amber-300")
+                    : (isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900")
                 }`}
               >
                 Request Ledger ({samples.length})
@@ -785,8 +792,10 @@ runBenchmark().catch(console.error);
             {/* Live Status indicator */}
             <div className="flex items-center gap-2 text-xs">
               {isRunning && (
-                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-mono">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-mono ${
+                  isDark ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-emerald-100 text-emerald-700 border-emerald-200"
+                }`}>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                   Running {activeWorkers} VUs ({Math.round(elapsedTimeMs / 100) / 10}s)
                 </div>
               )}
@@ -794,111 +803,111 @@ runBenchmark().catch(console.error);
           </div>
 
           {/* Tab Body */}
-          <div className="flex-1 overflow-y-auto p-5">
+          <div className="flex-1 md:overflow-y-auto p-4 sm:p-5">
             {/* VIEW 1: DASHBOARD METRICS */}
             {activeTab === "dashboard" && (
               <div className="space-y-6">
                 {/* 4 Big KPI Cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                   {/* RPS Card */}
-                  <div className={`p-4 rounded-xl border ${theme === "dark" ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"} shadow-sm`}>
-                    <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <div className={`p-4 rounded-xl border ${isDark ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"} shadow-sm`}>
+                    <div className={`flex items-center justify-between text-xs mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       <span>Throughput (RPS)</span>
-                      <TrendingUp className="w-4 h-4 text-emerald-400" />
+                      <TrendingUp className="w-4 h-4 text-emerald-500" />
                     </div>
-                    <div className="text-2xl font-bold font-mono text-emerald-400">
-                      {metrics.rps} <span className="text-xs text-slate-400 font-normal">req/s</span>
+                    <div className={`text-2xl font-bold font-mono ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>
+                      {metrics.rps} <span className={`text-xs font-normal ${isDark ? "text-slate-400" : "text-slate-600"}`}>req/s</span>
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-1">
-                      Total requests: <span className="font-mono text-slate-200 font-medium">{metrics.totalRequests.toLocaleString()}</span>
+                    <div className={`text-[11px] mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                      Total requests: <span className={`font-mono font-medium ${isDark ? "text-slate-200" : "text-slate-900"}`}>{metrics.totalRequests.toLocaleString()}</span>
                     </div>
                   </div>
 
                   {/* Avg Latency */}
-                  <div className={`p-4 rounded-xl border ${theme === "dark" ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"} shadow-sm`}>
-                    <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <div className={`p-4 rounded-xl border ${isDark ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"} shadow-sm`}>
+                    <div className={`flex items-center justify-between text-xs mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       <span>Average Latency</span>
-                      <Clock className="w-4 h-4 text-cyan-400" />
+                      <Clock className="w-4 h-4 text-cyan-500" />
                     </div>
-                    <div className="text-2xl font-bold font-mono text-cyan-400">
-                      {metrics.avgLatency} <span className="text-xs text-slate-400 font-normal">ms</span>
+                    <div className={`text-2xl font-bold font-mono ${isDark ? "text-cyan-400" : "text-cyan-700"}`}>
+                      {metrics.avgLatency} <span className={`text-xs font-normal ${isDark ? "text-slate-400" : "text-slate-600"}`}>ms</span>
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-1">
-                      Min: <span className="font-mono text-slate-200">{metrics.minLatency}ms</span> · Max: <span className="font-mono text-slate-200">{metrics.maxLatency}ms</span>
+                    <div className={`text-[11px] mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                      Min: <span className={`font-mono ${isDark ? "text-slate-200" : "text-slate-900"}`}>{metrics.minLatency}ms</span> · Max: <span className={`font-mono ${isDark ? "text-slate-200" : "text-slate-900"}`}>{metrics.maxLatency}ms</span>
                     </div>
                   </div>
 
                   {/* p95 Percentile */}
-                  <div className={`p-4 rounded-xl border ${theme === "dark" ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"} shadow-sm`}>
-                    <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <div className={`p-4 rounded-xl border ${isDark ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"} shadow-sm`}>
+                    <div className={`flex items-center justify-between text-xs mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       <span>p95 Tail Latency</span>
-                      <Gauge className="w-4 h-4 text-amber-400" />
+                      <Gauge className="w-4 h-4 text-amber-500" />
                     </div>
-                    <div className="text-2xl font-bold font-mono text-amber-400">
-                      {metrics.p95} <span className="text-xs text-slate-400 font-normal">ms</span>
+                    <div className={`text-2xl font-bold font-mono ${isDark ? "text-amber-400" : "text-amber-700"}`}>
+                      {metrics.p95} <span className={`text-xs font-normal ${isDark ? "text-slate-400" : "text-slate-600"}`}>ms</span>
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-1">
-                      p90: <span className="font-mono text-slate-200">{metrics.p90}ms</span> · p99: <span className="font-mono text-slate-200">{metrics.p99}ms</span>
+                    <div className={`text-[11px] mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                      p90: <span className={`font-mono ${isDark ? "text-slate-200" : "text-slate-900"}`}>{metrics.p90}ms</span> · p99: <span className={`font-mono ${isDark ? "text-slate-200" : "text-slate-900"}`}>{metrics.p99}ms</span>
                     </div>
                   </div>
 
                   {/* Error Rate */}
-                  <div className={`p-4 rounded-xl border ${theme === "dark" ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"} shadow-sm`}>
-                    <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <div className={`p-4 rounded-xl border ${isDark ? "bg-slate-900/60 border-slate-800" : "bg-white border-slate-200"} shadow-sm`}>
+                    <div className={`flex items-center justify-between text-xs mb-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       <span>Error Rate</span>
-                      <AlertTriangle className={`w-4 h-4 ${metrics.errorRate > 0 ? "text-rose-400" : "text-slate-400"}`} />
+                      <AlertTriangle className={`w-4 h-4 ${metrics.errorRate > 0 ? "text-rose-500" : "text-slate-400"}`} />
                     </div>
-                    <div className={`text-2xl font-bold font-mono ${metrics.errorRate > 0 ? "text-rose-400" : "text-slate-300"}`}>
+                    <div className={`text-2xl font-bold font-mono ${metrics.errorRate > 0 ? (isDark ? "text-rose-400" : "text-rose-600") : (isDark ? "text-slate-300" : "text-slate-800")}`}>
                       {metrics.errorRate}%
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-1">
-                      Passed: <span className="text-emerald-400 font-mono">{metrics.successCount}</span> · Failed: <span className="text-rose-400 font-mono">{metrics.errorCount}</span>
+                    <div className={`text-[11px] mt-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                      Passed: <span className={`font-mono ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>{metrics.successCount}</span> · Failed: <span className={`font-mono ${isDark ? "text-rose-400" : "text-rose-600"}`}>{metrics.errorCount}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Percentile Grid & Breakdown */}
-                <div className={`p-5 rounded-xl border ${theme === "dark" ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200"} space-y-4`}>
-                  <div className="flex items-center justify-between">
+                <div className={`p-5 rounded-xl border ${isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200"} space-y-4`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-bold flex items-center gap-2">
-                      <Gauge className="w-4 h-4 text-amber-400" />
+                      <Gauge className="w-4 h-4 text-amber-500" />
                       Detailed Latency Percentiles (SLA Verification)
                     </h3>
-                    <span className="text-xs text-slate-400 font-mono">
+                    <span className={`text-xs font-mono ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       Data Rate: ~{metrics.throughputKbps} KB/s
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                    <div className={`p-3 rounded-lg border text-center ${theme === "dark" ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
-                      <div className="text-xs text-slate-400 font-medium">p50 (Median)</div>
-                      <div className="text-lg font-bold font-mono text-slate-200 mt-0.5">{metrics.p50} ms</div>
+                    <div className={`p-3 rounded-lg border text-center ${isDark ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
+                      <div className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>p50 (Median)</div>
+                      <div className={`text-lg font-bold font-mono mt-0.5 ${isDark ? "text-slate-200" : "text-slate-900"}`}>{metrics.p50} ms</div>
                     </div>
-                    <div className={`p-3 rounded-lg border text-center ${theme === "dark" ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
-                      <div className="text-xs text-slate-400 font-medium">p90</div>
-                      <div className="text-lg font-bold font-mono text-cyan-300 mt-0.5">{metrics.p90} ms</div>
+                    <div className={`p-3 rounded-lg border text-center ${isDark ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
+                      <div className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>p90</div>
+                      <div className={`text-lg font-bold font-mono mt-0.5 ${isDark ? "text-cyan-300" : "text-cyan-700"}`}>{metrics.p90} ms</div>
                     </div>
-                    <div className={`p-3 rounded-lg border text-center ${theme === "dark" ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
-                      <div className="text-xs text-slate-400 font-medium">p95 (Standard SLA)</div>
-                      <div className="text-lg font-bold font-mono text-amber-300 mt-0.5">{metrics.p95} ms</div>
+                    <div className={`p-3 rounded-lg border text-center ${isDark ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
+                      <div className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>p95 (Standard SLA)</div>
+                      <div className={`text-lg font-bold font-mono mt-0.5 ${isDark ? "text-amber-300" : "text-amber-700"}`}>{metrics.p95} ms</div>
                     </div>
-                    <div className={`p-3 rounded-lg border text-center ${theme === "dark" ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
-                      <div className="text-xs text-slate-400 font-medium">p99 (Outliers)</div>
-                      <div className="text-lg font-bold font-mono text-rose-300 mt-0.5">{metrics.p99} ms</div>
+                    <div className={`p-3 rounded-lg border text-center ${isDark ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
+                      <div className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>p99 (Outliers)</div>
+                      <div className={`text-lg font-bold font-mono mt-0.5 ${isDark ? "text-rose-300" : "text-rose-700"}`}>{metrics.p99} ms</div>
                     </div>
-                    <div className={`p-3 rounded-lg border text-center ${theme === "dark" ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
-                      <div className="text-xs text-slate-400 font-medium">Max Latency</div>
-                      <div className="text-lg font-bold font-mono text-slate-300 mt-0.5">{metrics.maxLatency} ms</div>
+                    <div className={`p-3 rounded-lg border text-center ${isDark ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50 border-slate-200"}`}>
+                      <div className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>Max Latency</div>
+                      <div className={`text-lg font-bold font-mono mt-0.5 ${isDark ? "text-slate-300" : "text-slate-800"}`}>{metrics.maxLatency} ms</div>
                     </div>
                   </div>
                 </div>
 
                 {/* Empty State Prompt */}
                 {samples.length === 0 && !isRunning && (
-                  <div className={`p-8 text-center rounded-xl border border-dashed ${theme === "dark" ? "border-slate-800 bg-slate-900/20" : "border-slate-200 bg-slate-50"}`}>
-                    <Activity className="w-10 h-10 text-amber-400/60 mx-auto mb-3" />
-                    <h4 className="text-sm font-bold text-slate-200">No Benchmark Data Collected Yet</h4>
-                    <p className="text-xs text-slate-400 max-w-md mx-auto mt-1 mb-4">
+                  <div className={`p-8 text-center rounded-xl border border-dashed ${isDark ? "border-slate-800 bg-slate-900/20" : "border-slate-300 bg-white"}`}>
+                    <Activity className="w-10 h-10 text-amber-500/70 mx-auto mb-3" />
+                    <h4 className={`text-sm font-bold ${isDark ? "text-slate-200" : "text-slate-900"}`}>No Benchmark Data Collected Yet</h4>
+                    <p className={`text-xs max-w-md mx-auto mt-1 mb-4 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       Click the "Start Benchmark" button in the upper right to launch virtual concurrent workers against your API.
                     </p>
                     <button
@@ -916,13 +925,13 @@ runBenchmark().catch(console.error);
             {/* VIEW 2: HISTOGRAM */}
             {activeTab === "histogram" && (
               <div className="space-y-4">
-                <div className={`p-5 rounded-xl border ${theme === "dark" ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200"} space-y-4`}>
-                  <div className="flex items-center justify-between">
+                <div className={`p-5 rounded-xl border ${isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200"} space-y-4`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-bold flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-cyan-400" />
+                      <Layers className="w-4 h-4 text-cyan-500" />
                       Response Time Histogram & Frequency
                     </h3>
-                    <span className="text-xs text-slate-400 font-mono">
+                    <span className={`text-xs font-mono ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       Sample Size: {samples.length} requests
                     </span>
                   </div>
@@ -931,12 +940,12 @@ runBenchmark().catch(console.error);
                     {histogramBuckets.map((bucket, idx) => (
                       <div key={idx} className="space-y-1">
                         <div className="flex justify-between text-xs font-mono">
-                          <span className="text-slate-300 font-medium">{bucket.range}</span>
-                          <span className="text-slate-400">
+                          <span className={`font-medium ${isDark ? "text-slate-300" : "text-slate-700"}`}>{bucket.range}</span>
+                          <span className={isDark ? "text-slate-400" : "text-slate-600"}>
                             {bucket.count} requests ({samples.length > 0 ? Math.round((bucket.count / samples.length) * 100) : 0}%)
                           </span>
                         </div>
-                        <div className="h-4 w-full bg-slate-800/80 rounded-full overflow-hidden flex">
+                        <div className={`h-4 w-full rounded-full overflow-hidden flex ${isDark ? "bg-slate-800/80" : "bg-slate-200"}`}>
                           <div
                             className={`h-full transition-all duration-300 rounded-full ${
                               idx < 2
@@ -960,24 +969,24 @@ runBenchmark().catch(console.error);
             {/* VIEW 3: K6 SCRIPT */}
             {activeTab === "k6" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                      <FileCode className="w-4 h-4 text-amber-400" />
+                    <h3 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-slate-200" : "text-slate-900"}`}>
+                      <FileCode className="w-4 h-4 text-amber-500" />
                       Production k6 Benchmark Suite
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       Standard industry load test script compatible with Grafana k6 Cloud and CLI.
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => copyToClipboard(generatedK6Script, "k6")}
                       className={`px-3 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 transition-all ${
-                        theme === "dark" ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
+                        isDark ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
                       }`}
                     >
-                      {copiedKey === "k6" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedKey === "k6" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                       Copy k6 Code
                     </button>
                     <button
@@ -990,7 +999,7 @@ runBenchmark().catch(console.error);
                   </div>
                 </div>
 
-                <div className={`p-4 rounded-xl border font-mono text-xs overflow-x-auto ${theme === "dark" ? "bg-slate-900 border-slate-800 text-amber-200/90" : "bg-slate-900 text-amber-200 border-slate-700"}`}>
+                <div className={`p-4 rounded-xl border font-mono text-xs overflow-x-auto ${isDark ? "bg-slate-900 border-slate-800 text-amber-200/90" : "bg-slate-900 text-amber-200 border-slate-700"}`}>
                   <pre>{generatedK6Script}</pre>
                 </div>
               </div>
@@ -999,24 +1008,24 @@ runBenchmark().catch(console.error);
             {/* VIEW 4: AUTOCANNON */}
             {activeTab === "autocannon" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                      <Zap className="w-4 h-4 text-cyan-400" />
+                    <h3 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-slate-200" : "text-slate-900"}`}>
+                      <Zap className="w-4 h-4 text-cyan-500" />
                       Node.js Autocannon Script
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       Ultra-fast Node.js HTTP/1.1 benchmarking library for zero-overhead local stress runs.
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => copyToClipboard(generatedAutocannonScript, "autocannon")}
                       className={`px-3 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 transition-all ${
-                        theme === "dark" ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
+                        isDark ? "bg-slate-800 border-slate-700 text-slate-200" : "bg-white border-slate-300 text-slate-800"
                       }`}
                     >
-                      {copiedKey === "autocannon" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedKey === "autocannon" ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                       Copy Script
                     </button>
                     <button
@@ -1029,7 +1038,7 @@ runBenchmark().catch(console.error);
                   </div>
                 </div>
 
-                <div className={`p-4 rounded-xl border font-mono text-xs overflow-x-auto ${theme === "dark" ? "bg-slate-900 border-slate-800 text-cyan-200/90" : "bg-slate-900 text-cyan-200 border-slate-700"}`}>
+                <div className={`p-4 rounded-xl border font-mono text-xs overflow-x-auto ${isDark ? "bg-slate-900 border-slate-800 text-cyan-200/90" : "bg-slate-900 text-cyan-200 border-slate-700"}`}>
                   <pre>{generatedAutocannonScript}</pre>
                 </div>
               </div>
@@ -1038,15 +1047,15 @@ runBenchmark().catch(console.error);
             {/* VIEW 5: REQUEST LEDGER */}
             {activeTab === "logs" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs text-slate-400">
+                <div className={`flex flex-wrap items-center justify-between gap-2 text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                   <span>Showing latest {Math.min(samples.length, 100)} sample executions</span>
                   <span>Total Recorded: {samples.length}</span>
                 </div>
 
-                <div className={`rounded-xl border overflow-hidden ${theme === "dark" ? "border-slate-800 bg-slate-900/50" : "border-slate-200 bg-white"}`}>
+                <div className={`rounded-xl border overflow-x-auto ${isDark ? "border-slate-800 bg-slate-900/50" : "border-slate-200 bg-white"}`}>
                   <table className="w-full text-left border-collapse text-xs font-mono">
                     <thead>
-                      <tr className={`border-b ${theme === "dark" ? "border-slate-800 bg-slate-800/60 text-slate-400" : "border-slate-200 bg-slate-100 text-slate-600"}`}>
+                      <tr className={`border-b ${isDark ? "border-slate-800 bg-slate-800/60 text-slate-400" : "border-slate-200 bg-slate-100 text-slate-600"}`}>
                         <th className="py-2 px-3 font-semibold">#</th>
                         <th className="py-2 px-3 font-semibold">Status</th>
                         <th className="py-2 px-3 font-semibold">Duration</th>
@@ -1054,25 +1063,25 @@ runBenchmark().catch(console.error);
                         <th className="py-2 px-3 font-semibold">Timestamp</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/40">
+                    <tbody className={`divide-y ${isDark ? "divide-slate-800/40" : "divide-slate-200"}`}>
                       {samples.slice(-100).reverse().map(sample => (
-                        <tr key={sample.id} className="hover:bg-slate-800/20 transition-colors">
+                        <tr key={sample.id} className={`transition-colors ${isDark ? "hover:bg-slate-800/20" : "hover:bg-slate-50"}`}>
                           <td className="py-1.5 px-3 text-slate-500">#{sample.id}</td>
                           <td className="py-1.5 px-3">
                             <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                               sample.statusCode >= 200 && sample.statusCode < 300
-                                ? "bg-emerald-500/20 text-emerald-400"
+                                ? (isDark ? "bg-emerald-500/20 text-emerald-400" : "bg-emerald-100 text-emerald-700")
                                 : sample.statusCode >= 400
-                                ? "bg-amber-500/20 text-amber-400"
-                                : "bg-rose-500/20 text-rose-400"
+                                ? (isDark ? "bg-amber-500/20 text-amber-400" : "bg-amber-100 text-amber-800")
+                                : (isDark ? "bg-rose-500/20 text-rose-400" : "bg-rose-100 text-rose-700")
                             }`}>
                               {sample.statusCode || "ERR"}
                             </span>
                           </td>
-                          <td className="py-1.5 px-3 font-medium text-slate-200">
+                          <td className={`py-1.5 px-3 font-medium ${isDark ? "text-slate-200" : "text-slate-900"}`}>
                             {sample.durationMs} ms
                           </td>
-                          <td className="py-1.5 px-3 text-slate-400">
+                          <td className={`py-1.5 px-3 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                             {sample.sizeBytes} B
                           </td>
                           <td className="py-1.5 px-3 text-slate-500 text-[10px]">

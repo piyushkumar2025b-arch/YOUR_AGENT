@@ -52,6 +52,7 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
   const [selectedUni, setSelectedUni] = useState<University | null>(COMPREHENSIVE_UNIVERSITIES[0]);
   
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [activeDetailTab, setActiveDetailTab] = useState<"overview" | "criteria" | "counselor" | "programs">("overview");
   
   // Bookmarks & Compare State
@@ -79,6 +80,7 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
   // Live search + API merge
   const handleSearchUniversities = async (queryTerm: string) => {
     const q = queryTerm.trim();
+    setSearchError(null);
     if (!q) {
       setUniversities(COMPREHENSIVE_UNIVERSITIES);
       return;
@@ -91,7 +93,7 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
       const resName = await fetch(`/api/universities?name=${encodeURIComponent(q)}`).catch(() => null);
       if (resName && resName.ok) {
         const json = await resName.json();
-        remoteData = json.map((item: any, idx: number) => ({
+        remoteData = (Array.isArray(json) ? json : []).map((item: any, idx: number) => ({
           id: `remote-${idx}-${item.name.toLowerCase().replace(/\s+/g, "-")}`,
           name: item.name,
           country: item.country,
@@ -104,6 +106,8 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
           flag: POPULAR_COUNTRIES.find(c => c.name.toLowerCase() === item.country?.toLowerCase())?.flag || "🏛️",
           description: `Accredited institution located in ${item.country}.`
         }));
+      } else {
+        setSearchError("Remote university directory unreachable; showing indexed matches only.");
       }
 
       // Merge local comprehensive dataset with remote API results
@@ -125,13 +129,11 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
       });
 
       const finalMerged = Array.from(mergedMap.values());
-      setUniversities(finalMerged.length > 0 ? finalMerged : COMPREHENSIVE_UNIVERSITIES);
-      if (finalMerged.length > 0) {
-        setSelectedUni(finalMerged[0]);
-        if (onAddLog) onAddLog("success", `Found ${finalMerged.length} institutions for "${q}"!`);
-      }
-    } catch {
-      // Fallback
+      setUniversities(finalMerged);
+      setSelectedUni(finalMerged[0] || null);
+      if (onAddLog) onAddLog(finalMerged.length > 0 ? "success" : "info", `Found ${finalMerged.length} institutions for "${q}".`);
+    } catch (e: any) {
+      setSearchError(e?.message || "Failed to query live universities.");
     } finally {
       setIsLoading(false);
     }
@@ -267,7 +269,7 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
           </button>
         ))}
 
-        <div className="h-4 w-px bg-zinc-800 shrink-0 mx-1" />
+        <div className={`h-4 w-px shrink-0 mx-1 ${isDark ? "bg-zinc-800" : "bg-slate-300"}`} />
 
         {/* Saved Filter */}
         <button
@@ -275,7 +277,7 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
           className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-all ${
             showBookmarksOnly
               ? "bg-amber-600 text-white shadow-xs"
-              : isDark ? "bg-zinc-900 border border-zinc-800 text-amber-400 hover:bg-zinc-800" : "bg-white border border-slate-200 text-amber-600"
+              : isDark ? "bg-zinc-900 border border-zinc-800 text-amber-400 hover:bg-zinc-800" : "bg-white border border-slate-200 text-amber-700"
           }`}
         >
           <Bookmark className="w-3.5 h-3.5 fill-current" />
@@ -294,6 +296,14 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
           <option value="Public">Public Universities</option>
           <option value="Private">Private Universities</option>
         </select>
+
+        {searchError && (
+          <span className={`ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+            isDark ? "text-amber-300 bg-amber-950/50" : "text-amber-800 bg-amber-100"
+          }`}>
+            {searchError}
+          </span>
+        )}
       </div>
 
       {/* Main Grid Layout */}
@@ -314,15 +324,20 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
           <div className="flex-1 overflow-y-auto p-2 space-y-2">
             {filteredList.length === 0 ? (
               <div className="py-16 text-center space-y-2">
-                <p className="text-xs text-zinc-400 font-semibold">No universities match your filters.</p>
+                <p className={`text-xs font-semibold ${isDark ? "text-zinc-400" : "text-slate-600"}`}>No universities match your filters.</p>
                 <button
                   onClick={() => {
                     setSearchQuery("");
                     setSelectedCountryCode("ALL");
                     setTypeFilter("ALL");
                     setShowBookmarksOnly(false);
+                    setSearchError(null);
+                    setUniversities(COMPREHENSIVE_UNIVERSITIES);
+                    setSelectedUni(COMPREHENSIVE_UNIVERSITIES[0] || null);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 text-xs font-bold cursor-pointer"
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                    isDark ? "bg-indigo-600/20 text-indigo-400 border-indigo-500/30" : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                  }`}
                 >
                   Reset Filters
                 </button>
@@ -339,7 +354,9 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
                     onClick={() => setSelectedUni(uni)}
                     className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-2 group ${
                       isSelected
-                        ? "bg-indigo-500/15 border-indigo-500/50 text-indigo-200 shadow-md"
+                        ? isDark
+                          ? "bg-indigo-500/15 border-indigo-500/50 text-indigo-200 shadow-md"
+                          : "bg-indigo-50 border-indigo-400 text-indigo-950 shadow-sm"
                         : isDark
                         ? "bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700 text-zinc-300"
                         : "bg-slate-50 border-slate-200/90 hover:bg-slate-100 text-slate-800"
@@ -348,17 +365,17 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
                     <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-base">{uni.flag}</span>
-                        <h4 className="text-xs font-extrabold truncate group-hover:text-indigo-400 transition-colors">
+                        <h4 className="text-xs font-extrabold truncate group-hover:text-indigo-500 transition-colors">
                           {uni.name}
                         </h4>
                       </div>
 
-                      <div className="flex items-center gap-2 text-[10px] text-zinc-400 font-mono">
+                      <div className={`flex items-center gap-2 text-[10px] font-mono ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                         <span className="flex items-center gap-0.5">
                           <MapPin className="w-3 h-3 text-zinc-500" /> {uni.city}, {uni.country}
                         </span>
                         {uni.world_rank && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-500 font-bold">
                             #{uni.world_rank}
                           </span>
                         )}
@@ -366,7 +383,9 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
 
                       <div className="flex flex-wrap gap-1 pt-1">
                         {uni.top_majors?.slice(0, 2).map((m, idx) => (
-                          <span key={idx} className="px-1.5 py-0.5 rounded bg-zinc-800 text-[9px] text-zinc-400 font-sans">
+                          <span key={idx} className={`px-1.5 py-0.5 rounded text-[9px] font-sans ${
+                            isDark ? "bg-zinc-800 text-zinc-400" : "bg-slate-200 text-slate-700"
+                          }`}>
                             {m}
                           </span>
                         ))}
@@ -377,8 +396,8 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
                     <div className="flex flex-col items-end gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => toggleBookmark(uni.id)}
-                        className={`p-1 rounded-md transition-colors ${
-                          isBookmarked ? "text-amber-400" : "text-zinc-600 hover:text-zinc-300"
+                        className={`p-1 rounded-md transition-colors cursor-pointer ${
+                          isBookmarked ? "text-amber-500" : isDark ? "text-zinc-600 hover:text-zinc-300" : "text-slate-400 hover:text-slate-700"
                         }`}
                         title="Save to bookmarks"
                       >
@@ -387,8 +406,8 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
 
                       <button
                         onClick={() => toggleCompare(uni)}
-                        className={`p-1 rounded-md text-[10px] font-bold ${
-                          isComparing ? "text-purple-400 bg-purple-500/10" : "text-zinc-500 hover:text-zinc-300"
+                        className={`p-1 rounded-md text-[10px] font-bold cursor-pointer ${
+                          isComparing ? "text-purple-500 bg-purple-500/10" : isDark ? "text-zinc-500 hover:text-zinc-300" : "text-slate-400 hover:text-slate-700"
                         }`}
                         title="Toggle comparison"
                       >
@@ -409,13 +428,13 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
           {selectedUni ? (
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Profile Header */}
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+              <div className={`flex flex-wrap items-start justify-between gap-4 border-b pb-5 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-3xl">{selectedUni.flag}</span>
                     <div>
-                      <h2 className="text-base font-extrabold text-indigo-400 leading-snug">{selectedUni.name}</h2>
-                      <p className="text-xs text-zinc-400 font-mono flex items-center gap-1 mt-0.5">
+                      <h2 className="text-base font-extrabold text-indigo-500 leading-snug">{selectedUni.name}</h2>
+                      <p className={`text-xs font-mono flex items-center gap-1 mt-0.5 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                         <MapPin className="w-3.5 h-3.5 text-zinc-500" /> {selectedUni.city}, {selectedUni.country}
                         {selectedUni.state_province && ` (${selectedUni.state_province})`}
                       </p>
@@ -428,8 +447,8 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
                     onClick={() => toggleBookmark(selectedUni.id)}
                     className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
                       bookmarkedIds.includes(selectedUni.id)
-                        ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
-                        : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
+                        ? "bg-amber-500/20 text-amber-500 border-amber-500/30"
+                        : isDark ? "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800" : "bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
                     <Bookmark className={`w-3.5 h-3.5 ${bookmarkedIds.includes(selectedUni.id) ? "fill-current" : ""}`} />
@@ -450,13 +469,13 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
               </div>
 
               {/* Sub Navigation Tabs */}
-              <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
+              <div className={`flex items-center gap-2 border-b pb-3 overflow-x-auto ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <button
                   onClick={() => setActiveDetailTab("overview")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
                     activeDetailTab === "overview"
                       ? "bg-indigo-600 text-white shadow-xs"
-                      : "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white"
+                      : isDark ? "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white" : "bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
                   <Award className="w-3.5 h-3.5" /> Overview
@@ -464,10 +483,10 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
 
                 <button
                   onClick={() => setActiveDetailTab("criteria")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
                     activeDetailTab === "criteria"
                       ? "bg-indigo-600 text-white shadow-xs"
-                      : "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white"
+                      : isDark ? "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white" : "bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
                   <DollarSign className="w-3.5 h-3.5" /> Tuition & Entry
@@ -475,10 +494,10 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
 
                 <button
                   onClick={() => setActiveDetailTab("programs")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
                     activeDetailTab === "programs"
                       ? "bg-indigo-600 text-white shadow-xs"
-                      : "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white"
+                      : isDark ? "bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white" : "bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
                   <BookOpen className="w-3.5 h-3.5" /> Programs & Majors
@@ -486,45 +505,43 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
 
                 <button
                   onClick={() => setActiveDetailTab("counselor")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
                     activeDetailTab === "counselor"
                       ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
-                      : "bg-zinc-900 border border-zinc-800 text-indigo-300 hover:text-white"
+                      : isDark ? "bg-zinc-900 border border-zinc-800 text-indigo-300 hover:text-white" : "bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100"
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" /> AI Admissions Counselor
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" /> AI Admissions Counselor
                 </button>
               </div>
 
               {/* TAB 1: OVERVIEW */}
               {activeDetailTab === "overview" && (
                 <div className="space-y-4 text-xs">
-                  {/* Metric Cards Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className={`p-3 rounded-xl border text-center ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
                       <span className="text-[10px] text-zinc-500 uppercase font-bold block">QS World Rank</span>
-                      <span className="text-base font-extrabold text-amber-400">#{selectedUni.world_rank || "N/A"}</span>
+                      <span className="text-base font-extrabold text-amber-500">#{selectedUni.world_rank || "N/A"}</span>
                     </div>
 
                     <div className={`p-3 rounded-xl border text-center ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
                       <span className="text-[10px] text-zinc-500 uppercase font-bold block">Acceptance Rate</span>
-                      <span className="text-base font-extrabold text-emerald-400">{selectedUni.acceptance_rate || "N/A"}</span>
+                      <span className="text-base font-extrabold text-emerald-500">{selectedUni.acceptance_rate || "N/A"}</span>
                     </div>
 
                     <div className={`p-3 rounded-xl border text-center ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
                       <span className="text-[10px] text-zinc-500 uppercase font-bold block">Est. Year</span>
-                      <span className="text-base font-extrabold text-cyan-400">{selectedUni.est_year || "N/A"}</span>
+                      <span className="text-base font-extrabold text-cyan-500">{selectedUni.est_year || "N/A"}</span>
                     </div>
 
                     <div className={`p-3 rounded-xl border text-center ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
                       <span className="text-[10px] text-zinc-500 uppercase font-bold block">Institution Type</span>
-                      <span className="text-base font-extrabold text-indigo-400">{selectedUni.type}</span>
+                      <span className="text-base font-extrabold text-indigo-500">{selectedUni.type}</span>
                     </div>
                   </div>
 
-                  {/* Description Card */}
-                  <div className={`p-4 rounded-xl border space-y-2 ${isDark ? "bg-zinc-950 border-zinc-800 text-zinc-300" : "bg-slate-50 border-slate-200"}`}>
-                    <h4 className="font-bold text-indigo-400 flex items-center gap-1.5">
+                  <div className={`p-4 rounded-xl border space-y-2 ${isDark ? "bg-zinc-950 border-zinc-800 text-zinc-300" : "bg-slate-50 border-slate-200 text-slate-700"}`}>
+                    <h4 className="font-bold text-indigo-500 flex items-center gap-1.5">
                       <Building2 className="w-4 h-4" /> About {selectedUni.name}
                     </h4>
                     <p className="leading-relaxed text-xs">
@@ -532,12 +549,13 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
                     </p>
                   </div>
 
-                  {/* Official Domains */}
                   <div className={`p-4 rounded-xl border space-y-2 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
                     <span className="text-[10px] font-bold text-zinc-500 uppercase block">Registered Internet Domains</span>
                     <div className="flex flex-wrap gap-2">
                       {selectedUni.domains.map((d, idx) => (
-                        <span key={idx} className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-cyan-400 font-mono text-[11px]">
+                        <span key={idx} className={`px-2.5 py-1 rounded-lg border font-mono text-[11px] ${
+                          isDark ? "bg-zinc-900 border-zinc-800 text-cyan-400" : "bg-white border-slate-200 text-cyan-700"
+                        }`}>
                           {d}
                         </span>
                       ))}
@@ -550,40 +568,42 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
               {activeDetailTab === "criteria" && (
                 <div className="space-y-4 text-xs">
                   <div className={`p-4 rounded-xl border space-y-3 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
-                    <h4 className="font-bold text-emerald-400 flex items-center gap-1.5">
+                    <h4 className="font-bold text-emerald-500 flex items-center gap-1.5">
                       <DollarSign className="w-4 h-4" /> Average Annual Tuition
                     </h4>
-                    <p className="text-lg font-extrabold text-white">{selectedUni.avg_tuition_usd || "Consult Official Portal"}</p>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className={`text-lg font-extrabold ${isDark ? "text-white" : "text-slate-900"}`}>
+                      {selectedUni.avg_tuition_usd || "Consult Official Portal"}
+                    </p>
+                    <p className={`text-[11px] ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                       Note: Tuition varies significantly by degree program (Undergraduate vs Master's/PhD) and residency status.
                     </p>
                   </div>
 
                   {selectedUni.admission_requirements && (
                     <div className={`p-4 rounded-xl border space-y-3 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
-                      <h4 className="font-bold text-indigo-400 flex items-center gap-1.5">
+                      <h4 className="font-bold text-indigo-500 flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4" /> Standard Admission Prerequisites
                       </h4>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                          <span className="font-bold text-zinc-400 block mb-0.5">Minimum GPA Threshold:</span>
-                          <span className="font-semibold text-zinc-200">{selectedUni.admission_requirements.gpa}</span>
+                          <span className={`font-bold block mb-0.5 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Minimum GPA Threshold:</span>
+                          <span className={`font-semibold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>{selectedUni.admission_requirements.gpa}</span>
                         </div>
 
                         <div>
-                          <span className="font-bold text-zinc-400 block mb-0.5">Standardized Tests:</span>
-                          <span className="font-semibold text-zinc-200">{selectedUni.admission_requirements.tests?.join(", ")}</span>
+                          <span className={`font-bold block mb-0.5 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Standardized Tests:</span>
+                          <span className={`font-semibold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>{selectedUni.admission_requirements.tests?.join(", ")}</span>
                         </div>
 
                         <div>
-                          <span className="font-bold text-zinc-400 block mb-0.5">Language Proficiency:</span>
-                          <span className="font-semibold text-zinc-200">{selectedUni.admission_requirements.language?.join(", ")}</span>
+                          <span className={`font-bold block mb-0.5 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Language Proficiency:</span>
+                          <span className={`font-semibold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>{selectedUni.admission_requirements.language?.join(", ")}</span>
                         </div>
 
                         <div>
-                          <span className="font-bold text-zinc-400 block mb-0.5">Dossier Documents:</span>
-                          <span className="font-semibold text-zinc-200">{selectedUni.admission_requirements.documents?.join(", ")}</span>
+                          <span className={`font-bold block mb-0.5 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Dossier Documents:</span>
+                          <span className={`font-semibold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>{selectedUni.admission_requirements.documents?.join(", ")}</span>
                         </div>
                       </div>
                     </div>
@@ -595,15 +615,17 @@ export const UniversitiesAgent: React.FC<UniversitiesAgentProps> = ({
               {activeDetailTab === "programs" && (
                 <div className="space-y-4 text-xs">
                   <div className={`p-4 rounded-xl border space-y-3 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
-                    <h4 className="font-bold text-indigo-400 flex items-center gap-1.5">
+                    <h4 className="font-bold text-indigo-500 flex items-center gap-1.5">
                       <BookOpen className="w-4 h-4" /> Highlighted Academic Majors & Research Thrusts
                     </h4>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {selectedUni.top_majors.map((major, idx) => (
-                        <div key={idx} className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center gap-2">
-                          <ChevronRight className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                          <span className="font-semibold text-zinc-200">{major}</span>
+                        <div key={idx} className={`p-2.5 rounded-lg border flex items-center gap-2 ${
+                          isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+                        }`}>
+                          <ChevronRight className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span className={`font-semibold ${isDark ? "text-zinc-200" : "text-slate-800"}`}>{major}</span>
                         </div>
                       ))}
                     </div>

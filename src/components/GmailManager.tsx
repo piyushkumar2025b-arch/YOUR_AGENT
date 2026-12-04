@@ -79,6 +79,17 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
 
   // AI Reply State
   const [aiReplying, setAiReplying] = useState<boolean>(false);
+  const isDark = theme !== "light";
+
+  // Escape key to dismiss compose modal
+  useEffect(() => {
+    if (!isComposing) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsComposing(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isComposing]);
 
   // Update current token if props update
   useEffect(() => {
@@ -365,40 +376,47 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
   });
 
   return (
-    <div className={`h-full w-full flex-1 flex flex-col overflow-hidden ${theme === "dark" ? "bg-[#0d0e12] text-zinc-100" : "bg-slate-50 text-slate-800"}`}>
+    <div className={`h-full w-full flex-1 flex flex-col overflow-hidden ${isDark ? "bg-[#0d0e12] text-zinc-100" : "bg-slate-50 text-slate-800"}`}>
       {/* TOP HEADER */}
-      <div className={`p-4 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
-        theme === "dark" ? "border-zinc-800 bg-zinc-900/90" : "border-slate-200 bg-white"
+      <div className={`p-3 sm:p-4 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
+        isDark ? "border-zinc-800 bg-zinc-900/90" : "border-slate-200 bg-white"
       }`}>
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-rose-500/10 text-rose-500 rounded-2xl border border-rose-500/20 shadow-sm">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 bg-rose-500/10 text-rose-500 rounded-2xl border border-rose-500/20 shadow-sm shrink-0">
             <Mail className="w-5 h-5 animate-pulse" />
           </div>
-          <div>
-            <h2 className="text-sm font-bold tracking-tight flex items-center gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold tracking-tight flex flex-wrap items-center gap-2">
               Gmail Inbox & Workspace Hub
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border flex items-center gap-1 ${
+                isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              }`}>
                 <ShieldCheck className="w-3 h-3" /> Live OAuth 2.0
               </span>
             </h2>
-            <p className="text-[11px] text-slate-400">Direct integration with official Google Gmail REST API — 100% Real Inbox & Real Attachments</p>
+            <p className={`text-[11px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>Direct integration with official Google Gmail REST API — 100% Real Inbox & Real Attachments</p>
           </div>
         </div>
 
         {/* AUTH CONTROLS */}
         <div className="flex items-center gap-2 flex-wrap">
           {currentToken ? (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="truncate max-w-[220px]">{currentUserEmail || "Connected User"}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-mono font-bold ${
+                isDark ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-700"
+              }`}>
+                <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-emerald-400" : "text-emerald-600"}`} />
+                <span className="truncate max-w-[180px] sm:max-w-[220px]">{currentUserEmail || "Connected User"}</span>
               </div>
 
               <button
                 onClick={() => loadRealEmails(currentToken, searchQuery)}
                 disabled={isLoadingEmails}
-                className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold transition-all border border-zinc-700 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+                  isDark ? "bg-zinc-800 hover:bg-zinc-700 text-white border-zinc-700" : "bg-white hover:bg-slate-100 text-slate-800 border-slate-300"
+                }`}
                 title="Refresh Gmail inbox"
+                aria-label="Refresh Gmail inbox"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoadingEmails ? "animate-spin" : ""}`} />
                 <span className="hidden sm:inline">Refresh</span>
@@ -406,8 +424,11 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
 
               <button
                 onClick={handleDisconnect}
-                className="p-1.5 rounded-xl bg-zinc-800 hover:bg-rose-500/20 hover:text-rose-400 text-zinc-400 text-xs transition-all cursor-pointer"
+                className={`p-1.5 rounded-xl text-xs transition-all cursor-pointer border ${
+                  isDark ? "bg-zinc-800 border-zinc-700 hover:bg-rose-500/20 hover:text-rose-400 text-zinc-400" : "bg-white border-slate-300 hover:bg-rose-50 hover:text-rose-600 text-slate-600"
+                }`}
                 title="Disconnect Google Account"
+                aria-label="Disconnect Google Account"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -441,10 +462,10 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
 
       {/* ERROR NOTICE */}
       {fetchError && (
-        <div className="bg-rose-500/10 border-b border-rose-500/20 p-3 px-5 flex items-center justify-between text-xs text-rose-400">
-          <div className="flex items-center gap-2">
+        <div className={`bg-rose-500/10 border-b border-rose-500/20 p-3 px-4 sm:px-5 flex flex-wrap items-center justify-between gap-2 text-xs ${isDark ? "text-rose-400" : "text-rose-700"}`}>
+          <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{fetchError}</span>
+            <span className="break-words">{fetchError}</span>
           </div>
           <button
             onClick={handleSignIn}
@@ -458,13 +479,13 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
       {/* MAIN VIEW GRID */}
       {!currentToken ? (
         /* SIGN IN PROMPT STATE */
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-5 overflow-y-auto max-w-xl mx-auto">
+        <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 text-center space-y-5 overflow-y-auto max-w-xl w-full mx-auto">
           <div className="p-4 rounded-3xl bg-rose-500/10 text-rose-500 border border-rose-500/20 shadow-xl">
             <KeyRound className="w-10 h-10" />
           </div>
           <div className="space-y-2">
-            <h3 className="text-lg font-bold text-white">Connect Your Google Gmail Account</h3>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-md mx-auto">
+            <h3 className={`text-lg font-bold ${isDark ? "text-white" : "text-slate-900"}`}>Connect Your Google Gmail Account</h3>
+            <p className={`text-xs leading-relaxed max-w-md mx-auto ${isDark ? "text-slate-400" : "text-slate-600"}`}>
               Authenticate via Google OAuth to access real inbox emails, read bodies, download attachments, and send emails directly.
             </p>
           </div>
@@ -486,32 +507,38 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
 
             <button
               onClick={() => setShowManualToken(!showManualToken)}
-              className="px-4 py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-all border border-zinc-700 cursor-pointer flex items-center gap-2"
+              className={`px-4 py-3 rounded-2xl text-xs font-semibold transition-all border cursor-pointer flex items-center gap-2 ${
+                isDark ? "bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white border-zinc-700" : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300 shadow-xs"
+              }`}
             >
-              <KeyRound className="w-4 h-4 text-amber-400" />
+              <KeyRound className="w-4 h-4 text-amber-500" />
               <span>Paste Access Token</span>
             </button>
           </div>
 
           {/* MANUAL TOKEN EXPANDABLE INPUT */}
           {showManualToken && (
-            <div className="w-full bg-zinc-900/90 border border-amber-500/30 rounded-2xl p-4 text-left space-y-3 shadow-2xl mt-2 animate-fadeIn">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+            <div className={`w-full border rounded-2xl p-4 text-left space-y-3 shadow-2xl mt-2 animate-fadeIn ${
+              isDark ? "bg-zinc-900/90 border-amber-500/30" : "bg-white border-amber-300"
+            }`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? "text-amber-400" : "text-amber-700"}`}>
                   <ShieldCheck className="w-4 h-4" /> Direct Google OAuth Token
                 </span>
-                <span className="text-[10px] text-zinc-400">Bypasses 403 test account restriction</span>
+                <span className={`text-[10px] ${isDark ? "text-zinc-400" : "text-slate-500"}`}>Bypasses 403 test account restriction</span>
               </div>
-              <p className="text-[11px] text-zinc-400 leading-normal">
+              <p className={`text-[11px] leading-normal ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                 Paste a Google OAuth Access Token (from OAuth Playground or Google Cloud CLI) to connect instantly without needing Google approval for test users:
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
                   type="password"
                   placeholder="ya29.a0A..."
                   value={manualTokenInput}
                   onChange={(e) => setManualTokenInput(e.target.value)}
-                  className="flex-1 px-3 py-2 bg-black/60 border border-zinc-700 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+                  className={`flex-1 min-w-0 px-3 py-2 border rounded-xl text-xs font-mono focus:outline-none focus:border-amber-500 ${
+                    isDark ? "bg-black/60 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
                 <button
                   onClick={handleManualTokenConnect}
@@ -521,31 +548,37 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
                   Connect Token
                 </button>
               </div>
-              <div className="text-[10px] text-zinc-500 flex items-center justify-between pt-1">
-                <span>Tip: Get a token in 10s at <a href="https://developers.google.com/oauthplayground/" target="_blank" rel="noopener noreferrer" className="text-amber-400 underline">Google OAuth Playground</a></span>
+              <div className={`text-[10px] flex items-center justify-between pt-1 ${isDark ? "text-zinc-500" : "text-slate-500"}`}>
+                <span>Tip: Get a token in 10s at <a href="https://developers.google.com/oauthplayground/" target="_blank" rel="noopener noreferrer" className={`underline ${isDark ? "text-amber-400" : "text-amber-700"}`}>Google OAuth Playground</a></span>
               </div>
             </div>
           )}
 
           {/* GOOGLE CLOUD OAUTH 403 HELP / PUBLISH GUIDE */}
-          <div className="w-full text-left bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 space-y-2 mt-4">
+          <div className={`w-full text-left border rounded-2xl p-4 space-y-2 mt-4 ${
+            isDark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-slate-200 shadow-xs"
+          }`}>
             <button
               onClick={() => setShowGcpGuide(!showGcpGuide)}
-              className="w-full flex items-center justify-between text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
+              className={`w-full flex items-center justify-between gap-2 text-xs font-bold cursor-pointer ${
+                isDark ? "text-zinc-300 hover:text-white" : "text-slate-700 hover:text-slate-900"
+              }`}
             >
-              <span className="flex items-center gap-1.5 text-rose-400">
-                <AlertCircle className="w-4 h-4" /> Facing 'Error 403: access_denied'? Click for Fix
+              <span className={`flex items-center gap-1.5 text-left ${isDark ? "text-rose-400" : "text-rose-600"}`}>
+                <AlertCircle className="w-4 h-4 shrink-0" /> Facing 'Error 403: access_denied'? Click for Fix
               </span>
-              <span className="text-xs font-mono">{showGcpGuide ? "▲ Hide" : "▼ Show Fix"}</span>
+              <span className="text-xs font-mono shrink-0">{showGcpGuide ? "▲ Hide" : "▼ Show Fix"}</span>
             </button>
 
             {showGcpGuide && (
-              <div className="text-[11px] text-zinc-400 space-y-2 pt-2 border-t border-zinc-800/80 leading-relaxed">
-                <p className="font-semibold text-zinc-200">
+              <div className={`text-[11px] space-y-2 pt-2 border-t leading-relaxed ${
+                isDark ? "text-zinc-400 border-zinc-800/80" : "text-slate-600 border-slate-200"
+              }`}>
+                <p className={`font-semibold ${isDark ? "text-zinc-200" : "text-slate-800"}`}>
                   Why Google shows Error 403 (unverified app):
                 </p>
-                <ol className="list-decimal list-inside space-y-1.5 text-zinc-300">
-                  <li>Go to your <a href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" rel="noopener noreferrer" className="text-rose-400 underline">Google Cloud Console &gt; OAuth Consent Screen</a>.</li>
+                <ol className={`list-decimal list-inside space-y-1.5 ${isDark ? "text-zinc-300" : "text-slate-700"}`}>
+                  <li>Go to your <a href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" rel="noopener noreferrer" className="text-rose-500 underline">Google Cloud Console &gt; OAuth Consent Screen</a>.</li>
                   <li>Under <strong>Publishing status</strong>, click <strong>PUBLISH APP</strong> (or add your Gmail email to the <em>Test Users</em> section).</li>
                   <li>Or simply use the <strong>Paste Access Token</strong> option above to bypass the Google prompt immediately!</li>
                 </ol>
@@ -555,16 +588,18 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
         </div>
       ) : (
         /* SIGNED IN: REAL INBOX & EMAIL DETAIL */
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
           {/* Left Column: Folders & List */}
-          <div className="lg:col-span-5 border-r border-zinc-800/80 flex flex-col overflow-hidden">
+          <div className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r flex flex-col min-h-[300px] lg:min-h-0 lg:overflow-hidden ${
+            isDark ? "border-zinc-800/80" : "border-slate-200 bg-white"
+          }`}>
             {/* Search & Tabs */}
-            <div className="p-3 border-b border-zinc-800/60 space-y-2">
-              <div className="flex items-center gap-1 bg-zinc-900 p-1 rounded-xl text-xs font-bold">
+            <div className={`p-3 border-b space-y-2 ${isDark ? "border-zinc-800/60" : "border-slate-200"}`}>
+              <div className={`flex items-center gap-1 p-1 rounded-xl text-xs font-bold ${isDark ? "bg-zinc-900" : "bg-slate-100"}`}>
                 <button
                   onClick={() => setSelectedFolder("inbox")}
                   className={`flex-1 py-1 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    selectedFolder === "inbox" ? "bg-rose-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
+                    selectedFolder === "inbox" ? "bg-rose-600 text-white shadow-sm" : (isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
                   }`}
                 >
                   <Inbox className="w-3.5 h-3.5" />
@@ -573,7 +608,7 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
                 <button
                   onClick={() => setSelectedFolder("sent")}
                   className={`flex-1 py-1 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                    selectedFolder === "sent" ? "bg-rose-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
+                    selectedFolder === "sent" ? "bg-rose-600 text-white shadow-sm" : (isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900")
                   }`}
                 >
                   <SendHorizontal className="w-3.5 h-3.5" />
@@ -582,13 +617,15 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
               </div>
 
               <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-                <div className="relative flex-1">
+                <div className="relative flex-1 min-w-0">
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search real Gmail messages..."
-                    className="w-full py-1.5 pl-7 pr-2 text-xs rounded-xl bg-zinc-900 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:border-rose-500"
+                    className={`w-full py-1.5 pl-7 pr-2 text-xs rounded-xl border focus:outline-none focus:border-rose-500 ${
+                      isDark ? "bg-zinc-900 border-zinc-800 text-white placeholder-zinc-500" : "bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400"
+                    }`}
                   />
                   <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2 top-2.5" />
                 </div>
@@ -596,7 +633,9 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
                 <button
                   type="submit"
                   disabled={isLoadingEmails}
-                  className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white border border-zinc-700 cursor-pointer"
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer shrink-0 ${
+                    isDark ? "bg-zinc-800 hover:bg-zinc-700 text-white border-zinc-700" : "bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300"
+                  }`}
                 >
                   Search
                 </button>
@@ -604,10 +643,13 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
                 <button
                   type="button"
                   onClick={() => setOnlyAttachmentsFilter(prev => !prev)}
-                  className={`p-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
-                    onlyAttachmentsFilter ? "bg-rose-500/20 text-rose-400 border-rose-500/30" : "bg-zinc-900 text-slate-400 border-zinc-800"
+                  className={`p-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-all shrink-0 ${
+                    onlyAttachmentsFilter
+                      ? (isDark ? "bg-rose-500/20 text-rose-400 border-rose-500/30" : "bg-rose-100 text-rose-700 border-rose-300")
+                      : (isDark ? "bg-zinc-900 text-slate-400 border-zinc-800" : "bg-slate-100 text-slate-600 border-slate-300")
                   }`}
                   title="Filter messages with attachments"
+                  aria-label="Filter messages with attachments"
                 >
                   <Paperclip className="w-4 h-4" />
                 </button>
@@ -615,16 +657,16 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
             </div>
 
             {/* Email Message List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-zinc-800/40 custom-scrollbar">
+            <div className={`flex-1 overflow-y-auto divide-y custom-scrollbar ${isDark ? "divide-zinc-800/40" : "divide-slate-200"}`}>
               {isLoadingEmails ? (
-                <div className="p-8 text-center text-xs text-slate-400 space-y-2 flex flex-col items-center">
+                <div className={`p-8 text-center text-xs space-y-2 flex flex-col items-center ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                   <RefreshCw className="w-6 h-6 animate-spin text-rose-500" />
                   <p>Fetching real messages from Gmail API...</p>
                 </div>
               ) : filteredEmails.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-500 space-y-1">
                   <Mail className="w-8 h-8 mx-auto opacity-30" />
-                  <p className="font-semibold text-slate-400">No emails found</p>
+                  <p className={`font-semibold ${isDark ? "text-slate-400" : "text-slate-700"}`}>No emails found</p>
                   <p className="text-[11px]">Your Gmail inbox query returned no messages.</p>
                 </div>
               ) : (
@@ -635,22 +677,26 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
                       key={email.id}
                       onClick={() => setSelectedEmail(email)}
                       className={`p-3.5 cursor-pointer transition-all space-y-1 ${
-                        isSelected ? "bg-rose-600/15 border-l-4 border-rose-500" : "hover:bg-zinc-800/40"
+                        isSelected
+                          ? (isDark ? "bg-rose-600/15 border-l-4 border-rose-500" : "bg-rose-50 border-l-4 border-rose-500")
+                          : (isDark ? "hover:bg-zinc-800/40" : "hover:bg-slate-50")
                       }`}
                     >
-                      <div className="flex items-center justify-between text-xs font-bold">
-                        <span className="text-slate-200 truncate max-w-[200px]">
+                      <div className="flex items-center justify-between text-xs font-bold gap-2">
+                        <span className={`truncate max-w-[200px] ${isDark ? "text-slate-200" : "text-slate-800"}`}>
                           {email.from}
                         </span>
                         <span className="text-[10px] text-slate-500 font-mono shrink-0">{email.date}</span>
                       </div>
 
-                      <div className="text-xs font-semibold text-white truncate">{email.subject}</div>
-                      <div className="text-[11px] text-slate-400 line-clamp-1">{email.snippet}</div>
+                      <div className={`text-xs font-semibold truncate ${isDark ? "text-white" : "text-slate-900"}`}>{email.subject}</div>
+                      <div className={`text-[11px] line-clamp-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>{email.snippet}</div>
 
                       {email.attachments && email.attachments.length > 0 && (
                         <div className="pt-1 flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center gap-1">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-mono border flex items-center gap-1 ${
+                            isDark ? "bg-rose-500/10 text-rose-400 border-rose-500/20" : "bg-rose-50 text-rose-700 border-rose-200"
+                          }`}>
                             <Paperclip className="w-3 h-3" />
                             {email.attachments.length} Attachment(s)
                           </span>
@@ -664,15 +710,15 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
           </div>
 
           {/* Right Column: Email Detail & Attachments */}
-          <div className="lg:col-span-7 flex flex-col h-full overflow-hidden bg-zinc-950/60 p-5 space-y-4">
+          <div className={`lg:col-span-7 flex flex-col lg:h-full lg:overflow-hidden p-4 sm:p-5 space-y-4 ${isDark ? "bg-zinc-950/60" : "bg-slate-50"}`}>
             {selectedEmail ? (
               <>
                 {/* Email Header Info */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+                <div className={`flex flex-wrap items-center justify-between gap-3 border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                   <div className="space-y-0.5 min-w-0">
-                    <h3 className="text-base font-bold text-white break-words">{selectedEmail.subject}</h3>
-                    <div className="text-xs text-slate-400 truncate">
-                      From: <span className="text-rose-400 font-semibold">{selectedEmail.from}</span>
+                    <h3 className={`text-base font-bold break-words ${isDark ? "text-white" : "text-slate-900"}`}>{selectedEmail.subject}</h3>
+                    <div className={`text-xs truncate ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                      From: <span className={`font-semibold ${isDark ? "text-rose-400" : "text-rose-600"}`}>{selectedEmail.from}</span>
                     </div>
                     {selectedEmail.to && (
                       <div className="text-[11px] text-slate-500 truncate">
@@ -692,10 +738,12 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
                 </div>
 
                 {/* Email Body Content */}
-                <div className="flex-1 overflow-y-auto p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 text-xs leading-relaxed text-slate-200 font-sans custom-scrollbar">
+                <div className={`flex-1 overflow-y-auto p-4 rounded-2xl border text-xs leading-relaxed font-sans custom-scrollbar ${
+                  isDark ? "bg-zinc-900/80 border-zinc-800 text-slate-200" : "bg-white border-slate-200 text-slate-800"
+                }`}>
                   {selectedEmail.isHtml ? (
                     <div
-                      className="prose prose-invert max-w-none text-xs"
+                      className={`prose max-w-none text-xs ${isDark ? "prose-invert" : ""}`}
                       dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEmail.body) }}
                     />
                   ) : (
@@ -705,32 +753,34 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
 
                 {/* Real Attachments Download Section */}
                 {selectedEmail.attachments && selectedEmail.attachments.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
+                  <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className={`text-xs font-bold flex items-center gap-1.5 ${isDark ? "text-rose-400" : "text-rose-600"}`}>
                         <Paperclip className="w-4 h-4" />
                         Gmail Attachments ({selectedEmail.attachments.length})
                       </span>
-                      <span className="text-[10px] text-slate-400">Downloads actual file via Gmail API</span>
+                      <span className={`text-[10px] ${isDark ? "text-slate-400" : "text-slate-500"}`}>Downloads actual file via Gmail API</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {selectedEmail.attachments.map((att) => (
                         <div
                           key={att.id}
-                          className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-2"
+                          className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                            isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+                          }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             {att.mimeType.startsWith("image/") ? (
-                              <ImageIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+                              <ImageIcon className="w-4 h-4 text-emerald-500 shrink-0" />
                             ) : att.mimeType.includes("json") || att.mimeType.includes("javascript") || att.mimeType.includes("code") ? (
-                              <File className="w-4 h-4 text-amber-400 shrink-0" />
+                              <File className="w-4 h-4 text-amber-500 shrink-0" />
                             ) : (
-                              <FileText className="w-4 h-4 text-rose-400 shrink-0" />
+                              <FileText className="w-4 h-4 text-rose-500 shrink-0" />
                             )}
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-white truncate">{att.filename}</p>
-                              <p className="text-[10px] font-mono text-slate-400">
+                              <p className={`text-xs font-bold truncate ${isDark ? "text-white" : "text-slate-900"}`}>{att.filename}</p>
+                              <p className={`text-[10px] font-mono ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                                 {att.size ? `${Math.round(att.size / 1024)} KB` : "File"}
                               </p>
                             </div>
@@ -741,6 +791,7 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
                             disabled={downloadingAttId === att.id}
                             className="p-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white cursor-pointer shadow-sm disabled:opacity-50 flex items-center gap-1 text-xs font-bold shrink-0"
                             title="Download real file from Gmail"
+                            aria-label={`Download ${att.filename}`}
                           >
                             <Download className={`w-3.5 h-3.5 ${downloadingAttId === att.id ? "animate-bounce" : ""}`} />
                             <span className="hidden sm:inline">
@@ -754,7 +805,7 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
                 )}
               </>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center text-slate-500 space-y-2">
+              <div className="flex-1 flex flex-col items-center justify-center text-slate-500 space-y-2 py-10">
                 <Mail className="w-12 h-12 opacity-30" />
                 <p className="text-xs">Select an email to view real message contents & attachments</p>
               </div>
@@ -765,23 +816,36 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
 
       {/* COMPOSE EMAIL MODAL */}
       {isComposing && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-xl rounded-2xl bg-zinc-900 border border-zinc-800 text-white p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <h3 className="text-sm font-bold flex items-center gap-2 text-rose-400">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Compose Gmail Message"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsComposing(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className={`w-full max-w-xl rounded-2xl border p-5 space-y-4 shadow-2xl ${
+            isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-900"
+          }`}>
+            <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+              <h3 className={`text-sm font-bold flex items-center gap-2 ${isDark ? "text-rose-400" : "text-rose-600"}`}>
                 <Send className="w-4 h-4" /> Compose Gmail Message
               </h3>
               <button
                 onClick={() => setIsComposing(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Close compose dialog"
+                className={`cursor-pointer ${isDark ? "text-slate-400 hover:text-white" : "text-slate-500 hover:text-slate-900"}`}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {sendStatus && (
-              <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
-                sendStatus.type === "success" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+              <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${
+                sendStatus.type === "success"
+                  ? (isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-700 border-emerald-200")
+                  : (isDark ? "bg-rose-500/10 text-rose-400 border-rose-500/20" : "bg-rose-50 text-rose-700 border-rose-200")
               }`}>
                 {sendStatus.type === "success" ? <Check className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
                 <span>{sendStatus.message}</span>
@@ -790,35 +854,41 @@ export const GmailManager: React.FC<GmailManagerProps> = ({
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-400">To:</label>
+                <label className={`text-xs font-bold ${isDark ? "text-slate-400" : "text-slate-700"}`}>To:</label>
                 <input
                   type="email"
                   value={composeTo}
                   onChange={(e) => setComposeTo(e.target.value)}
                   placeholder="recipient@example.com"
-                  className="w-full mt-1 p-2.5 text-xs rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-rose-500"
+                  className={`w-full mt-1 p-2.5 text-xs rounded-xl border focus:outline-none focus:border-rose-500 ${
+                    isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-400">Subject:</label>
+                <label className={`text-xs font-bold ${isDark ? "text-slate-400" : "text-slate-700"}`}>Subject:</label>
                 <input
                   type="text"
                   value={composeSubject}
                   onChange={(e) => setComposeSubject(e.target.value)}
                   placeholder="Email subject..."
-                  className="w-full mt-1 p-2.5 text-xs rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-rose-500"
+                  className={`w-full mt-1 p-2.5 text-xs rounded-xl border focus:outline-none focus:border-rose-500 ${
+                    isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-400">Message Body:</label>
+                <label className={`text-xs font-bold ${isDark ? "text-slate-400" : "text-slate-700"}`}>Message Body:</label>
                 <textarea
                   value={composeBody}
                   onChange={(e) => setComposeBody(e.target.value)}
                   rows={6}
                   placeholder="Write your email body..."
-                  className="w-full mt-1 p-2.5 text-xs rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-rose-500"
+                  className={`w-full mt-1 p-2.5 text-xs rounded-xl border focus:outline-none focus:border-rose-500 ${
+                    isDark ? "bg-zinc-950 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
               </div>
             </div>

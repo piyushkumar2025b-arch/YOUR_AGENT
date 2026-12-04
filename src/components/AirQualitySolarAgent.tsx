@@ -42,6 +42,7 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
   const [lon, setLon] = useState<number>(-122.4194);
   const [aqi, setAqi] = useState<AQIData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [aiHealthReport, setAiHealthReport] = useState<string>("");
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
 
@@ -51,39 +52,37 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
 
   const fetchAirQuality = async (latitude: number, longitude: number, cityName: string) => {
     setIsLoading(true);
+    setErrorMsg(null);
     setAiHealthReport("");
     if (onAddLog) onAddLog("agent", `Querying atmospheric sensors for ${cityName} via Open-Meteo Air Quality API...`);
 
     try {
       const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latitude}&longitude=${longitude}&current=us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone`;
       const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        const current = data.current;
-        const result: AQIData = {
-          us_aqi: current.us_aqi || 28,
-          pm2_5: current.pm2_5 || 6.8,
-          pm10: current.pm10 || 12.4,
-          carbon_monoxide: current.carbon_monoxide || 210,
-          nitrogen_dioxide: current.nitrogen_dioxide || 14.2,
-          ozone: current.ozone || 48.5,
-          latitude,
-          longitude
-        };
-        setAqi(result);
-        if (onAddLog) onAddLog("success", `Loaded live AQI (${result.us_aqi}) for ${cityName}`);
+      if (!res.ok) {
+        throw new Error(`Open-Meteo Air Quality API responded with status ${res.status}`);
       }
-    } catch (e) {
-      setAqi({
-        us_aqi: 32,
-        pm2_5: 7.5,
-        pm10: 14.1,
-        carbon_monoxide: 190,
-        nitrogen_dioxide: 12.0,
-        ozone: 42.0,
+      const data = await res.json();
+      const current = data.current;
+      if (!current) {
+        throw new Error("Atmospheric sensor payload is missing current telemetry values.");
+      }
+      const result: AQIData = {
+        us_aqi: Number(current.us_aqi ?? 0),
+        pm2_5: Number(current.pm2_5 ?? 0),
+        pm10: Number(current.pm10 ?? 0),
+        carbon_monoxide: Number(current.carbon_monoxide ?? 0),
+        nitrogen_dioxide: Number(current.nitrogen_dioxide ?? 0),
+        ozone: Number(current.ozone ?? 0),
         latitude,
         longitude
-      });
+      };
+      setAqi(result);
+      if (onAddLog) onAddLog("success", `Loaded live AQI (${result.us_aqi}) for ${cityName}`);
+    } catch (e: any) {
+      const msg = e?.message || `Unable to load live air quality telemetry for ${cityName}.`;
+      setErrorMsg(msg);
+      if (onAddLog) onAddLog("error", msg);
     } finally {
       setIsLoading(false);
     }
@@ -92,26 +91,29 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
   const handleSearchCity = async (searchCityName: string) => {
     if (!searchCityName.trim()) return;
     setIsLoading(true);
+    setErrorMsg(null);
     if (onAddLog) onAddLog("agent", `Geocoding location for city "${searchCityName}"...`);
 
     try {
       const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(searchCityName.trim())}&count=1`);
-      if (geoRes.ok) {
-        const geoData = await geoRes.json();
-        if (geoData.results && geoData.results.length > 0) {
-          const loc = geoData.results[0];
-          const matchedName = `${loc.name}, ${loc.country || ""}`;
-          setCity(matchedName);
-          setLat(loc.latitude);
-          setLon(loc.longitude);
-          await fetchAirQuality(loc.latitude, loc.longitude, matchedName);
-          return;
-        }
+      if (!geoRes.ok) {
+        throw new Error(`Geocoding service responded with status ${geoRes.status}`);
       }
-      // Default fallback
-      fetchAirQuality(37.7749, -122.4194, searchCityName);
-    } catch {
-      fetchAirQuality(37.7749, -122.4194, searchCityName);
+      const geoData = await geoRes.json();
+      if (geoData.results && geoData.results.length > 0) {
+        const loc = geoData.results[0];
+        const matchedName = `${loc.name}${loc.country ? `, ${loc.country}` : ""}`;
+        setCity(matchedName);
+        setLat(loc.latitude);
+        setLon(loc.longitude);
+        await fetchAirQuality(loc.latitude, loc.longitude, matchedName);
+        return;
+      }
+      setErrorMsg(`No matching coordinates found for "${searchCityName}". Please check the city spelling.`);
+      setIsLoading(false);
+    } catch (err: any) {
+      setErrorMsg(err?.message || `Failed to geocode "${searchCityName}". Please retry.`);
+      setIsLoading(false);
     }
   };
 
@@ -173,21 +175,25 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
       theme === "dark" ? "bg-zinc-950 text-white" : "bg-slate-50 text-slate-900"
     }`}>
       {/* Banner Header */}
-      <div className={`p-5 rounded-2xl border mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm ${
+      <div className={`p-4 sm:p-5 rounded-2xl border mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm ${
         theme === "dark" ? "bg-gradient-to-r from-zinc-900 via-teal-950/40 to-zinc-900 border-zinc-800" : "bg-white border-slate-200"
       }`}>
-        <div className="flex items-center gap-3.5">
-          <div className="p-3 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-md">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="p-3 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-md shrink-0">
             <Wind className="w-6 h-6" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">Environmental Air Quality & Atmospheric Telemetry Agent</h1>
-              <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/30">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight">Environmental Air Quality & Atmospheric Telemetry Agent</h1>
+              <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
+                theme === "dark"
+                  ? "bg-teal-500/15 text-teal-400 border-teal-500/30"
+                  : "bg-teal-50 text-teal-700 border-teal-200"
+              }`}>
                 Live Open-Meteo Air API
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className={`text-xs mt-0.5 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
               Live US AQI telemetry, PM2.5 / PM10 fine particles, ozone levels, & AI pulmonary health advisories!
             </p>
           </div>
@@ -199,14 +205,18 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
               e.preventDefault();
               handleSearchCity(city);
             }}
-            className="flex items-center gap-2"
+            className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
           >
             <input
               type="text"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Search any city (e.g. Delhi, Beijing, NYC)..."
-              className="px-3.5 py-1.5 rounded-xl text-xs bg-zinc-950 border border-zinc-700 text-white outline-none focus:border-teal-500 w-48 md:w-60"
+              className={`px-3.5 py-1.5 rounded-xl text-xs border outline-none focus:border-teal-500 flex-1 sm:flex-none sm:w-56 ${
+                theme === "dark"
+                  ? "bg-zinc-950 border-zinc-700 text-white placeholder-slate-500"
+                  : "bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400"
+              }`}
             />
             <button
               type="submit"
@@ -217,26 +227,38 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
             </button>
           </form>
 
-          <button
-            onClick={() => handleSearchCity("New Delhi")}
-            className="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-slate-300 text-xs font-bold hover:bg-zinc-700 cursor-pointer"
-          >
-            Delhi
-          </button>
-          <button
-            onClick={() => handleSearchCity("Tokyo")}
-            className="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-slate-300 text-xs font-bold hover:bg-zinc-700 cursor-pointer"
-          >
-            Tokyo
-          </button>
-          <button
-            onClick={() => handleSearchCity("London")}
-            className="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-slate-300 text-xs font-bold hover:bg-zinc-700 cursor-pointer"
-          >
-            London
-          </button>
+          {["New Delhi", "Tokyo", "London"].map((preset) => (
+            <button
+              key={preset}
+              onClick={() => handleSearchCity(preset)}
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer border ${
+                theme === "dark"
+                  ? "bg-zinc-800 border-zinc-700 text-slate-300 hover:bg-zinc-700"
+                  : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {preset === "New Delhi" ? "Delhi" : preset}
+            </button>
+          ))}
         </div>
       </div>
+
+      {errorMsg && (
+        <div className={`mb-6 p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 text-xs ${
+          theme === "dark" ? "bg-rose-500/10 border-rose-500/30 text-rose-300" : "bg-rose-50 border-rose-200 text-rose-700"
+        }`}>
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <button
+            onClick={() => fetchAirQuality(lat, lon, city)}
+            className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold cursor-pointer flex items-center gap-1"
+          >
+            <RefreshCw className="w-3 h-3" /> Retry
+          </button>
+        </div>
+      )}
 
       {aqi && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -245,13 +267,13 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
             <div className={`p-6 rounded-2xl border space-y-4 text-center shadow-sm ${
               theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex items-center justify-center gap-2 text-slate-400 text-xs font-bold uppercase tracking-wider">
-                <MapPin className="w-3.5 h-3.5 text-teal-400" /> {city} Atmospheric Telemetry
+              <div className={`flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+                <MapPin className="w-3.5 h-3.5 text-teal-500" /> {city} Atmospheric Telemetry
               </div>
 
               <div className="py-2">
-                <span className="text-5xl font-extrabold font-mono text-teal-400">{aqi.us_aqi}</span>
-                <span className="text-xs text-slate-400 block mt-1">US Air Quality Index (AQI)</span>
+                <span className="text-5xl font-extrabold font-mono text-teal-500">{aqi.us_aqi}</span>
+                <span className={`text-xs block mt-1 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>US Air Quality Index (AQI)</span>
               </div>
 
               {(() => {
@@ -264,22 +286,19 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
               })()}
 
               <div className="grid grid-cols-2 gap-2.5 pt-3">
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-left">
-                  <span className="text-[10px] text-slate-400 block">PM2.5 (Fine Particles)</span>
-                  <span className="text-xs font-bold font-mono text-white">{aqi.pm2_5} µg/m³</span>
-                </div>
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-left">
-                  <span className="text-[10px] text-slate-400 block">PM10 (Coarse Particles)</span>
-                  <span className="text-xs font-bold font-mono text-white">{aqi.pm10} µg/m³</span>
-                </div>
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-left">
-                  <span className="text-[10px] text-slate-400 block">Ozone (O₃)</span>
-                  <span className="text-xs font-bold font-mono text-white">{aqi.ozone} µg/m³</span>
-                </div>
-                <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-left">
-                  <span className="text-[10px] text-slate-400 block">Nitrogen Dioxide (NO₂)</span>
-                  <span className="text-xs font-bold font-mono text-white">{aqi.nitrogen_dioxide} µg/m³</span>
-                </div>
+                {[
+                  { label: "PM2.5 (Fine Particles)", val: `${aqi.pm2_5} µg/m³` },
+                  { label: "PM10 (Coarse Particles)", val: `${aqi.pm10} µg/m³` },
+                  { label: "Ozone (O₃)", val: `${aqi.ozone} µg/m³` },
+                  { label: "Nitrogen Dioxide (NO₂)", val: `${aqi.nitrogen_dioxide} µg/m³` }
+                ].map((metric) => (
+                  <div key={metric.label} className={`p-3 rounded-xl border text-left ${
+                    theme === "dark" ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+                  }`}>
+                    <span className={`text-[10px] block ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>{metric.label}</span>
+                    <span className={`text-xs font-bold font-mono ${theme === "dark" ? "text-white" : "text-slate-900"}`}>{metric.val}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -289,8 +308,8 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
             <div className={`p-6 rounded-2xl border space-y-4 shadow-sm ${
               theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b ${theme === "dark" ? "border-zinc-800" : "border-slate-200"}`}>
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
                   Pulmonary & Athletic Health Advisory
                 </h3>
                 <button
@@ -304,11 +323,13 @@ export const AirQualitySolarAgent: React.FC<AirQualitySolarAgentProps> = ({
               </div>
 
               {aiHealthReport ? (
-                <div className="p-4 rounded-xl bg-teal-950/30 border border-teal-500/30 space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-teal-400 flex items-center gap-1.5">
+                <div className={`p-4 rounded-xl border space-y-2 ${
+                  theme === "dark" ? "bg-teal-950/30 border-teal-500/30" : "bg-teal-50 border-teal-200"
+                }`}>
+                  <h4 className={`text-xs font-bold uppercase flex items-center gap-1.5 ${theme === "dark" ? "text-teal-400" : "text-teal-700"}`}>
                     <Sparkles className="w-3.5 h-3.5" /> AI Pulmonary & Environmental Risk Report
                   </h4>
-                  <div className="text-xs text-slate-200 leading-relaxed font-sans whitespace-pre-line">
+                  <div className={`text-xs leading-relaxed font-sans whitespace-pre-line ${theme === "dark" ? "text-slate-200" : "text-slate-800"}`}>
                     {aiHealthReport}
                   </div>
                 </div>
