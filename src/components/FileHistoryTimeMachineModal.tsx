@@ -209,10 +209,27 @@ export const FileHistoryTimeMachineModal: React.FC<FileHistoryTimeMachineModalPr
     URL.revokeObjectURL(url);
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 select-none">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="File History and Time Machine"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 select-none"
+    >
       <div className={`w-full max-w-6xl h-[90vh] flex flex-col rounded-xl border shadow-2xl overflow-hidden font-sans ${
         isDark ? "bg-[#0d0f15] border-zinc-800 text-zinc-200" : "bg-white border-slate-300 text-slate-800"
       }`}>
@@ -250,8 +267,12 @@ export const FileHistoryTimeMachineModal: React.FC<FileHistoryTimeMachineModalPr
             </select>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+              aria-label="Close File History"
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"
+              }`}
             >
               <X className="w-4 h-4" />
             </button>
@@ -261,7 +282,7 @@ export const FileHistoryTimeMachineModal: React.FC<FileHistoryTimeMachineModalPr
         {/* Content Body: Split View */}
         <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
           {/* Left Column: Snapshot Timeline */}
-          <div className={`w-full md:w-80 border-r flex flex-col shrink-0 overflow-hidden ${
+          <div className={`w-full md:w-80 max-h-56 md:max-h-none border-b md:border-b-0 md:border-r flex flex-col shrink-0 overflow-hidden ${
             isDark ? "bg-[#10121a] border-zinc-800" : "bg-slate-50 border-slate-200"
           }`}>
             {/* Manual Checkpoint Form */}
@@ -308,8 +329,10 @@ export const FileHistoryTimeMachineModal: React.FC<FileHistoryTimeMachineModalPr
                       onClick={() => setSelectedSnapshotId(snap.id)}
                       className={`text-left p-2.5 rounded-lg border transition-all cursor-pointer flex flex-col gap-1 ${
                         isSelected
-                          ? "bg-amber-500/10 border-amber-500/40 text-amber-200 shadow-xs"
-                          : (isDark ? "bg-zinc-900/40 border-zinc-800/80 hover:bg-zinc-800/50 text-zinc-300" : "bg-white border-slate-200 hover:bg-slate-100")
+                          ? isDark
+                            ? "bg-amber-500/10 border-amber-500/40 text-amber-200 shadow-xs"
+                            : "bg-amber-50 border-amber-400 text-amber-900 shadow-xs"
+                          : (isDark ? "bg-zinc-900/40 border-zinc-800/80 hover:bg-zinc-800/50 text-zinc-300" : "bg-white border-slate-200 hover:bg-slate-100 text-slate-800")
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -343,21 +366,23 @@ export const FileHistoryTimeMachineModal: React.FC<FileHistoryTimeMachineModalPr
             <div className={`px-4 py-2.5 border-b shrink-0 flex items-center justify-between ${
               isDark ? "bg-[#13151f] border-zinc-800" : "bg-white border-slate-200"
             }`}>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-zinc-300">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={`text-xs font-bold truncate ${isDark ? "text-zinc-300" : "text-slate-800"}`}>
                   {activeSnapshot ? (activeSnapshot.label || "Selected Snapshot") : "No Snapshot"}
                 </span>
                 {activeSnapshot && (
-                  <span className="text-[11px] text-zinc-500 font-mono">
+                  <span className="text-[11px] text-zinc-500 font-mono hidden sm:inline">
                     ({new Date(activeSnapshot.timestamp).toLocaleString()})
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={copySnapshot}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-zinc-700 hover:text-white cursor-pointer"
+                  className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded border cursor-pointer ${
+                    isDark ? "border-zinc-700 text-zinc-300 hover:text-white" : "border-slate-300 text-slate-700 hover:bg-slate-100"
+                  }`}
                   title="Copy snapshot content"
                 >
                   {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -366,7 +391,9 @@ export const FileHistoryTimeMachineModal: React.FC<FileHistoryTimeMachineModalPr
 
                 <button
                   onClick={downloadSnapshot}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-zinc-700 hover:text-white cursor-pointer"
+                  className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded border cursor-pointer ${
+                    isDark ? "border-zinc-700 text-zinc-300 hover:text-white" : "border-slate-300 text-slate-700 hover:bg-slate-100"
+                  }`}
                   title="Download snapshot as file"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -399,26 +426,28 @@ export const FileHistoryTimeMachineModal: React.FC<FileHistoryTimeMachineModalPr
 
             {/* Split Diff Comparison */}
             <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-              <div className="grid grid-cols-2 text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 border-b border-zinc-800/80 bg-zinc-900/40 text-zinc-400">
-                <div>Snapshot Version ({activeSnapshot?.lineCount || 0} lines)</div>
-                <div>Current Workspace Version ({currentFile?.content.split("\n").length || 0} lines)</div>
+              <div className={`grid grid-cols-2 text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 border-b ${
+                isDark ? "border-zinc-800/80 bg-zinc-900/40 text-zinc-400" : "border-slate-200 bg-slate-100 text-slate-600"
+              }`}>
+                <div className="truncate">Snapshot Version ({activeSnapshot?.lineCount || 0} lines)</div>
+                <div className="truncate">Current Version ({currentFile?.content.split("\n").length || 0} lines)</div>
               </div>
 
               <div className="flex-1 overflow-auto p-2 font-mono text-xs select-text">
                 {diffLines.map((line, idx) => {
                   let bgStyle = "";
-                  if (line.status === "added") bgStyle = "bg-emerald-500/10 text-emerald-300";
-                  else if (line.status === "removed") bgStyle = "bg-rose-500/10 text-rose-300";
-                  else if (line.status === "diff") bgStyle = "bg-amber-500/10 text-amber-300";
+                  if (line.status === "added") bgStyle = isDark ? "bg-emerald-500/10 text-emerald-300" : "bg-emerald-50 text-emerald-800";
+                  else if (line.status === "removed") bgStyle = isDark ? "bg-rose-500/10 text-rose-300" : "bg-rose-50 text-rose-800";
+                  else if (line.status === "diff") bgStyle = isDark ? "bg-amber-500/10 text-amber-300" : "bg-amber-50 text-amber-800";
 
                   return (
                     <div key={idx} className={`grid grid-cols-2 gap-4 py-0.5 px-2 rounded ${bgStyle}`}>
                       <div className="truncate flex items-center gap-2">
-                        <span className="text-zinc-600 text-[10px] w-6 shrink-0">{line.lineNum}</span>
+                        <span className="text-zinc-500 text-[10px] w-6 shrink-0">{line.lineNum}</span>
                         <span className="truncate">{line.snapLine}</span>
                       </div>
-                      <div className="truncate flex items-center gap-2 border-l border-zinc-800 pl-2">
-                        <span className="text-zinc-600 text-[10px] w-6 shrink-0">{line.lineNum}</span>
+                      <div className={`truncate flex items-center gap-2 border-l pl-2 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+                        <span className="text-zinc-500 text-[10px] w-6 shrink-0">{line.lineNum}</span>
                         <span className="truncate">{line.currentLine}</span>
                       </div>
                     </div>

@@ -170,6 +170,15 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (!showUrlModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowUrlModal(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showUrlModal]);
+
+  useEffect(() => {
     renderCanvas();
   }, [
     imageSrc,
@@ -1149,7 +1158,15 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
 
       {/* URL Photo Loader Modal */}
       {showUrlModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Load Photo from Web URL"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowUrlModal(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <div className="flex items-center gap-2 text-white font-bold text-sm">
@@ -1157,8 +1174,10 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
                 <span>Load Photo from Web URL</span>
               </div>
               <button
+                type="button"
+                aria-label="Close Load Photo URL Dialog"
                 onClick={() => setShowUrlModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-zinc-800"
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

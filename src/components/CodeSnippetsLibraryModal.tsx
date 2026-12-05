@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Code,
   Search,
@@ -411,7 +411,7 @@ export const CodeSnippetsLibraryModal: React.FC<CodeSnippetsLibraryModalProps> =
   onInsertCode,
   onAddLog
 }) => {
-  const isDark = theme === "dark";
+  const isDark = theme !== "light";
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedSnippet, setSelectedSnippet] = useState<CodeSnippet>(SNIPPETS_COLLECTION[0]);
@@ -446,10 +446,27 @@ export const CodeSnippetsLibraryModal: React.FC<CodeSnippetsLibraryModalProps> =
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Code Snippets and Component Library"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div
         className={`w-full max-w-5xl h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 ${
           isDark ? "bg-[#0f1017] border-zinc-800 text-zinc-100" : "bg-white border-slate-200 text-slate-800"
@@ -479,8 +496,12 @@ export const CodeSnippetsLibraryModal: React.FC<CodeSnippetsLibraryModalProps> =
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            aria-label="Close Code Snippets Library"
+            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"
+            }`}
           >
             <X className="w-5 h-5" />
           </button>
@@ -512,7 +533,7 @@ export const CodeSnippetsLibraryModal: React.FC<CodeSnippetsLibraryModalProps> =
           </div>
 
           {/* SEARCH INPUT */}
-          <div className="relative w-64">
+          <div className="relative w-full sm:w-64">
             <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-400" />
             <input
               type="text"
@@ -520,17 +541,17 @@ export const CodeSnippetsLibraryModal: React.FC<CodeSnippetsLibraryModalProps> =
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs outline-hidden ${
-                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-300"
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-300 text-slate-900"
               }`}
             />
           </div>
         </div>
 
         {/* CONTENT SPLIT PANE */}
-        <div className="flex-1 flex min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
           {/* SNIPPETS LIST */}
           <div
-            className={`w-80 border-r flex flex-col shrink-0 overflow-y-auto p-3 space-y-2 ${
+            className={`w-full md:w-80 max-h-52 md:max-h-none border-b md:border-b-0 md:border-r flex flex-col shrink-0 overflow-y-auto p-3 space-y-2 ${
               isDark ? "border-zinc-800/80 bg-zinc-950/40" : "border-slate-200 bg-slate-50/50"
             }`}
           >
@@ -551,17 +572,19 @@ export const CodeSnippetsLibraryModal: React.FC<CodeSnippetsLibraryModalProps> =
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-bold text-zinc-200">{snip.title}</span>
-                    <span className="text-[10px] uppercase font-bold text-indigo-400 font-mono">
+                    <span className={`font-bold ${isDark ? "text-zinc-200" : "text-slate-900"}`}>{snip.title}</span>
+                    <span className="text-[10px] uppercase font-bold text-indigo-500 font-mono">
                       {snip.language}
                     </span>
                   </div>
-                  <p className="text-[11px] text-zinc-400 line-clamp-2 mb-2">{snip.description}</p>
+                  <p className={`text-[11px] line-clamp-2 mb-2 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>{snip.description}</p>
                   <div className="flex items-center gap-1 flex-wrap">
                     {snip.tags.slice(0, 3).map(tag => (
                       <span
                         key={tag}
-                        className="px-1.5 py-0.2 rounded text-[9px] bg-zinc-800 text-zinc-400 font-mono"
+                        className={`px-1.5 py-0.2 rounded text-[9px] font-mono ${
+                          isDark ? "bg-zinc-800 text-zinc-400" : "bg-slate-200 text-slate-600"
+                        }`}
                       >
                         #{tag}
                       </span>
@@ -582,7 +605,7 @@ export const CodeSnippetsLibraryModal: React.FC<CodeSnippetsLibraryModalProps> =
           <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
             {/* SNIPPET HEADER */}
             <div
-              className={`p-4 border-b flex items-center justify-between gap-3 shrink-0 ${
+              className={`p-4 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
                 isDark ? "border-zinc-800 bg-zinc-900/30" : "border-slate-200 bg-white"
               }`}
             >
@@ -593,13 +616,15 @@ export const CodeSnippetsLibraryModal: React.FC<CodeSnippetsLibraryModalProps> =
                     {selectedSnippet.category}
                   </span>
                 </h3>
-                <p className="text-xs text-zinc-400 mt-0.5">{selectedSnippet.description}</p>
+                <p className={`text-xs mt-0.5 ${isDark ? "text-zinc-400" : "text-slate-600"}`}>{selectedSnippet.description}</p>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => copyToClipboard(selectedSnippet.code, selectedSnippet.id)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold hover:bg-zinc-800 cursor-pointer transition-colors"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                    isDark ? "border-zinc-700 hover:bg-zinc-800 text-zinc-200" : "border-slate-300 hover:bg-slate-100 text-slate-700"
+                  }`}
                 >
                   {copiedId === selectedSnippet.id ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400" />

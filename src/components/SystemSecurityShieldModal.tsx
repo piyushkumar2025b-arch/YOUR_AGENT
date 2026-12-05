@@ -116,12 +116,18 @@ export const SystemSecurityShieldModal: React.FC<SystemSecurityShieldModalProps>
   const [secStatus, setSecStatus] = useState(getSecurityProtectionStatus());
 
   useEffect(() => {
-    if (isOpen) {
-      ensureSessionToken().catch(() => {});
+    if (!isOpen) return;
+    let cancelled = false;
+    (async () => {
+      await ensureSessionToken().catch(() => {});
+      if (cancelled) return;
       fetchSecurityStats();
       fetchAuditReport();
       setSecStatus(getSecurityProtectionStatus());
-    }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen]);
 
   useEffect(() => {

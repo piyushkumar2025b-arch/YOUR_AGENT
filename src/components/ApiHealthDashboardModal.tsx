@@ -238,11 +238,11 @@ const INITIAL_ENDPOINTS: ApiEndpointTest[] = [
   },
   {
     id: "coingecko",
-    name: "CoinGecko Crypto Ping API",
+    name: "CoinGecko Crypto Market API",
     category: "data",
-    endpoint: "https://api.coingecko.com/api/v3/ping",
+    endpoint: "/api/crypto/live",
     method: "GET",
-    description: "Real-time cryptocurrency prices and blockchain market status",
+    description: "Real-time cryptocurrency prices and market telemetry via backend cache & Binance failover",
     icon: DollarSign,
     requiresKey: false,
     status: "idle"
@@ -723,7 +723,9 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
         </div>
 
         {/* SEARCH & CATEGORY FILTER */}
-        <div className="p-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3 bg-zinc-950">
+        <div className={`p-4 border-b flex flex-wrap items-center justify-between gap-3 ${
+          isDark ? "border-zinc-800 bg-zinc-950" : "border-slate-200 bg-white"
+        }`}>
           <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
             <input
@@ -731,7 +733,9 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search API endpoints by name or description..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl text-xs border outline-none bg-zinc-900 border-zinc-800 text-white focus:border-emerald-500"
+              className={`w-full pl-9 pr-3 py-2 rounded-xl text-xs border outline-none focus:border-emerald-500 ${
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+              }`}
             />
           </div>
 
@@ -743,7 +747,9 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all cursor-pointer ${
                   selectedCategory === cat
                     ? "bg-emerald-600 text-white shadow"
-                    : "bg-zinc-900 text-slate-400 hover:text-white"
+                    : isDark
+                    ? "bg-zinc-900 text-slate-400 hover:text-white"
+                    : "bg-slate-100 text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {cat}
@@ -763,15 +769,19 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
                   isDark ? "bg-zinc-900/60 border-zinc-800/80" : "bg-slate-50 border-slate-200"
                 }`}
               >
-                <div className="flex items-start gap-3 min-w-[260px] flex-1">
-                  <div className="p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-slate-200 shrink-0">
+                <div className="flex items-start gap-3 min-w-[240px] flex-1">
+                  <div className={`p-2.5 rounded-xl border shrink-0 ${
+                    isDark ? "bg-zinc-800 border-zinc-700 text-slate-200" : "bg-white border-slate-200 text-slate-700"
+                  }`}>
                     <Icon className="w-5 h-5 text-emerald-400" />
                   </div>
 
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-xs font-bold text-white">{item.name}</h4>
-                      <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-slate-400">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className={`text-xs font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{item.name}</h4>
+                      <span className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded ${
+                        isDark ? "bg-zinc-800 text-slate-400" : "bg-slate-200 text-slate-700"
+                      }`}>
                         {item.method}
                       </span>
                       {item.requiresKey && (
@@ -780,7 +790,7 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">{item.description}</p>
+                    <p className={`text-[11px] mt-0.5 line-clamp-1 ${isDark ? "text-slate-400" : "text-slate-600"}`}>{item.description}</p>
                     <p className="text-[10px] text-zinc-500 font-mono mt-0.5 truncate max-w-md">{item.endpoint}</p>
                   </div>
                 </div>
@@ -828,7 +838,10 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
                     <button
                       onClick={() => testSingleEndpoint(item.id)}
                       title="Run Diagnostic Test"
-                      className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-slate-200 text-xs font-bold cursor-pointer transition-all"
+                      aria-label={`Re-test ${item.name}`}
+                      className={`p-2 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                        isDark ? "bg-zinc-800 hover:bg-zinc-700 text-slate-200" : "bg-slate-200 hover:bg-slate-300 text-slate-700"
+                      }`}
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${item.status === "testing" ? "animate-spin text-emerald-400" : ""}`} />
                     </button>
@@ -836,7 +849,10 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
                     <button
                       onClick={() => setSelectedEndpoint(item)}
                       title="View Payload Sample"
-                      className="p-2 rounded-lg bg-zinc-800 hover:bg-emerald-600 hover:text-white text-slate-300 text-xs font-bold cursor-pointer transition-all"
+                      aria-label={`Inspect ${item.name} payload`}
+                      className={`p-2 rounded-lg hover:bg-emerald-600 hover:text-white text-xs font-bold cursor-pointer transition-all ${
+                        isDark ? "bg-zinc-800 text-slate-300" : "bg-slate-200 text-slate-700"
+                      }`}
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
@@ -849,20 +865,24 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
 
         {/* PAYLOAD INSPECTOR MODAL */}
         {selectedEndpoint && (
-          <div className="p-4 border-t border-zinc-800 bg-zinc-950 text-xs space-y-2">
+          <div className={`p-4 border-t text-xs space-y-2 ${
+            isDark ? "border-zinc-800 bg-zinc-950" : "border-slate-200 bg-slate-50"
+          }`}>
             <div className="flex items-center justify-between">
-              <span className="font-bold text-emerald-400 flex items-center gap-1.5">
+              <span className="font-bold text-emerald-500 flex items-center gap-1.5">
                 <Terminal className="w-4 h-4" /> Raw Payload Inspector: {selectedEndpoint.name}
               </span>
               <button
                 onClick={() => setSelectedEndpoint(null)}
-                className="text-slate-400 hover:text-white"
+                className={`cursor-pointer ${isDark ? "text-slate-400 hover:text-white" : "text-slate-600 hover:text-slate-900"}`}
               >
                 ✕ Close Inspector
               </button>
             </div>
-            <p className="text-slate-400">{selectedEndpoint.details}</p>
-            <pre className="p-3 rounded-xl bg-zinc-900 border border-zinc-800 text-emerald-300 font-mono text-[11px] max-h-36 overflow-y-auto custom-scrollbar">
+            <p className={isDark ? "text-slate-400" : "text-slate-600"}>{selectedEndpoint.details}</p>
+            <pre className={`p-3 rounded-xl border font-mono text-[11px] max-h-36 overflow-y-auto custom-scrollbar ${
+              isDark ? "bg-zinc-900 border-zinc-800 text-emerald-300" : "bg-white border-slate-200 text-slate-800"
+            }`}>
               {selectedEndpoint.rawSample || "No response sample available."}
             </pre>
           </div>

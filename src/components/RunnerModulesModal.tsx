@@ -105,11 +105,11 @@ services:
       className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
     >
       <div className={`w-full max-w-3xl rounded-2xl border shadow-2xl flex flex-col max-h-[85vh] overflow-hidden ${
-        theme === "dark" ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-800"
+        theme !== "light" ? "bg-zinc-900 border-zinc-800 text-white" : "bg-white border-slate-200 text-slate-800"
       }`}>
         {/* Modal Header */}
         <div className={`p-4 border-b flex items-center justify-between ${
-          theme === "dark" ? "border-zinc-800" : "border-slate-200"
+          theme !== "light" ? "border-zinc-800" : "border-slate-200"
         }`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0">

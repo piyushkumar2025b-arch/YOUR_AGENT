@@ -45,7 +45,7 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
   onSaveEnvFile,
   onAddLog
 }) => {
-  const isDark = theme === "dark";
+  const isDark = theme !== "light";
   const [activeTab, setActiveTab] = useState<"visual" | "raw">("visual");
 
   // State
@@ -226,10 +226,27 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Environment Variables and Secrets Vault"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div
         className={`w-full max-w-4xl max-h-[90vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 ${
           isDark ? "bg-[#0f1017] border-zinc-800 text-zinc-100" : "bg-white border-slate-200 text-slate-800"
@@ -269,7 +286,9 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
                 className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                   activeTab === "visual"
                     ? "bg-amber-500 text-black font-bold shadow-xs"
-                    : "text-zinc-400 hover:text-white"
+                    : isDark
+                    ? "text-zinc-400 hover:text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Table View
@@ -282,7 +301,9 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
                 className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                   activeTab === "raw"
                     ? "bg-amber-500 text-black font-bold shadow-xs"
-                    : "text-zinc-400 hover:text-white"
+                    : isDark
+                    ? "text-zinc-400 hover:text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Raw .env
@@ -290,8 +311,12 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+              aria-label="Close Secrets Vault"
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200"
+              }`}
             >
               <X className="w-5 h-5" />
             </button>
@@ -393,7 +418,7 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
                   <div className="col-span-2 text-right">Actions</div>
                 </div>
 
-                <div className="divide-y divide-zinc-800/60">
+                <div className={`divide-y ${isDark ? "divide-zinc-800/60" : "divide-slate-200"}`}>
                   {envVars.map(v => {
                     const isVisible = visibleValues[v.id];
                     return (
@@ -405,7 +430,7 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
                       >
                         <div className="col-span-4 flex items-center gap-2 overflow-hidden">
                           <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                          <span className="font-mono font-bold truncate text-zinc-200">{v.key}</span>
+                          <span className={`font-mono font-bold truncate ${isDark ? "text-zinc-200" : "text-slate-800"}`}>{v.key}</span>
                         </div>
 
                         <div className="col-span-6 flex items-center gap-2 font-mono">
@@ -490,7 +515,11 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
         >
           <button
             onClick={handleExportExample}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer transition-colors"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+              isDark
+                ? "border-zinc-700 text-zinc-400 hover:text-white hover:bg-zinc-800"
+                : "border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
           >
             <Download className="w-3.5 h-3.5" />
             Export .env.example
@@ -499,7 +528,9 @@ export const EnvSecretsVaultModal: React.FC<EnvSecretsVaultModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white cursor-pointer"
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
+              }`}
             >
               Close
             </button>

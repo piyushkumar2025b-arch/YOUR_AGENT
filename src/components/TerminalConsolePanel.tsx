@@ -101,9 +101,13 @@ export const TerminalConsolePanel: React.FC<TerminalConsolePanelProps> = ({
             value={customCommandInput}
             onChange={(e) => setCustomCommandInput(e.target.value)}
             placeholder={
-              activeFile.path.endsWith(".py") ? `python3 "${activeFile.path}"` :
-              activeFile.path.endsWith(".ts") || activeFile.path.endsWith(".tsx") ? `npx tsx "${activeFile.path}"` :
-              `node "${activeFile.path}"`
+              activeFile.path.endsWith(".py")
+                ? `python3 "${activeFile.path}"`
+                : activeFile.path.endsWith(".ts") || activeFile.path.endsWith(".tsx")
+                ? `npx tsx "${activeFile.path}"`
+                : activeFile.path.endsWith(".js") || activeFile.path.endsWith(".mjs") || activeFile.path.endsWith(".cjs")
+                ? `node "${activeFile.path}"`
+                : "Type a shell command (e.g. node script.js, python3 scripts/analyzer.py)..."
             }
             className="flex-1 bg-transparent border-none text-xs text-[#cccccc] placeholder-white/20 focus:outline-none font-mono"
             disabled={isTerminalRunning}

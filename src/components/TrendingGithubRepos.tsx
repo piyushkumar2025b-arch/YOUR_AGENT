@@ -285,6 +285,15 @@ export const TrendingGithubRepos: React.FC = () => {
     fetchTrendingRepos();
   }, [selectedLang, selectedCategoryIndex, patToken]);
 
+  useEffect(() => {
+    if (!inspectingRepo) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setInspectingRepo(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [inspectingRepo]);
+
   const handleCopyClone = (cloneUrl: string, repoId: number) => {
     navigator.clipboard.writeText(`git clone ${cloneUrl}.git`);
     setCopiedRepoId(repoId);
@@ -660,7 +669,15 @@ export const TrendingGithubRepos: React.FC = () => {
 
       {/* REPOSITORY INSPECTOR MODAL */}
       {inspectingRepo && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Repository Inspector: ${inspectingRepo.full_name}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setInspectingRepo(null);
+          }}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+        >
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95">
             {/* Modal Header */}
             <div className="p-4 md:p-6 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between gap-4">
@@ -687,6 +704,8 @@ export const TrendingGithubRepos: React.FC = () => {
               </div>
 
               <button
+                type="button"
+                aria-label="Close Repository Inspector"
                 onClick={() => setInspectingRepo(null)}
                 className="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-colors cursor-pointer"
               >

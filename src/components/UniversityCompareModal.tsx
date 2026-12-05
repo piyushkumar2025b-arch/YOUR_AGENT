@@ -28,7 +28,7 @@ export const UniversityCompareModal: React.FC<UniversityCompareModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isDark = theme === "dark";
+  const isDark = theme !== "light";
 
   return (
     <div
