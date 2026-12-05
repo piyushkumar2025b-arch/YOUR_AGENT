@@ -398,12 +398,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
             <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
               <div className={`flex items-center gap-1.5 font-mono shrink-0 ${isDark ? "text-white/90" : "text-slate-900"}`}>
                 <FileCode className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                <span className="font-semibold text-xs tracking-tight">{activeFile.path}</span>
-                {activeBadge && (
-                  <span className={`px-1 text-[8px] font-extrabold rounded ${activeBadge.colorClass} uppercase`}>
-                    {activeBadge.badge}
-                  </span>
-                )}
+                <span className="font-semibold text-xs">{activeFile.path}</span>
               </div>
 
               {/* Language Syntax Selector */}
@@ -435,7 +430,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
               </div>
 
               {/* Quick Actions for active file */}
-              <div className={`flex items-center gap-0.5 border-l pl-1.5 shrink-0 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+              <div className={`flex items-center gap-0.5 sm:border-l sm:pl-1.5 shrink-0 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <button
                   type="button"
                   onClick={() => {
@@ -458,7 +453,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
               </div>
 
               {/* Unified Runner & Tool Actions */}
-              <div className={`flex flex-wrap items-center gap-1 border-l pl-1.5 shrink-0 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+              <div className={`flex flex-wrap items-center gap-1 sm:border-l sm:pl-1.5 shrink-0 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <button
                   type="button"
                   onClick={() => handleRunActiveFile()}

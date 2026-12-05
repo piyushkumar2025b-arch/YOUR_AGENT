@@ -296,6 +296,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
     <>
       {/* SINGLE-ROW WORKSPACE TOOLBAR (36px height on both mobile & desktop) */}
       <div
+        data-testid="workspace-tabs-bar"
         className={`h-9 border-b px-2 flex flex-row items-center justify-between gap-1.5 shrink-0 z-20 transition-colors w-full relative select-none ${
           isDark ? "border-zinc-800 bg-[#121214] text-white" : "border-slate-200 bg-white text-slate-900"
         }`}
@@ -417,6 +418,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
           <button
             type="button"
             onClick={openToolsModal}
+            aria-label={`All Tools (${ADDITIONAL_CATALOG_TABS.length})`}
             className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
               isDark
                 ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
@@ -451,9 +453,9 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
           <div className={`text-[11px] font-mono tabular-figures shrink-0 hidden xl:flex items-center gap-2 pl-1 ${
             isDark ? "text-zinc-500" : "text-slate-500"
           }`}>
-            <span>{filesCount} Files</span>
+            <span>{filesCount} {filesCount === 1 ? "File" : "Files"}</span>
             <span>•</span>
-            <span>{agentActionsCount} Logs</span>
+            <span>{agentActionsCount} {agentActionsCount === 1 ? "Log" : "Logs"}</span>
           </div>
         </div>
       </div>

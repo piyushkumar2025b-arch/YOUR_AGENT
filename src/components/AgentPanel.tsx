@@ -722,8 +722,8 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
             </button>
           </div>
 
-          <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] font-semibold rounded-lg font-mono tabular-figures">
-            85% Memory Reduction
+          <span className="hidden xl:inline text-[11px] font-mono text-slate-500 dark:text-zinc-400 tabular-figures">
+            85% Context Saved
           </span>
 
           {/* Interrupt Button */}
@@ -844,26 +844,30 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
                 {/* Personal Wish / Goal */}
                 {agent.personalWish && (
-                  <div className="mt-2.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-400 flex items-start gap-2 font-medium">
-                    <Target className="w-4 h-4 text-amber-600 dark:text-amber-500 shrink-0 mt-0.5" />
-                    <span><strong>Goal:</strong> "{agent.personalWish}"</span>
+                  <div className="mt-2.5 pl-2.5 py-1 border-l-2 border-indigo-500/50 text-[11px] text-slate-600 dark:text-zinc-300 leading-relaxed">
+                    <span className="font-semibold text-slate-800 dark:text-zinc-100">Goal:</span> {agent.personalWish}
                   </div>
                 )}
 
                 {/* Instructions preview */}
                 {agent.instructions && (
-                  <p className="mt-2 text-[10px] text-slate-600 dark:text-slate-400 font-mono truncate bg-slate-100 dark:bg-zinc-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-800">
-                    📋 {agent.instructions}
+                  <p className="mt-2 text-[10px] text-slate-500 dark:text-zinc-400 font-mono truncate bg-slate-50 dark:bg-zinc-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-800">
+                    {agent.instructions}
                   </p>
                 )}
 
                 {/* Capabilities tags */}
-                <div className="flex flex-wrap gap-1 mt-2.5">
-                  {agent.capabilities.map((cap, idx) => (
-                    <span key={idx} className="text-[9px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-mono">
+                <div className="flex flex-wrap items-center gap-1 mt-2.5">
+                  {agent.capabilities.slice(0, 4).map((cap, idx) => (
+                    <span key={idx} className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-mono">
                       {cap}
                     </span>
                   ))}
+                  {agent.capabilities.length > 4 && (
+                    <span className="text-[10px] px-1.5 py-0.5 text-slate-400 dark:text-zinc-500 font-mono tabular-figures">
+                      +{agent.capabilities.length - 4} more
+                    </span>
+                  )}
                 </div>
 
                 {/* Agent Task Trigger & Real-Time Thinking Status */}

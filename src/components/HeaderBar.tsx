@@ -173,7 +173,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           />
         </div>
 
-        <span className={`font-semibold tracking-tight text-xs leading-tight truncate ${
+        <span className={`font-semibold tracking-normal text-xs leading-tight truncate ${
           isDark ? "text-zinc-100" : "text-slate-900"
         }`}>
           {workspaceTitle}

@@ -144,6 +144,7 @@ export const DotInteractiveCanvas: React.FC<DotInteractiveCanvasProps> = ({
       const radiusSq = 125 * 125;
       ctx.beginPath();
       const activeNodes: ParticleNode[] = [];
+      let hasMotion = false;
 
       for (let i = 0; i < gridNodes.length; i++) {
         const node = gridNodes[i];
@@ -160,12 +161,29 @@ export const DotInteractiveCanvas: React.FC<DotInteractiveCanvasProps> = ({
           }
         }
 
-        node.vx += (node.originX - node.x) * 0.04;
-        node.vy += (node.originY - node.y) * 0.04;
-        node.vx *= 0.84;
-        node.vy *= 0.84;
-        node.x += node.vx;
-        node.y += node.vy;
+        const dxOrigin = node.originX - node.x;
+        const dyOrigin = node.originY - node.y;
+        if (
+          Math.abs(dxOrigin) > 0.05 ||
+          Math.abs(dyOrigin) > 0.05 ||
+          Math.abs(node.vx) > 0.05 ||
+          Math.abs(node.vy) > 0.05 ||
+          node.activeFactor > 0.08
+        ) {
+          hasMotion = true;
+          node.vx += dxOrigin * 0.04;
+          node.vy += dyOrigin * 0.04;
+          node.vx *= 0.84;
+          node.vy *= 0.84;
+          node.x += node.vx;
+          node.y += node.vy;
+        } else {
+          node.x = node.originX;
+          node.y = node.originY;
+          node.vx = 0;
+          node.vy = 0;
+          node.activeFactor = 0;
+        }
 
         if (node.activeFactor > 0.08) {
           node.activeFactor *= 0.92;
@@ -190,16 +208,34 @@ export const DotInteractiveCanvas: React.FC<DotInteractiveCanvasProps> = ({
         ctx.fill();
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      if (hasMotion || mouse.active) {
+        animationFrameId = requestAnimationFrame(render);
+      } else {
+        animationFrameId = 0;
+      }
     };
 
-    animationFrameId = requestAnimationFrame(render);
+    const wakeAnimation = () => {
+      if (isVisible && !animationFrameId) {
+        animationFrameId = requestAnimationFrame(render);
+      }
+    };
+
+    const handleMouseMoveWake = (e: MouseEvent) => {
+      handleMouseMove(e);
+      wakeAnimation();
+    };
+
+    window.removeEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMoveWake, { passive: true });
+    drawStatic();
 
     return () => {
       observer.disconnect();
       if (resizeTimer) clearTimeout(resizeTimer);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mousemove", handleMouseMoveWake);
       document.removeEventListener("mouseleave", handleMouseLeave);
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
     };
