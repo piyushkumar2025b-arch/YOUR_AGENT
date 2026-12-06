@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from "react";
 import { 
-  Sparkles, 
   Download, 
   Plus, 
   Trash2, 
@@ -330,7 +329,7 @@ export default function App() {
   const [isSecretsVaultOpen, setIsSecretsVaultOpen] = useState<boolean>(false);
   const [isSnippetsLibraryOpen, setIsSnippetsLibraryOpen] = useState<boolean>(false);
   const [unresolvedErrorCount, setUnresolvedErrorCount] = useState<number>(0);
-  const [showCodeMap, setShowCodeMap] = useState<boolean>(true);
+  const [showCodeMap, setShowCodeMap] = useState<boolean>(false);
 
   useEffect(() => {
     const unsub = errorHandler.subscribe((logs) => {
@@ -1112,11 +1111,11 @@ export default function App() {
           className={`group py-1.5 pr-2 flex items-center justify-between cursor-pointer transition-colors border-l-2 rounded-r-md ${
             isSelected 
               ? (isDarkTheme
-                  ? "bg-indigo-500/15 text-indigo-300 border-indigo-400 font-medium"
-                  : "bg-indigo-50/90 text-indigo-700 border-indigo-500 font-medium")
+                  ? "bg-zinc-800/80 text-white border-zinc-200 font-medium"
+                  : "bg-slate-100 text-slate-950 border-slate-900 font-medium")
               : (isDarkTheme
-                  ? "border-transparent text-zinc-300 hover:bg-zinc-800/80 hover:text-white hover:border-indigo-400/60"
-                  : "border-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 hover:border-indigo-300")
+                  ? "border-transparent text-zinc-300 hover:bg-zinc-800/60 hover:text-white hover:border-zinc-600"
+                  : "border-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-950 hover:border-slate-300")
           }`}
           onClick={handleNodeClick}
         >
@@ -1131,12 +1130,12 @@ export default function App() {
             
             {isFolder ? (
               isExpanded ? (
-                <FolderOpen className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <FolderOpen className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               ) : (
-                <Folder className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <Folder className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               )
             ) : (
-              <FileCode className={`w-3.5 h-3.5 shrink-0 ${badgeInfo?.iconColor || (isSelected ? "text-indigo-400" : "text-slate-400")}`} />
+              <FileCode className={`w-3.5 h-3.5 shrink-0 ${badgeInfo?.iconColor || (isSelected ? "text-zinc-200" : "text-slate-400")}`} />
             )}
 
             <span className="text-xs font-mono truncate">{node.name}</span>
@@ -1163,7 +1162,7 @@ export default function App() {
                     setIsAddingFile(true);
                     setNewFileName(`${node.path}/`);
                   }}
-                  className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer transition-all"
+                  className="p-1 rounded text-slate-400 hover:text-zinc-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-zinc-700 cursor-pointer transition-colors"
                   title="New File inside folder"
                 >
                   <Plus className="w-3 h-3" />
@@ -1174,7 +1173,7 @@ export default function App() {
                     setIsAddingFolder(true);
                     setNewFolderName(`${node.path}/`);
                   }}
-                  className="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer transition-all"
+                  className="p-1 rounded text-slate-400 hover:text-zinc-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-zinc-700 cursor-pointer transition-colors"
                   title="New Folder inside folder"
                 >
                   <FolderPlus className="w-3 h-3" />
@@ -3497,7 +3496,9 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
           <div className={`rounded-2xl p-8 max-w-sm w-full text-center space-y-5 border ${
             isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#101218] border-zinc-800"
           }`}>
-            <div className="w-10 h-10 rounded-lg bg-indigo-600 text-white text-sm font-bold flex items-center justify-center mx-auto">
+            <div className={`w-10 h-10 rounded-lg text-sm font-bold flex items-center justify-center mx-auto ${
+              isLight ? "bg-slate-900 text-white" : "bg-zinc-800 border border-zinc-700 text-zinc-100"
+            }`}>
               SF
             </div>
 
@@ -3505,15 +3506,15 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
               <h2 className={`text-lg font-bold tracking-tight ${isLight ? "text-slate-900" : "text-white"}`}>
                 {workspaceTitle}
               </h2>
-              <p className={`text-xs font-mono ${isLight ? "text-indigo-600" : "text-indigo-400"}`}>
+              <p className={`text-xs font-mono ${isLight ? "text-slate-600" : "text-zinc-400"}`}>
                 {workspaceLoadingMsg}
               </p>
             </div>
 
             <div className={`w-full h-1 rounded-full overflow-hidden ${
-              isLight ? "bg-slate-100" : "bg-zinc-800"
+              isLight ? "bg-slate-200" : "bg-zinc-800"
             }`}>
-              <div className="bg-indigo-600 h-full w-2/3 rounded-full" />
+              <div className={`h-full w-2/3 rounded-full ${isLight ? "bg-slate-900" : "bg-zinc-200"}`} />
             </div>
           </div>
         </div>
@@ -3558,7 +3559,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
     <div 
       id="workspace-container" 
       style={{ fontSize: `${borderSettings.uiTextScale}%` }}
-      className={`h-screen max-h-screen flex flex-col font-sans selection:bg-indigo-500/20 antialiased overflow-hidden transition-colors duration-200 ${
+      className={`h-screen max-h-screen flex flex-col font-sans selection:bg-blue-500/20 antialiased overflow-hidden transition-colors duration-200 ${
         theme === "dark" ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-slate-900"
       }`}
     >
@@ -3576,7 +3577,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
         }
         ${borderSettings.borderGlow ? `
           .border, .border-b, .border-t, .border-l, .border-r {
-            box-shadow: 0 0 8px rgba(99, 102, 241, ${borderSettings.borderOpacity / 200}) !important;
+            box-shadow: 0 0 8px rgba(59, 130, 246, ${borderSettings.borderOpacity / 200}) !important;
           }
         ` : ''}
       `}</style>
@@ -3642,19 +3643,23 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
           >
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all cursor-pointer group relative"
+              className={`p-2 rounded-lg transition-colors cursor-pointer group relative ${
+                theme === "dark"
+                  ? "bg-zinc-100 hover:bg-white text-zinc-950"
+                  : "bg-slate-900 hover:bg-slate-800 text-white"
+              }`}
               title="Expand AI Sidebar (Ctrl+B)"
             >
               <PanelLeftOpen className="w-4 h-4" />
               <span className="absolute left-12 top-1.5 whitespace-nowrap bg-zinc-900 text-white text-[10px] font-mono px-2 py-1 rounded shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 border border-zinc-700">
-                Open AI Sidebar (Ctrl+B)
+                Open Assistant (Ctrl+B)
               </span>
             </button>
 
             <button
               onClick={() => setIsSidebarOpen(true)}
               className={`p-2 rounded-lg transition-colors cursor-pointer group relative ${
-                theme === "dark" ? "hover:bg-zinc-800 text-indigo-400" : "hover:bg-slate-100 text-indigo-600"
+                theme === "dark" ? "hover:bg-zinc-800 text-zinc-300" : "hover:bg-slate-100 text-slate-700"
               }`}
               title="Assistant Chat (Click to open)"
             >
@@ -3670,7 +3675,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
               type="button"
               onClick={() => setIsSidebarOpen(true)}
               aria-label="Open Assistant Sidebar"
-              className="text-[10px] font-medium tracking-wider text-zinc-500 cursor-pointer hover:text-indigo-400 transition-colors transform -rotate-90 whitespace-nowrap mb-6 bg-transparent border-none p-1"
+              className="text-[10px] font-medium tracking-wider text-zinc-500 cursor-pointer hover:text-zinc-300 transition-colors transform -rotate-90 whitespace-nowrap mb-6 bg-transparent border-none p-1"
             >
               Assistant
             </button>

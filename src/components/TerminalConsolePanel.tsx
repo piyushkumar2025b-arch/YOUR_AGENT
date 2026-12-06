@@ -49,10 +49,10 @@ export const TerminalConsolePanel: React.FC<TerminalConsolePanelProps> = ({
         {/* Terminal Header */}
         <div className="h-8 bg-[#252526] border-b border-white/5 px-4 flex items-center justify-between select-none shrink-0">
           <div className="flex items-center gap-2">
-            <Terminal className="w-3.5 h-3.5 text-indigo-400" />
+            <Terminal className="w-3.5 h-3.5 text-sky-400" />
             <span className="text-xs font-medium text-white/80">Terminal</span>
             {isTerminalRunning && (
-              <span className="text-[11px] text-indigo-400 font-medium">Running...</span>
+              <span className="text-[11px] text-sky-400 font-medium">Running...</span>
             )}
             {terminalExitCode !== null && (
               <span className={`text-[11px] font-mono ${
@@ -82,7 +82,7 @@ export const TerminalConsolePanel: React.FC<TerminalConsolePanelProps> = ({
         <div className="flex-1 p-4 overflow-y-auto text-xs leading-normal font-mono scrollbar-thin scrollbar-thumb-white/10 whitespace-pre-wrap select-text selection:bg-white/20">
           {terminalOutput}
           {isTerminalRunning && (
-            <div className="inline-block h-3 w-1.5 bg-indigo-500 animate-pulse ml-0.5"></div>
+            <div className="inline-block h-3 w-1.5 bg-sky-500 animate-pulse ml-0.5"></div>
           )}
         </div>
 

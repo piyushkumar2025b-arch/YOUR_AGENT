@@ -56,6 +56,6 @@ test("buildLocalhostPreviewHtml produces zero local script/link tags and include
   assert.equal(html.includes('href="styles.css"'), false);
   assert.equal(html.includes("document.readyState !== 'loading'"), true);
   assert.equal(html.includes("function renderDashboard"), true);
-  assert.equal(html.includes("Diversified Studio Sandbox"), true);
+  assert.equal(html.includes("Release Tracker Sandbox"), true);
   assert.equal(html.includes('class="bg-slate-950'), true);
 });

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { 
-  Cpu, Sparkles, Play, CheckCircle2, AlertCircle, 
-  ArrowRight, Layers, RefreshCw, Plus, Trash2, FileCode,
+  Cpu, Layers, Play, CheckCircle2, AlertCircle, 
+  ArrowRight, RefreshCw, Plus, Trash2, FileCode,
   Square, Clock, ShieldAlert, BookOpen, Target, Settings2,
   X, Check, FileText, Globe, Terminal, Edit3, PauseCircle, RotateCcw
 } from "lucide-react";
@@ -111,7 +111,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   const [showAddAgentModal, setShowAddAgentModal] = useState<boolean>(false);
   const [newAgentName, setNewAgentName] = useState<string>("");
   const [newAgentRole, setNewAgentRole] = useState<string>("");
-  const [newAgentAvatar, setNewAgentAvatar] = useState<string>("🤖");
+  const [newAgentAvatar, setNewAgentAvatar] = useState<string>("AG");
   const [newAgentDesc, setNewAgentDesc] = useState<string>("");
   const [newAgentCapabilities, setNewAgentCapabilities] = useState<string>("TypeScript, React, Security");
   const [newAgentInstructions, setNewAgentInstructions] = useState<string>("Write clean, production-ready code with complete error handling.");
@@ -222,7 +222,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
       id: agentId,
       name: newAgentName,
       role: newAgentRole,
-      avatar: newAgentAvatar || "🤖",
+      avatar: newAgentAvatar || "AG",
       description: newAgentDesc || `${newAgentRole} for autonomous workflow execution.`,
       capabilities: newAgentCapabilities.split(",").map(c => c.trim()).filter(Boolean),
       status: "idle",
@@ -679,29 +679,33 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
         theme === "dark" ? "border-zinc-800 bg-zinc-900/90" : "border-slate-200 bg-white"
       }`}>
         <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2 bg-indigo-50 dark:bg-indigo-950/50 rounded-xl text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 shrink-0">
-            <Cpu className="w-5 h-5" />
+          <div className={`p-2 rounded-lg border shrink-0 ${
+            theme === "dark" ? "bg-zinc-900 border-zinc-800 text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-800"
+          }`}>
+            <Cpu className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold flex flex-wrap items-center gap-2">
-              Custom Multi-Agent Workflow Ecosystem
-              <span className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 font-mono border border-indigo-500/20 font-semibold shrink-0 tabular-figures">
+            <h2 className="text-sm font-semibold flex flex-wrap items-center gap-2">
+              Multi-Agent Workflow Orchestrator
+              <span className={`text-[10px] px-2 py-0.5 rounded font-mono border font-medium shrink-0 tabular-figures ${
+                theme === "dark" ? "bg-zinc-800 text-zinc-300 border-zinc-700" : "bg-slate-100 text-slate-700 border-slate-200"
+              }`}>
                 {agents.length} Agents
               </span>
             </h2>
-            <p className="text-[11px] text-slate-500 dark:text-zinc-400">Design your multi-agent architecture with instructions & interrupt controls</p>
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400">Configure specialist roles, execution pipelines, and interrupt controls</p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 max-w-full">
           {/* Pipeline Mode Selector */}
-          <div className="flex items-center bg-slate-100 dark:bg-zinc-800 p-1 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-semibold">
+          <div className="flex items-center bg-slate-100 dark:bg-zinc-800 p-1 rounded-lg border border-slate-200 dark:border-zinc-700 text-xs font-medium">
             <button
               type="button"
               onClick={() => setPipelineMode("sequential")}
-              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
                 pipelineMode === "sequential"
-                  ? "bg-indigo-600 text-white"
+                  ? (theme === "dark" ? "bg-zinc-100 text-zinc-950 font-semibold" : "bg-slate-900 text-white font-semibold")
                   : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               }`}
               title="Sequential Pipelining: Step N receives zipped output of Step N-1"
@@ -711,14 +715,14 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
             <button
               type="button"
               onClick={() => setPipelineMode("parallel")}
-              className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
                 pipelineMode === "parallel"
-                  ? "bg-indigo-600 text-white"
+                  ? (theme === "dark" ? "bg-zinc-100 text-zinc-950 font-semibold" : "bg-slate-900 text-white font-semibold")
                   : "text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               }`}
               title="Parallel Swarm: Execute independent steps concurrently"
             >
-              <Sparkles className="w-3.5 h-3.5" /> Fast Parallel
+              <Layers className="w-3.5 h-3.5" /> Fast Parallel
             </button>
           </div>
 
@@ -731,7 +735,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
             <button
               type="button"
               onClick={handleInterruptExecution}
-              className="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+              className="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <PauseCircle className="w-4 h-4" /> Interrupt Output
             </button>
@@ -739,19 +743,19 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
           <button
             onClick={() => setShowAddAgentModal(true)}
-            className="bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-100 text-xs font-bold px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 border border-slate-200 dark:border-zinc-700"
+            className="bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-100 text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 border border-slate-200 dark:border-zinc-700"
           >
-            <Plus className="w-4 h-4 text-indigo-500" /> Add Custom Agent
+            <Plus className="w-4 h-4 text-blue-500" /> Add Custom Agent
           </button>
 
           <button
             onClick={handleRunPipeline}
             disabled={isRunningPipeline || activeWorkflow.length === 0}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-400 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-md transition-all active:scale-95 cursor-pointer flex items-center gap-1.5"
+            className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-400 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5"
           >
             {isRunningPipeline ? (
               <>
-                <RefreshCw className="w-4 h-4 animate-spin text-amber-300" />
+                <RefreshCw className="w-4 h-4 animate-spin text-amber-200" />
                 <span>Thinking... ({thinkingTime}s)</span>
               </>
             ) : (
@@ -765,17 +769,17 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
       </div>
 
       {/* MAIN BODY GRID */}
-      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden p-3 sm:p-5 gap-4 sm:gap-5 min-h-0">
+      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden p-3 sm:p-5 gap-4 sm:gap-5 min-w-0 min-h-0">
         
         {/* LEFT 5 COLS: AGENTS FLOW MANAGER */}
         <div className="lg:col-span-5 flex flex-col gap-4 lg:overflow-y-auto lg:pr-1 min-w-0">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Cpu className="w-4 h-4 text-indigo-500" /> Workflows ({agents.length})
+            <h3 className="text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Cpu className="w-4 h-4 text-blue-500" /> Workflows ({agents.length})
             </h3>
             <button
               onClick={() => setShowAddAgentModal(true)}
-              className="text-[11px] font-bold text-indigo-500 hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-[11px] font-semibold text-blue-500 hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Create Workflow
             </button>
@@ -783,21 +787,23 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
           {/* EMPTY STATE */}
           {agents.length === 0 && (
-            <div className={`p-8 rounded-2xl border border-dashed text-center flex flex-col items-center justify-center gap-3 ${
+            <div className={`p-8 rounded-xl border border-dashed text-center flex flex-col items-center justify-center gap-3 ${
               theme === "dark" ? "border-zinc-800 bg-zinc-900/40" : "border-slate-200 bg-white"
             }`}>
-              <div className="p-3 bg-indigo-500/10 text-indigo-500 rounded-2xl">
+              <div className="p-3 bg-blue-500/10 text-blue-500 rounded-xl">
                 <Cpu className="w-8 h-8" />
               </div>
               <div>
-                <h4 className="text-xs font-bold">No Agents in Workflow</h4>
+                <h4 className="text-xs font-semibold">No Agents in Workflow</h4>
                 <p className="text-[11px] text-slate-400 max-w-xs mt-1">
                   Build your custom multi-agent team from scratch. Define roles, personal goals, system instructions, and file resources.
                 </p>
               </div>
               <button
                 onClick={() => setShowAddAgentModal(true)}
-                className="mt-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                className={`mt-2 text-xs font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  theme === "dark" ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+                }`}
               >
                 <Plus className="w-4 h-4" /> Add Your First Agent
               </button>
@@ -809,9 +815,9 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
             {agents.map((agent) => (
               <div 
                 key={agent.id}
-                className={`p-4 rounded-2xl border transition-all shadow-xs ${
+                className={`p-4 rounded-xl border transition-colors ${
                   agent.status === "working" 
-                    ? "border-indigo-500 bg-indigo-50/20 dark:bg-indigo-950/30 ring-2 ring-indigo-500/50 glow-indigo-hover" 
+                    ? "border-blue-500 bg-blue-50/20 dark:bg-blue-950/20 ring-1 ring-blue-500/40" 
                     : agent.status === "completed"
                     ? "border-emerald-500/50 bg-emerald-50/10 dark:bg-emerald-950/20"
                     : agent.status === "interrupted"
@@ -821,11 +827,11 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl p-1.5 bg-slate-100 dark:bg-zinc-800 rounded-xl shadow-2xs">{agent.avatar}</span>
+                    <span className="text-base font-mono font-bold px-2 py-1.5 bg-slate-100 dark:bg-zinc-800 rounded-lg">{agent.avatar}</span>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <h4 className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         {agent.name}
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-500 font-bold">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-medium">
                           {agent.role}
                         </span>
                       </h4>
@@ -844,7 +850,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
                 {/* Personal Wish / Goal */}
                 {agent.personalWish && (
-                  <div className="mt-2.5 pl-2.5 py-1 border-l-2 border-indigo-500/50 text-[11px] text-slate-600 dark:text-zinc-300 leading-relaxed">
+                  <div className="mt-2.5 pl-2.5 py-1 border-l-2 border-zinc-600/60 text-[11px] text-slate-600 dark:text-zinc-300 leading-relaxed">
                     <span className="font-semibold text-slate-800 dark:text-zinc-100">Goal:</span> {agent.personalWish}
                   </div>
                 )}
@@ -859,7 +865,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                 {/* Capabilities tags */}
                 <div className="flex flex-wrap items-center gap-1 mt-2.5">
                   {agent.capabilities.slice(0, 4).map((cap, idx) => (
-                    <span key={idx} className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-mono">
+                    <span key={idx} className="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-mono">
                       {cap}
                     </span>
                   ))}
@@ -882,7 +888,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                     )}
                   </span>
 
-                  <span className={`text-[9px] font-semibold px-2 py-0.5 rounded-md capitalize border ${
+                  <span className={`text-[9px] font-semibold px-2 py-0.5 rounded capitalize border ${
                     agent.status === "working"
                       ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
                       : agent.status === "completed"
@@ -902,12 +908,12 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
         {/* RIGHT 7 COLS: PARALLEL WORKFLOW PIPELINE BUILDER */}
         <div className="lg:col-span-7 flex flex-col gap-4 lg:overflow-hidden min-w-0">
           
-          <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col flex-1 lg:overflow-hidden shadow-sm min-w-0 ${
+          <div className={`p-4 sm:p-5 rounded-xl border flex flex-col flex-1 lg:overflow-hidden min-w-0 ${
             theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
           }`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3 shrink-0">
-              <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                <Layers className="w-4 h-4 text-indigo-500 shrink-0" /> Sequential Workflow Sequence ({activeWorkflow.length} Steps)
+              <h3 className="text-xs font-semibold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                <Layers className="w-4 h-4 text-blue-500 shrink-0" /> Sequential Workflow Sequence ({activeWorkflow.length} Steps)
               </h3>
 
               {activeRunningStepId && (
@@ -922,14 +928,14 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
             {/* Quick Chain Presets Selector Bar */}
             <div className="mb-3 shrink-0 flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-400" /> Presets:
+              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
+                Presets:
               </span>
               {SUGGESTED_WORKFLOW_CHAINS.map(chain => (
                 <button
                   key={chain.id}
                   onClick={() => handleLoadPresetChain(chain.id)}
-                  className="px-2.5 py-1 bg-slate-100 dark:bg-zinc-800/80 hover:bg-indigo-500/10 hover:text-indigo-500 dark:hover:bg-indigo-950/40 border border-slate-200 dark:border-zinc-700/80 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-zinc-300 transition-all shrink-0 cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1 bg-slate-100 dark:bg-zinc-800/80 hover:bg-slate-200 dark:hover:bg-zinc-700 border border-slate-200 dark:border-zinc-700/80 rounded-md text-[11px] font-medium text-slate-700 dark:text-zinc-300 transition-colors shrink-0 cursor-pointer flex items-center gap-1"
                   title={chain.description}
                 >
                   <span>{chain.icon}</span>
@@ -942,7 +948,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
             <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               {activeWorkflow.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center border border-dashed border-slate-200 dark:border-zinc-800 rounded-xl p-6 text-center text-slate-400">
-                  <FileText className="w-8 h-8 mb-2 opacity-50 text-indigo-500" />
+                  <FileText className="w-8 h-8 mb-2 opacity-50 text-blue-500" />
                   <p className="text-xs font-semibold">No workflow steps defined yet.</p>
                   <p className="text-[11px] opacity-75 mt-0.5">Use the form below to assign a task to any agent.</p>
                 </div>
@@ -964,11 +970,11 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                           : (theme === "dark" ? "border-zinc-800 bg-zinc-950/50" : "border-slate-200 bg-slate-50")
                       }`}
                     >
-                      <div className="flex items-center justify-between font-bold text-slate-800 dark:text-white mb-1.5">
+                      <div className="flex items-center justify-between font-semibold text-slate-800 dark:text-white mb-1.5">
                         <span className="flex items-center gap-2">
-                          <span className="text-base">{assignedAgent?.avatar || "🤖"}</span>
+                          <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-zinc-800">{assignedAgent?.avatar || "AG"}</span>
                           <span>{step.title}</span>
-                          <span className="text-[10px] text-indigo-500 font-mono font-normal bg-indigo-500/10 px-2 py-0.5 rounded">
+                          <span className="text-[10px] text-slate-500 dark:text-zinc-400 font-mono font-normal bg-slate-200/70 dark:bg-zinc-800 px-2 py-0.5 rounded">
                             {assignedAgent?.name || "Unassigned"}
                           </span>
                         </span>
@@ -989,7 +995,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                                 <>
                                   <button
                                     onClick={() => handleRerunStep(step.id)}
-                                    className="text-slate-400 hover:text-indigo-400 p-1 rounded cursor-pointer transition-colors"
+                                    className="text-slate-400 hover:text-zinc-200 p-1 rounded cursor-pointer transition-colors"
                                     title="Re-run this step"
                                   >
                                     <RefreshCw className="w-3.5 h-3.5" />
@@ -1028,7 +1034,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
 
                       {step.targetPath && (
                         <div className="mb-2">
-                          <span className="text-[10px] bg-indigo-50 dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 font-mono px-2 py-0.5 rounded border border-indigo-100 dark:border-zinc-700">
+                          <span className="text-[10px] bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-mono px-2 py-0.5 rounded border border-slate-200 dark:border-zinc-700">
                             Target File: {step.targetPath}
                           </span>
                         </div>
@@ -1045,7 +1051,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                                 </span>
                               ) : null}
                               {step.tokensEstimated ? (
-                                <span className="text-indigo-400 font-bold bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">
+                                <span className="text-sky-400 font-bold bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">
                                   ⚡ {step.tokensEstimated.toLocaleString()} tokens ({step.tokensPerSec} t/s)
                                 </span>
                               ) : null}
@@ -1058,7 +1064,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                             </div>
                             <button
                               onClick={() => setInspectOutputStep(step)}
-                              className="text-indigo-400 hover:underline font-bold cursor-pointer shrink-0 ml-1"
+                              className="text-blue-400 hover:underline font-bold cursor-pointer shrink-0 ml-1"
                             >
                               Expand View ↗
                             </button>
@@ -1080,14 +1086,14 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   value={stepTitle}
                   onChange={(e) => setStepTitle(e.target.value)}
                   placeholder="Step Title (e.g. 'Build Auth Module')"
-                  className="bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-xl text-xs p-2.5 focus:outline-none focus:border-indigo-500"
+                  className="bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-lg text-xs p-2.5 focus:outline-none focus:border-blue-500"
                 />
 
                 <select
                   value={selectedAgentId}
                   onChange={(e) => setSelectedAgentId(e.target.value)}
                   disabled={agents.length === 0}
-                  className="bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-xl text-xs p-2.5 font-bold focus:outline-none focus:border-indigo-500"
+                  className="bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-lg text-xs p-2.5 font-semibold focus:outline-none focus:border-blue-500"
                 >
                   <option value="">-- Assign Agent --</option>
                   {agents.map(a => (
@@ -1102,7 +1108,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   value={customTaskPrompt}
                   onChange={(e) => setCustomTaskPrompt(e.target.value)}
                   placeholder="Task instruction prompt for this step..."
-                  className="flex-1 min-w-0 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-xl text-xs p-2.5 focus:outline-none focus:border-indigo-500"
+                  className="flex-1 min-w-0 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-lg text-xs p-2.5 focus:outline-none focus:border-blue-500"
                 />
 
                 <input
@@ -1110,13 +1116,15 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   value={targetFilePath}
                   onChange={(e) => setTargetFilePath(e.target.value)}
                   placeholder="Target File (Optional, e.g. src/auth.ts)"
-                  className="w-full sm:w-48 min-w-0 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-xl text-xs p-2.5 focus:outline-none focus:border-indigo-500 font-mono"
+                  className="w-full sm:w-48 min-w-0 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 rounded-lg text-xs p-2.5 focus:outline-none focus:border-blue-500 font-mono"
                 />
 
                 <button
                   type="submit"
                   disabled={agents.length === 0 || !customTaskPrompt.trim()}
-                  className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-300 dark:disabled:bg-zinc-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shrink-0"
+                  className={`px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-40 ${
+                    theme === "dark" ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+                  }`}
                 >
                   <Plus className="w-4 h-4" /> Add Step
                 </button>
@@ -1143,7 +1151,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
           }`}>
             <div className="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-zinc-800">
               <h3 className="text-base font-bold flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-indigo-500" /> Create Custom Workflow
+                <Cpu className="w-5 h-5 text-blue-500" /> Create Custom Workflow
               </h3>
               <button
                 onClick={() => setShowAddAgentModal(false)}
@@ -1165,18 +1173,18 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                     value={newAgentName}
                     onChange={(e) => setNewAgentName(e.target.value)}
                     placeholder="e.g. Lead Refactoring Specialist"
-                    className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl p-2.5 focus:outline-none focus:border-indigo-500 font-semibold"
+                    className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg p-2.5 focus:outline-none focus:border-blue-500 font-semibold"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-400">Avatar Emoji</label>
+                  <label className="font-bold text-slate-400">Badge Code</label>
                   <input
                     type="text"
                     value={newAgentAvatar}
                     onChange={(e) => setNewAgentAvatar(e.target.value)}
-                    placeholder="🤖"
-                    className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl p-2.5 text-center text-lg focus:outline-none focus:border-indigo-500"
+                    placeholder="AG"
+                    className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg p-2.5 text-center font-mono text-sm focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -1189,7 +1197,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   value={newAgentRole}
                   onChange={(e) => setNewAgentRole(e.target.value)}
                   placeholder="e.g. System Security Auditor"
-                  className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl p-2.5 focus:outline-none focus:border-indigo-500 font-semibold"
+                  className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg p-2.5 focus:outline-none focus:border-blue-500 font-semibold"
                 />
               </div>
 
@@ -1200,7 +1208,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   value={newAgentPersonalWish}
                   onChange={(e) => setNewAgentPersonalWish(e.target.value)}
                   placeholder="e.g. Achieve 100% zero latency & complete clean TypeScript code."
-                  className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl p-2.5 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg p-2.5 focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -1211,7 +1219,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   value={newAgentInstructions}
                   onChange={(e) => setNewAgentInstructions(e.target.value)}
                   placeholder="Define strict instructions for this agent..."
-                  className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl p-2.5 focus:outline-none focus:border-indigo-500 font-mono text-[11px]"
+                  className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg p-2.5 focus:outline-none focus:border-blue-500 font-mono text-[11px]"
                 />
               </div>
 
@@ -1222,16 +1230,16 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                   value={newAgentCapabilities}
                   onChange={(e) => setNewAgentCapabilities(e.target.value)}
                   placeholder="TypeScript, Security, React Hooks"
-                  className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-xl p-2.5 focus:outline-none focus:border-indigo-500 font-mono text-[11px]"
+                  className="w-full bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg p-2.5 focus:outline-none focus:border-blue-500 font-mono text-[11px]"
                 />
               </div>
 
               {/* Resource File Selectors */}
               <div className="space-y-1">
                 <label className="font-bold text-slate-400">Attach Workspace File Resources</label>
-                <div className="max-h-24 overflow-y-auto border border-slate-200 dark:border-zinc-800 rounded-xl p-2 space-y-1 bg-slate-50 dark:bg-zinc-950">
+                <div className="max-h-24 overflow-y-auto border border-slate-200 dark:border-zinc-800 rounded-lg p-2 space-y-1 bg-slate-50 dark:bg-zinc-950">
                   {files.map(f => (
-                    <label key={f.path} className="flex items-center gap-2 cursor-pointer hover:text-indigo-400">
+                    <label key={f.path} className="flex items-center gap-2 cursor-pointer hover:text-blue-400">
                       <input
                         type="checkbox"
                         checked={selectedResources.includes(f.path)}
@@ -1239,7 +1247,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                           if (e.target.checked) setSelectedResources(prev => [...prev, f.path]);
                           else setSelectedResources(prev => prev.filter(p => p !== f.path));
                         }}
-                        className="accent-indigo-600 rounded"
+                        className="accent-blue-600 rounded"
                       />
                       <span className="font-mono text-[11px] truncate">{f.path}</span>
                     </label>
@@ -1251,13 +1259,15 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
                 <button
                   type="button"
                   onClick={() => setShowAddAgentModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-slate-400 hover:text-white font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2 rounded-xl cursor-pointer shadow-md"
+                  className={`font-semibold px-5 py-2 rounded-lg cursor-pointer ${
+                    theme === "dark" ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+                  }`}
                 >
                   Create & Save Agent
                 </button>
@@ -1284,7 +1294,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
           }`}>
             <div className="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-zinc-800">
               <h3 className="text-sm font-bold flex items-center gap-2">
-                <Terminal className="w-5 h-5 text-indigo-500 shrink-0" />
+                <Terminal className="w-5 h-5 text-blue-500 shrink-0" />
                 Execution Output: {inspectOutputStep.title}
               </h3>
               <button
@@ -1303,7 +1313,9 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
             <div className="flex justify-end">
               <button
                 onClick={() => setInspectOutputStep(null)}
-                className="bg-indigo-600 text-white px-5 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                className={`px-5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+                  theme === "dark" ? "bg-zinc-100 text-zinc-950" : "bg-slate-900 text-white"
+                }`}
               >
                 Close Output
               </button>

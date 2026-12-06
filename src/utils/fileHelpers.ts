@@ -124,8 +124,8 @@ export const getFileBadgeAndIcon = (filePath?: string) => {
   if (["sql"].includes(ext)) {
     return {
       badge: "SQL",
-      colorClass: "bg-purple-500/15 text-purple-600 border-purple-500/30 dark:text-purple-400 dark:bg-purple-500/20",
-      iconColor: "text-purple-500"
+      colorClass: "bg-sky-500/15 text-sky-600 border-sky-500/30 dark:text-sky-400 dark:bg-sky-500/20",
+      iconColor: "text-sky-500"
     };
   }
   if (["sh", "bash"].includes(ext)) {
@@ -145,8 +145,8 @@ export const getFileBadgeAndIcon = (filePath?: string) => {
   if (["svg", "xml"].includes(ext)) {
     return {
       badge: "XML",
-      colorClass: "bg-violet-500/15 text-violet-600 border-violet-500/30 dark:text-violet-400 dark:bg-violet-500/20",
-      iconColor: "text-violet-500"
+      colorClass: "bg-teal-500/15 text-teal-600 border-teal-500/30 dark:text-teal-400 dark:bg-teal-500/20",
+      iconColor: "text-teal-500"
     };
   }
   

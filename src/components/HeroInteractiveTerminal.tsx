@@ -11,7 +11,9 @@ interface CommandLog {
 export const HeroInteractiveTerminal: React.FC<{
   onLaunchWorkspace?: () => void;
   onOpenMathPlotter?: () => void;
-}> = ({ onLaunchWorkspace, onOpenMathPlotter }) => {
+  theme?: "light" | "dark";
+}> = ({ onLaunchWorkspace, onOpenMathPlotter, theme = "dark" }) => {
+  const isLight = theme === "light";
   const [command, setCommand] = useState<string>("");
   const [logs, setLogs] = useState<CommandLog[]>([
     {
@@ -143,16 +145,26 @@ Upload endpoint ready at /api/share/upload`;
   };
 
   return (
-    <div className="w-full bg-[#0d0f14] rounded-xl border border-zinc-800/90 overflow-hidden font-mono text-xs">
+    <div
+      className={`w-full rounded-xl border overflow-hidden font-mono text-xs ${
+        isLight ? "bg-white border-zinc-200 text-zinc-900 shadow-sm" : "bg-[#101115] border-zinc-800 text-zinc-100"
+      }`}
+    >
       {/* Minimal Console Header */}
-      <div className="px-4 py-2.5 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-zinc-400">
-        <span className="text-[11px] font-medium text-zinc-300">studio-flow ~ console</span>
+      <div
+        className={`px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${
+          isLight ? "border-zinc-200 bg-zinc-50 text-zinc-600" : "border-zinc-800 bg-[#14161b] text-zinc-400"
+        }`}
+      >
+        <span className={`text-[11px] font-medium ${isLight ? "text-zinc-700" : "text-zinc-300"}`}>studio-flow ~ console</span>
         <div className="flex items-center gap-3 shrink-0">
           {onOpenMathPlotter && (
             <button
               type="button"
               onClick={onOpenMathPlotter}
-              className="text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 cursor-pointer transition-colors"
+              className={`text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
+                isLight ? "text-blue-600 hover:text-blue-700" : "text-sky-400 hover:text-sky-300"
+              }`}
             >
               <Calculator className="w-3.5 h-3.5" />
               <span>Open Math Plotter</span>
@@ -162,18 +174,18 @@ Upload endpoint ready at /api/share/upload`;
       </div>
 
       {/* Console Output */}
-      <div ref={logBoxRef} className="p-4 sm:p-5 h-60 overflow-y-auto space-y-2 text-zinc-300 text-left">
+      <div ref={logBoxRef} className={`p-4 sm:p-5 h-60 overflow-y-auto space-y-2 text-left ${isLight ? "text-zinc-700" : "text-zinc-300"}`}>
         {logs.map((log) => (
           <div key={log.id} className="leading-relaxed">
-            <span className="text-zinc-600 mr-2.5 text-[10px] tabular-figures">{log.timestamp}</span>
-            {log.type === "input" && <span className="text-indigo-300 font-medium">{log.text}</span>}
-            {log.type === "output" && <span className="text-emerald-400 whitespace-pre-wrap">{log.text}</span>}
-            {log.type === "info" && <span className="text-zinc-400 whitespace-pre-wrap">{log.text}</span>}
-            {log.type === "error" && <span className="text-rose-400 whitespace-pre-wrap">{log.text}</span>}
+            <span className={`mr-2.5 text-[10px] tabular-figures ${isLight ? "text-zinc-400" : "text-zinc-600"}`}>{log.timestamp}</span>
+            {log.type === "input" && <span className={`font-medium ${isLight ? "text-blue-700" : "text-sky-300"}`}>{log.text}</span>}
+            {log.type === "output" && <span className={`whitespace-pre-wrap ${isLight ? "text-emerald-700" : "text-emerald-400"}`}>{log.text}</span>}
+            {log.type === "info" && <span className="text-zinc-500 whitespace-pre-wrap">{log.text}</span>}
+            {log.type === "error" && <span className={`whitespace-pre-wrap ${isLight ? "text-rose-700" : "text-rose-400"}`}>{log.text}</span>}
           </div>
         ))}
         {isExecuting && (
-          <div className="text-zinc-400 flex items-center gap-2">
+          <div className="text-zinc-500 flex items-center gap-2">
             <RefreshCw className="w-3 h-3 animate-spin" />
             <span>Running...</span>
           </div>
@@ -181,14 +193,16 @@ Upload endpoint ready at /api/share/upload`;
       </div>
 
       {/* Quick Command Strip */}
-      <div className="px-4 py-2 border-t border-zinc-800/70 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
+      <div className={`px-4 py-2 border-t flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] ${isLight ? "border-zinc-200" : "border-zinc-800"}`}>
         <span className="text-zinc-500 shrink-0">Try:</span>
         {["status", "run-agent", "auth-check", "plot 3d", "guest-entry", "clear"].map((cmd) => (
           <button
             type="button"
             key={cmd}
             onClick={() => handleRunCommand(cmd)}
-            className="text-zinc-400 hover:text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className={`transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+              isLight ? "text-zinc-600 hover:text-zinc-900" : "text-zinc-400 hover:text-white"
+            }`}
           >
             {cmd}
           </button>
@@ -201,21 +215,27 @@ Upload endpoint ready at /api/share/upload`;
           e.preventDefault();
           handleRunCommand();
         }}
-        className="px-4 py-2.5 border-t border-zinc-800/80 flex items-center gap-2.5 bg-zinc-950/60"
+        className={`px-4 py-2.5 border-t flex items-center gap-2.5 ${
+          isLight ? "border-zinc-200 bg-zinc-50" : "border-zinc-800 bg-[#0d0e12]"
+        }`}
       >
-        <span className="text-indigo-400 font-medium">$</span>
+        <span className={`font-medium ${isLight ? "text-blue-600" : "text-sky-400"}`}>$</span>
         <input
           type="text"
           aria-label="Interactive terminal command"
           value={command}
           onChange={(e) => setCommand(e.target.value)}
           placeholder="Type a command (e.g. status, run-agent, plot 3d)..."
-          className="flex-1 bg-transparent text-white font-mono text-xs focus:outline-none placeholder-zinc-600 min-w-0"
+          className={`flex-1 bg-transparent font-mono text-xs focus:outline-none min-w-0 ${
+            isLight ? "text-zinc-900 placeholder-zinc-400" : "text-white placeholder-zinc-600"
+          }`}
         />
         <button
           type="submit"
           aria-label="Execute terminal command"
-          className="p-1.5 rounded-md text-zinc-300 hover:text-white hover:bg-zinc-800 cursor-pointer transition-colors"
+          className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+            isLight ? "text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200" : "text-zinc-300 hover:text-white hover:bg-zinc-800"
+          }`}
         >
           <CornerDownLeft className="w-3.5 h-3.5" />
         </button>

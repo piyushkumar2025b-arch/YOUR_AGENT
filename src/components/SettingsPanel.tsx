@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { 
-  Settings, Sliders, ShieldCheck, Lock, Database, Sparkles, Key, 
+  Settings, Sliders, ShieldCheck, Lock, Database, Key, 
   Cpu, Trash2, CheckCircle2, AlertTriangle, Monitor, Sun, Moon, 
   Eye, RefreshCw, Radio, HardDrive, Link, Globe2, FileText, Zap, ChevronRight, Activity, Wifi
 } from "lucide-react";
@@ -240,13 +240,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         isDark ? "border-zinc-800 bg-zinc-900/80" : "border-slate-200 bg-white"
       }`}>
         <div className="flex items-center gap-3">
-          <div className={`p-2.5 rounded-xl border ${
-            isDark ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" : "bg-indigo-50 text-indigo-600 border-indigo-200"
+          <div className={`p-2 rounded-lg border ${
+            isDark ? "bg-zinc-800 text-zinc-200 border-zinc-700" : "bg-slate-100 text-slate-700 border-slate-200"
           }`}>
             <Settings className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold tracking-tight">System Settings & Data Governance</h2>
+            <h2 className="text-base font-semibold tracking-tight">System Settings & Data Governance</h2>
             <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Configure layout sliders, data content regulations, and AI connectors</p>
           </div>
         </div>
@@ -254,7 +254,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         <button
           type="button"
           onClick={handleSaveSettings}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
+          className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
+            isDark ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+          }`}
         >
           <CheckCircle2 className="w-4 h-4" /> Save Regulations & Layout
         </button>
@@ -275,12 +277,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       <div className="p-6 space-y-8 max-w-5xl mx-auto w-full">
         
         {/* SECTION 1: LAYOUT & SCREEN ADJUSTABLE SLIDERS */}
-        <div className={`p-6 rounded-2xl border shadow-sm space-y-5 ${
+        <div className={`p-6 rounded-xl border space-y-5 ${
           isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
         }`}>
           <div className="flex items-center gap-2.5 border-b pb-3 border-slate-200 dark:border-zinc-800">
-            <Sliders className="w-5 h-5 text-indigo-500" />
-            <h3 className="text-sm font-bold tracking-tight">Interactive Screen Sliders & Visual Themes</h3>
+            <Sliders className="w-5 h-5 text-blue-500" />
+            <h3 className="text-sm font-semibold tracking-tight">Interactive Screen Sliders & Visual Themes</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -289,9 +291,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             <div className="space-y-2">
               <div className="flex justify-between items-center text-xs font-semibold">
                 <span className="flex items-center gap-1.5 text-slate-600 dark:text-zinc-300">
-                  <Monitor className="w-4 h-4 text-indigo-500" /> Chat Sidebar Width
+                  <Monitor className="w-4 h-4 text-blue-500" /> Chat Sidebar Width
                 </span>
-                <span className="font-mono text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded text-[11px]">
+                <span className="font-mono text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded text-[11px]">
                   {sidebarWidth}px
                 </span>
               </div>
@@ -302,7 +304,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 max="600"
                 value={sidebarWidth}
                 onChange={(e) => onSidebarWidthChange(Number(e.target.value))}
-                className="w-full accent-indigo-600 h-2 bg-slate-200 dark:bg-zinc-800 rounded-lg cursor-pointer"
+                className="w-full accent-blue-600 h-2 bg-slate-200 dark:bg-zinc-800 rounded-lg cursor-pointer"
               />
               <p className="text-[11px] text-slate-400">Drag to adjust pixel width of the chat & agent sidebar (240px - 600px).</p>
             </div>
@@ -312,9 +314,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs font-semibold">
                   <span className="flex items-center gap-1.5 text-slate-600 dark:text-zinc-300">
-                    <Sliders className="w-4 h-4 text-indigo-500" /> Editor / Viewer Split
+                    <Sliders className="w-4 h-4 text-blue-500" /> Editor / Viewer Split
                   </span>
-                  <span className="font-mono text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded text-[11px]">
+                  <span className="font-mono text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded text-[11px]">
                     {editorWidth}% Editor / {100 - editorWidth}% Viewer
                   </span>
                 </div>
@@ -325,7 +327,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   max="80"
                   value={editorWidth}
                   onChange={(e) => onEditorWidthChange(Number(e.target.value))}
-                  className="w-full accent-indigo-600 h-2 bg-slate-200 dark:bg-zinc-800 rounded-lg cursor-pointer"
+                  className="w-full accent-blue-600 h-2 bg-slate-200 dark:bg-zinc-800 rounded-lg cursor-pointer"
                 />
                 <p className="text-[11px] text-slate-400">Balance screen real-estate between Code Editor and Live Preview Viewer.</p>
               </div>
@@ -335,9 +337,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             <div className="space-y-2">
               <div className="flex justify-between items-center text-xs font-semibold">
                 <span className="flex items-center gap-1.5 text-slate-600 dark:text-zinc-300">
-                  <FileText className="w-4 h-4 text-indigo-500" /> Code Editor Font Size
+                  <FileText className="w-4 h-4 text-blue-500" /> Code Editor Font Size
                 </span>
-                <span className="font-mono text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded text-[11px]">
+                <span className="font-mono text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded text-[11px]">
                   {editorFontSize}px
                 </span>
               </div>
@@ -348,7 +350,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 max="22"
                 value={editorFontSize}
                 onChange={(e) => onEditorFontSizeChange(Number(e.target.value))}
-                className="w-full accent-indigo-600 h-2 bg-slate-200 dark:bg-zinc-800 rounded-lg cursor-pointer"
+                className="w-full accent-blue-600 h-2 bg-slate-200 dark:bg-zinc-800 rounded-lg cursor-pointer"
               />
               <p className="text-[11px] text-slate-400">Adjust syntax font density for optimal code readability.</p>
             </div>
@@ -367,11 +369,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onThemeChange(preset.id)}
-                    className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold transition-all cursor-pointer ${
+                    className={`p-3 rounded-lg border flex items-center justify-between text-xs font-semibold transition-colors cursor-pointer ${
                       selected
                         ? isDark
-                          ? "border-indigo-500 bg-indigo-950/40 text-white shadow-xs"
-                          : "border-indigo-500 bg-indigo-50 text-indigo-900 shadow-xs"
+                          ? "border-blue-500 bg-blue-950/30 text-white"
+                          : "border-slate-900 bg-slate-100 text-slate-900"
                         : isDark
                         ? "border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700"
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300"
@@ -385,7 +387,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       )}
                       <span className="truncate">{preset.name}</span>
                     </span>
-                    {selected && <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0" />}
+                    {selected && <CheckCircle2 className="w-4 h-4 text-blue-500 shrink-0" />}
                   </button>
                 );
               })}
@@ -472,7 +474,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 aria-label="Include Full Code Base Context in AI Prompts"
                 onClick={() => setEnableContextSharing(!enableContextSharing)}
                 className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                  enableContextSharing ? "bg-indigo-600" : "bg-slate-300 dark:bg-zinc-700"
+                  enableContextSharing ? "bg-blue-600" : "bg-slate-300 dark:bg-zinc-700"
                 }`}
               >
                 <div className={`w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${
@@ -493,7 +495,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 aria-label="Local Workspace Persistence Cache"
                 onClick={() => setEnableLocalCache(!enableLocalCache)}
                 className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                  enableLocalCache ? "bg-indigo-600" : "bg-slate-300 dark:bg-zinc-700"
+                  enableLocalCache ? "bg-blue-600" : "bg-slate-300 dark:bg-zinc-700"
                 }`}
               >
                 <div className={`w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${
@@ -514,7 +516,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 aria-label="Anonymous Performance Diagnostics"
                 onClick={() => setEnableTelemetry(!enableTelemetry)}
                 className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                  enableTelemetry ? "bg-indigo-600" : "bg-slate-300 dark:bg-zinc-700"
+                  enableTelemetry ? "bg-blue-600" : "bg-slate-300 dark:bg-zinc-700"
                 }`}
               >
                 <div className={`w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${
@@ -537,35 +539,35 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         </div>
 
         {/* SECTION 3: CONNECTORS & API PIPELINES */}
-        <div className={`p-6 rounded-2xl border shadow-sm space-y-5 ${
+        <div className={`p-6 rounded-xl border space-y-5 ${
           isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
         }`}>
           <div className="flex items-center gap-2.5 border-b pb-3 border-slate-200 dark:border-zinc-800">
-            <Link className="w-5 h-5 text-indigo-500" />
-            <h3 className="text-sm font-bold tracking-tight">Integrations & Model Connectors</h3>
+            <Link className="w-5 h-5 text-blue-500" />
+            <h3 className="text-sm font-semibold tracking-tight">Integrations & Model Connectors</h3>
           </div>
 
           <div className="space-y-4">
             
             {/* Setup Guide Checklist Box */}
-            <div className={`p-4 rounded-xl border text-xs space-y-2 ${
-              isDark ? "border-indigo-500/30 bg-indigo-500/10" : "border-indigo-200 bg-indigo-50/70"
+            <div className={`p-4 rounded-lg border text-xs space-y-2 ${
+              isDark ? "border-zinc-800 bg-zinc-950/60" : "border-slate-200 bg-slate-50"
             }`}>
-              <span className={`font-bold flex items-center gap-1.5 ${isDark ? "text-indigo-400" : "text-indigo-700"}`}>
-                <Zap className="w-4 h-4 text-amber-500" /> Complete Setup Guide for Full Workspace Features:
+              <span className={`font-semibold flex items-center gap-1.5 ${isDark ? "text-zinc-200" : "text-slate-800"}`}>
+                <Zap className="w-4 h-4 text-amber-500" /> Setup Checklist for Workspace Integrations
               </span>
               <ul className={`space-y-1.5 font-mono text-[11px] ${isDark ? "text-zinc-300" : "text-slate-700"}`}>
                 <li className="flex items-start gap-1.5">
                   <span className={`font-bold shrink-0 ${isDark ? "text-amber-400" : "text-amber-700"}`}>1. OpenRouter Key:</span>
-                  <span>Get your key from <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline font-bold">openrouter.ai/keys</a> and paste below.</span>
+                  <span>Get your key from <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline font-semibold">openrouter.ai/keys</a> and paste below.</span>
                 </li>
                 <li className="flex items-start gap-1.5">
                   <span className={`font-bold shrink-0 ${isDark ? "text-amber-400" : "text-amber-700"}`}>2. GitHub Integration:</span>
-                  <span>Create a Personal Access Token at <a href="https://github.com/settings/tokens" target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline font-bold">github.com/settings/tokens</a> with <code className={`font-bold ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>repo</code> scope for pushing code.</span>
+                  <span>Create a Personal Access Token at <a href="https://github.com/settings/tokens" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline font-semibold">github.com/settings/tokens</a> with <code className={`font-bold ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>repo</code> scope for pushing code.</span>
                 </li>
                 <li className="flex items-start gap-1.5">
                   <span className={`font-bold shrink-0 ${isDark ? "text-amber-400" : "text-amber-700"}`}>3. Supabase Cloud DB:</span>
-                  <span>Retrieve Project URL and Anon Key from <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline font-bold">supabase.com/dashboard</a> settings.</span>
+                  <span>Retrieve Project URL and Anon Key from <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline font-semibold">supabase.com/dashboard</a> settings.</span>
                 </li>
                 <li className="flex items-start gap-1.5">
                   <span className={`font-bold shrink-0 ${isDark ? "text-amber-400" : "text-amber-700"}`}>4. Google & Gmail:</span>
@@ -595,27 +597,29 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setIsSpeedTestOpen(true)}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  isDark ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+                }`}
               >
                 <Wifi className="w-4 h-4" /> Run Network Speed Test
               </button>
             </div>
 
             {/* Comprehensive API Keys Management Section */}
-            <div className={`p-4 rounded-xl border space-y-4 ${
-              isDark ? "border-indigo-500/30 bg-indigo-950/20" : "border-indigo-200 bg-slate-50"
+            <div className={`p-4 rounded-lg border space-y-4 ${
+              isDark ? "border-zinc-800 bg-zinc-950/40" : "border-slate-200 bg-slate-50"
             }`}>
               <div className={`flex flex-wrap items-center justify-between border-b pb-2 gap-2 ${
                 isDark ? "border-zinc-800" : "border-slate-200"
               }`}>
-                <span className={`font-extrabold text-xs flex items-center gap-2 ${isDark ? "text-indigo-400" : "text-indigo-700"}`}>
-                  <Key className="w-4 h-4 text-amber-500" /> Comprehensive API Keys & Credentials Manager
+                <span className={`font-semibold text-xs flex items-center gap-2 ${isDark ? "text-zinc-200" : "text-slate-800"}`}>
+                  <Key className="w-4 h-4 text-amber-500" /> API Keys & Credentials
                 </span>
                 
                 <button
                   onClick={handleTestAllKeys}
                   disabled={isTestingKeys}
-                  className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+                  className="px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold cursor-pointer transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3 h-3 ${isTestingKeys ? "animate-spin" : ""}`} />
                   {isTestingKeys ? "Testing Connections..." : "Test All API Key Connections"}
@@ -655,7 +659,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     value={geminiKey}
                     onChange={(e) => setGeminiKey(e.target.value)}
                     placeholder="AIzaSy..."
-                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-indigo-500 ${
+                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-blue-500 ${
                       isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-slate-300 text-slate-900"
                     }`}
                   />
@@ -669,7 +673,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     value={ytKey}
                     onChange={(e) => setYtKey(e.target.value)}
                     placeholder="AIzaSy..."
-                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-indigo-500 ${
+                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-blue-500 ${
                       isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-slate-300 text-slate-900"
                     }`}
                   />
@@ -683,7 +687,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     value={unsplashKey}
                     onChange={(e) => setUnsplashKey(e.target.value)}
                     placeholder="Client-ID..."
-                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-indigo-500 ${
+                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-blue-500 ${
                       isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-slate-300 text-slate-900"
                     }`}
                   />
@@ -697,7 +701,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     value={weatherKey}
                     onChange={(e) => setWeatherKey(e.target.value)}
                     placeholder="ow_..."
-                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-indigo-500 ${
+                    className={`w-full p-2 rounded-lg border font-mono text-xs outline-none focus:border-blue-500 ${
                       isDark ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-slate-300 text-slate-900"
                     }`}
                   />
@@ -709,7 +713,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             <div className="p-4 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-950/40 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 font-bold text-xs">
-                  <Key className="w-4 h-4 text-indigo-500" /> OpenRouter API Connector
+                  <Key className="w-4 h-4 text-blue-500" /> OpenRouter API Connector
                 </span>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                   apiKey ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-500"
@@ -725,7 +729,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 className={`w-full bg-white dark:bg-zinc-900 border ${
                   apiKey && !isValidOpenRouterKey(apiKey) 
                     ? "border-rose-500 focus:border-rose-500" 
-                    : "border-slate-200 dark:border-zinc-700 focus:border-indigo-500"
+                    : "border-slate-200 dark:border-zinc-700 focus:border-blue-500"
                 } rounded-lg px-3 py-1.5 text-xs text-mono focus:outline-none`}
               />
               {apiKey && !isValidOpenRouterKey(apiKey) && (
@@ -754,7 +758,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 value={hfToken}
                 onChange={(e) => setHfToken(e.target.value)}
                 placeholder="hf_..."
-                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-mono focus:outline-none focus:border-indigo-500"
+                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-mono focus:outline-none focus:border-blue-500"
               />
             </div>
 
@@ -775,7 +779,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
                 placeholder="https://your-server.com/api/agent-events"
-                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-mono focus:outline-none focus:border-indigo-500"
+                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-mono focus:outline-none focus:border-blue-500"
               />
             </div>
 

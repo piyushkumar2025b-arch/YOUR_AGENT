@@ -171,7 +171,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="w-6 h-6 rounded-md bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center tracking-tight">
+              <div className={`w-6 h-6 rounded-md text-[10px] font-bold flex items-center justify-center tracking-tight ${
+                isDark ? "bg-zinc-800 border border-zinc-700 text-zinc-100" : "bg-slate-900 text-white"
+              }`}>
                 SF
               </div>
             )}
@@ -250,7 +252,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               aria-expanded={isToolsMenuOpen}
               aria-haspopup="menu"
               className={`px-2 py-1 min-h-[32px] md:min-h-0 rounded-md font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs shrink-0 ${
-                isToolsMenuOpen ? "bg-indigo-600 text-white" : ghostBtn
+                isToolsMenuOpen
+                  ? (isDark ? "bg-zinc-800 text-white" : "bg-slate-200 text-slate-900")
+                  : ghostBtn
               }`}
               title="Workspace Tools, Exports & Diagnostics"
             >
@@ -270,25 +274,25 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               >
                 {onOpenGoogleServices && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenGoogleServices(); }} className={menuItemClass}>
-                    <Globe className="w-3.5 h-3.5 text-indigo-400" />
+                    <Globe className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>Google Studio &amp; Vision</span>
                   </button>
                 )}
                 {onOpenCalendar && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenCalendar(); }} className={menuItemClass}>
-                    <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+                    <Calendar className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>Google Calendar</span>
                   </button>
                 )}
                 {setIsMathPlotterOpen && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); setIsMathPlotterOpen(true); }} className={menuItemClass}>
-                    <Calculator className="w-3.5 h-3.5 text-indigo-400" />
+                    <Calculator className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>2D Math Plotter</span>
                   </button>
                 )}
                 {onOpenMusicStudio && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenMusicStudio(); }} className={menuItemClass}>
-                    <Music className="w-3.5 h-3.5 text-indigo-400" />
+                    <Music className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>Music Studio</span>
                   </button>
                 )}
@@ -300,43 +304,43 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 )}
                 {onOpenApiDashboard && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenApiDashboard(); }} className={menuItemClass}>
-                    <Activity className="w-3.5 h-3.5 text-indigo-400" />
+                    <Activity className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>API Status Monitor</span>
                   </button>
                 )}
                 {handleDownloadZip && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); handleDownloadZip(); }} className={menuItemClass}>
-                    <Download className="w-3.5 h-3.5 text-indigo-400" />
+                    <Download className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>Export Workspace ZIP</span>
                   </button>
                 )}
                 {handleUploadToDrive && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); handleUploadToDrive(); }} className={menuItemClass}>
-                    <Upload className="w-3.5 h-3.5 text-indigo-400" />
+                    <Upload className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>Upload to Google Drive</span>
                   </button>
                 )}
                 {onOpenThemeSelector && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenThemeSelector(); }} className={menuItemClass}>
-                    <Palette className="w-3.5 h-3.5 text-indigo-400" />
+                    <Palette className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>Theme Customizer</span>
                   </button>
                 )}
                 {setShowSlidersBar && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); setShowSlidersBar((prev) => !prev); }} className={menuItemClass}>
-                    <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+                    <Sliders className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>{showSlidersBar ? "Hide Layout Sliders" : "Show Layout Sliders"}</span>
                   </button>
                 )}
                 {setIsCommandPaletteOpen && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); setIsCommandPaletteOpen(true); }} className={`md:hidden ${menuItemClass}`}>
-                    <Terminal className="w-3.5 h-3.5 text-indigo-400" />
+                    <Terminal className={`w-3.5 h-3.5 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
                     <span>Command Palette</span>
                   </button>
                 )}
                 {onOpenCodeRunner && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenCodeRunner(); }} className={`md:hidden ${menuItemClass}`}>
-                    <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+                    <Terminal className="w-3.5 h-3.5 text-emerald-500" />
                     <span>Code Runner Sandbox</span>
                   </button>
                 )}
@@ -349,7 +353,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <button
             type="button"
             onClick={onOpenCodeRunner}
-            className="hidden md:flex px-2.5 py-1 rounded-md font-semibold items-center gap-1.5 transition-colors cursor-pointer text-xs bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 ml-0.5"
+            className={`hidden md:flex px-2.5 py-1 rounded-md font-semibold items-center gap-1.5 transition-colors cursor-pointer text-xs shrink-0 ml-0.5 ${
+              isDark ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+            }`}
             title="Run Code in Isolated Sandbox"
           >
             <Terminal className="w-3.5 h-3.5" />
@@ -403,7 +409,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0 ${ghostBtn}`}
           title={`Switch to ${isDark ? "Light" : "Dark"} Mode`}
         >
-          {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
+          {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-slate-600" />}
         </button>
 
         {isGuest && (

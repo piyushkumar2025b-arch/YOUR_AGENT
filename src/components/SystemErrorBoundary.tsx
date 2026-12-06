@@ -70,7 +70,7 @@ export class SystemErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-[400px] w-full p-6 my-4 rounded-2xl bg-gradient-to-b from-slate-900 to-zinc-950 border border-red-500/30 text-white shadow-2xl flex flex-col items-center justify-center text-center">
           <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 mb-4 shadow-inner">
-            <ShieldAlert className="w-8 h-8 animate-pulse" />
+            <ShieldAlert className="w-8 h-8" />
           </div>
 
           <h2 className="text-xl font-bold text-slate-100 mb-2 flex items-center gap-2">
@@ -84,7 +84,7 @@ export class SystemErrorBoundary extends Component<Props, State> {
           <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
             <button
               onClick={this.handleReset}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-all shadow-lg shadow-indigo-600/20 flex items-center gap-2 active:scale-95"
+              className="px-5 py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Recover Component</span>

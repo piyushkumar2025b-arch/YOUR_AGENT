@@ -8,7 +8,6 @@ import {
   Boxes,
   FileCode,
   ShieldCheck,
-  Sparkles,
   X,
   Layers
 } from "lucide-react";

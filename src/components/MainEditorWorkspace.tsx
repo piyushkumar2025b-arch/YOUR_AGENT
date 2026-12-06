@@ -398,7 +398,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
           }`}>
             <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
               <div className={`flex items-center gap-1.5 font-mono shrink-0 ${isDark ? "text-white/90" : "text-slate-900"}`}>
-                <FileCode className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <FileCode className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                 <span className="font-semibold text-xs">{activeFile.path}</span>
               </div>
 
@@ -459,7 +459,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   type="button"
                   onClick={() => handleRunActiveFile()}
                   disabled={isTerminalRunning}
-                  className="flex items-center gap-1 px-2 py-0.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-zinc-700 text-white font-semibold rounded text-xs transition-colors cursor-pointer shrink-0"
+                  className="flex items-center gap-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-700 text-white font-semibold rounded text-xs transition-colors cursor-pointer shrink-0"
                   title="Execute active file in terminal"
                 >
                   <Play className="w-3 h-3 fill-current" />
@@ -476,7 +476,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   }`}
                   title="Open Code Runner Sandbox"
                 >
-                  <Box className="w-3.5 h-3.5 text-indigo-400" />
+                  <Box className="w-3.5 h-3.5 text-zinc-400" />
                   <span className="hidden sm:inline">Sandbox</span>
                 </button>
 
@@ -693,7 +693,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   onFocus={(e) => handleCursorEvent(e.currentTarget)}
                   onKeyDown={handleKeyDownInternal}
                   onScroll={onEditorScrollInternal}
-                  className={`absolute inset-0 p-4 bg-transparent text-transparent caret-sky-400 font-mono leading-relaxed focus:outline-none resize-none w-full h-full overflow-auto selection:bg-indigo-500/30 scrollbar-thin z-20 ${
+                  className={`absolute inset-0 p-4 bg-transparent text-transparent caret-sky-400 font-mono leading-relaxed focus:outline-none resize-none w-full h-full overflow-auto selection:bg-blue-500/25 scrollbar-thin z-20 ${
                     wordWrap ? "whitespace-pre-wrap break-words" : "whitespace-pre"
                   }`}
                   style={{ fontSize: `${editorFontSize}px`, lineHeight: borderSettings.codeLineHeight }}
@@ -763,7 +763,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   type="button"
                   onClick={handleFormatCode}
                   className={`px-1.5 py-0.5 rounded flex items-center gap-1 font-medium cursor-pointer transition-colors ${
-                    isDark ? "text-indigo-400 hover:bg-zinc-800" : "text-indigo-700 hover:bg-slate-200"
+                    isDark ? "text-zinc-300 hover:bg-zinc-800 hover:text-white" : "text-slate-700 hover:bg-slate-200"
                   }`}
                   title="Format document code"
                 >

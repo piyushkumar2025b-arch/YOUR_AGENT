@@ -14,7 +14,6 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Sparkles,
   CheckCircle2,
   AlertTriangle,
   Search
@@ -130,7 +129,7 @@ export const UniversalFileInspector: React.FC<UniversalFileInspectorProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block"></span>
           </div>
 
-          <span className="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold uppercase">
+          <span className="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-bold uppercase">
             {ext || "FILE"}
           </span>
 
@@ -145,7 +144,7 @@ export const UniversalFileInspector: React.FC<UniversalFileInspectorProps> = ({
               <button
                 onClick={() => setActiveTab("render")}
                 className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                  activeTab === "render" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-400 hover:text-white"
+                  activeTab === "render" ? "bg-zinc-100 text-zinc-950 shadow-xs" : "text-slate-400 hover:text-white"
                 }`}
               >
                 <Eye className="w-3 h-3" />
@@ -154,7 +153,7 @@ export const UniversalFileInspector: React.FC<UniversalFileInspectorProps> = ({
               <button
                 onClick={() => setActiveTab("code")}
                 className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                  activeTab === "code" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-400 hover:text-white"
+                  activeTab === "code" ? "bg-zinc-100 text-zinc-950 shadow-xs" : "text-slate-400 hover:text-white"
                 }`}
               >
                 <Code2 className="w-3 h-3" />
@@ -191,24 +190,24 @@ export const UniversalFileInspector: React.FC<UniversalFileInspectorProps> = ({
                 components={{
                   h1: ({ children }) => <h1 className="text-2xl font-black text-white border-b border-zinc-800 pb-2 mb-4 tracking-tight">{children}</h1>,
                   h2: ({ children }) => <h2 className="text-xl font-bold text-white border-b border-zinc-800/60 pb-1.5 mt-6 mb-3">{children}</h2>,
-                  h3: ({ children }) => <h3 className="text-base font-bold text-indigo-300 mt-4 mb-2">{children}</h3>,
+                  h3: ({ children }) => <h3 className="text-base font-bold text-sky-300 mt-4 mb-2">{children}</h3>,
                   p: ({ children }) => <p className="text-sm text-slate-300 my-2 leading-relaxed">{children}</p>,
                   ul: ({ children }) => <ul className="list-disc list-inside space-y-1 my-2 text-sm text-slate-300">{children}</ul>,
                   ol: ({ children }) => <ol className="list-decimal list-inside space-y-1 my-2 text-sm text-slate-300">{children}</ol>,
                   li: ({ children }) => <li className="text-slate-300">{children}</li>,
-                  blockquote: ({ children }) => <blockquote className="border-l-2 border-indigo-500/70 pl-4 py-1 text-slate-400 italic bg-indigo-950/15 rounded-r-md my-3">{children}</blockquote>,
+                  blockquote: ({ children }) => <blockquote className="border-l-2 border-sky-500/70 pl-4 py-1 text-slate-400 italic bg-sky-950/15 rounded-r-md my-3">{children}</blockquote>,
                   code: ({ children, className }) => {
                     const isInline = !className;
                     return isInline ? (
-                      <code className="px-1.5 py-0.5 rounded bg-zinc-800 text-indigo-300 font-mono text-xs">{children}</code>
+                      <code className="px-1.5 py-0.5 rounded bg-zinc-800 text-sky-300 font-mono text-xs">{children}</code>
                     ) : (
-                      <pre className="p-4 rounded-xl bg-black/60 border border-zinc-800 text-indigo-200 font-mono text-xs overflow-x-auto my-3">
+                      <pre className="p-4 rounded-xl bg-black/60 border border-zinc-800 text-slate-200 font-mono text-xs overflow-x-auto my-3">
                         <code>{children}</code>
                       </pre>
                     );
                   },
                   table: ({ children }) => <div className="overflow-x-auto my-4"><table className="w-full border-collapse border border-zinc-800 text-xs text-left">{children}</table></div>,
-                  th: ({ children }) => <th className="border border-zinc-800 bg-zinc-900/80 px-3 py-2 font-bold text-indigo-300">{children}</th>,
+                  th: ({ children }) => <th className="border border-zinc-800 bg-zinc-900/80 px-3 py-2 font-bold text-sky-300">{children}</th>,
                   td: ({ children }) => <td className="border border-zinc-800 px-3 py-2 text-slate-300">{children}</td>,
                 }}
               >
@@ -333,7 +332,7 @@ export const UniversalFileInspector: React.FC<UniversalFileInspectorProps> = ({
                   value={csvSearch}
                   onChange={(e) => setCsvSearch(e.target.value)}
                   placeholder="Filter rows..."
-                  className="w-full bg-black/50 border border-zinc-800 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
+                  className="w-full bg-black/50 border border-zinc-800 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
                 />
               </div>
             </div>
@@ -344,7 +343,7 @@ export const UniversalFileInspector: React.FC<UniversalFileInspectorProps> = ({
                   <tr className="bg-zinc-900 border-b border-zinc-800 sticky top-0">
                     <th className="px-3 py-2 text-zinc-500 w-12 text-center select-none">#</th>
                     {csvData?.headers.map((h, i) => (
-                      <th key={i} className="px-3 py-2 font-bold text-indigo-300 border-r border-zinc-800 last:border-r-0">
+                      <th key={i} className="px-3 py-2 font-bold text-sky-300 border-r border-zinc-800 last:border-r-0">
                         {h}
                       </th>
                     ))}

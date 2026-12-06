@@ -26,7 +26,7 @@ function renderInlineFormatting(text: string, isDark: boolean): React.ReactNode[
         <code
           key={idx}
           className={`px-1 py-0.5 rounded font-mono text-[11px] ${
-            isDark ? "bg-zinc-800/90 text-indigo-300" : "bg-slate-200/80 text-indigo-700"
+            isDark ? "bg-zinc-800 text-sky-300" : "bg-slate-200/80 text-slate-800"
           }`}
         >
           {part.slice(1, -1)}
@@ -60,8 +60,8 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
             className={
               msg.role === "assistant"
                 ? isDark
-                  ? "text-indigo-400 font-medium"
-                  : "text-indigo-600 font-medium"
+                  ? "text-zinc-300 font-medium"
+                  : "text-slate-800 font-medium"
                 : isDark
                 ? "text-zinc-400 font-medium"
                 : "text-slate-600 font-medium"
@@ -74,16 +74,18 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
         </div>
 
         <div
-          className={`max-w-[92%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed font-normal ${
+          className={`text-xs leading-relaxed font-normal ${
             msg.role === "user"
-              ? "bg-indigo-600 text-white"
+              ? isDark
+                ? "max-w-[90%] rounded-xl px-3.5 py-2.5 bg-zinc-800/85 text-zinc-100 border border-zinc-700/60"
+                : "max-w-[90%] rounded-xl px-3.5 py-2.5 bg-slate-200/80 text-slate-900 border border-slate-300/60"
               : msg.id.includes("error")
               ? isDark
-                ? "border border-rose-500/30 bg-rose-500/10 text-rose-200"
-                : "border border-rose-300 bg-rose-50 text-rose-800"
+                ? "max-w-[96%] rounded-xl px-3.5 py-2.5 border border-rose-500/30 bg-rose-500/10 text-rose-200"
+                : "max-w-[96%] rounded-xl px-3.5 py-2.5 border border-rose-300 bg-rose-50 text-rose-800"
               : isDark
-              ? "bg-zinc-900/60 text-zinc-200"
-              : "bg-white border border-slate-200/80 text-slate-700"
+              ? "w-full px-0.5 py-1 text-zinc-200"
+              : "w-full px-0.5 py-1 text-slate-800"
           }`}
         >
           <div className="whitespace-pre-wrap break-words space-y-2">
@@ -102,7 +104,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                   return (
                     <h4
                       key={pi}
-                      className="text-xs font-semibold text-indigo-400 mt-2"
+                      className={`text-xs font-semibold mt-2 ${isDark ? "text-zinc-100" : "text-slate-900"}`}
                     >
                       {renderInlineFormatting(para.replace("### ", ""), isDark)}
                     </h4>
@@ -112,7 +114,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                   return (
                     <h3
                       key={pi}
-                      className="text-sm font-semibold text-indigo-400 mt-3"
+                      className={`text-sm font-semibold mt-3 ${isDark ? "text-zinc-100" : "text-slate-900"}`}
                     >
                       {renderInlineFormatting(para.replace("## ", ""), isDark)}
                     </h3>

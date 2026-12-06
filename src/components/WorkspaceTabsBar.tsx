@@ -4,7 +4,7 @@ import {
   Code2,
   Globe,
   Cpu,
-  Sparkles,
+  Sliders,
   Terminal,
   Github,
   Flame,
@@ -27,7 +27,7 @@ import {
   Globe2,
   Rocket,
   Brain,
-  Bot,
+  Wrench,
   GraduationCap,
   BookOpen,
   Book,
@@ -96,7 +96,7 @@ const TAB_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> 
   editor: Code2,
   preview: Globe,
   agents: Cpu,
-  skills: Sparkles,
+  skills: Sliders,
   actions: Terminal,
   github: Github,
   firebase: Flame,
@@ -119,7 +119,7 @@ const TAB_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> 
   "nasa-agent": Rocket,
   "embedding-studio": Layers,
   chat: Brain,
-  "deep-research": Bot,
+  "deep-research": Compass,
   study: GraduationCap,
   story: BookOpen,
   dictionary: Book,
@@ -170,13 +170,13 @@ const TAB_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> 
   "graphql-studio": Orbit,
   "music-studio": Music,
   piano: Music,
-  drums: Sparkles
+  drums: Layers
 };
 
 function attachIcons(list: TabMetadata[]): TabItem[] {
   return list.map((item) => ({
     ...item,
-    icon: TAB_ICON_MAP[item.id] || Sparkles
+    icon: TAB_ICON_MAP[item.id] || Wrench
   }));
 }
 
@@ -360,17 +360,21 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                     key={tab.id}
                     data-active={isActive ? "true" : "false"}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 ${
+                    className={`h-9 flex items-center gap-1.5 px-2.5 text-xs font-medium transition-colors cursor-pointer shrink-0 border-b-2 ${
                       isActive
-                        ? "bg-indigo-600 text-white font-semibold"
+                        ? isDark
+                          ? "border-zinc-100 text-white font-semibold"
+                          : "border-slate-900 text-slate-950 font-semibold"
                         : isDark
-                        ? "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                        ? "border-transparent text-zinc-400 hover:text-zinc-100"
+                        : "border-transparent text-slate-500 hover:text-slate-900"
                     }`}
                     title={`${tab.label}: ${tab.description}`}
                   >
                     <Icon className={`w-3.5 h-3.5 shrink-0 ${
-                      isActive ? "text-white" : isDark ? "text-zinc-400" : "text-slate-500"
+                      isActive
+                        ? isDark ? "text-zinc-100" : "text-slate-900"
+                        : isDark ? "text-zinc-500" : "text-slate-400"
                     }`} />
                     <span className="whitespace-nowrap">{tab.label}</span>
                   </button>
@@ -380,22 +384,26 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
               {activeSecondaryTab && (
                 <div
                   data-active="true"
-                  className="flex items-center rounded-md bg-indigo-600 text-white text-xs font-semibold shrink-0 ml-1 overflow-hidden"
+                  className={`h-9 flex items-center text-xs font-semibold shrink-0 ml-1 border-b-2 border-blue-500 ${
+                    isDark ? "text-zinc-100 bg-zinc-800/40" : "text-slate-900 bg-slate-100/80"
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => setActiveTab(activeSecondaryTab.id)}
-                    className="flex items-center gap-1.5 px-2.5 py-1 cursor-pointer hover:bg-indigo-500 transition-colors"
+                    className="flex items-center gap-1.5 px-2.5 h-full cursor-pointer transition-colors"
                     title={`${activeSecondaryTab.label}: ${activeSecondaryTab.description}`}
                   >
-                    <activeSecondaryTab.icon className="w-3.5 h-3.5 shrink-0" />
+                    <activeSecondaryTab.icon className="w-3.5 h-3.5 shrink-0 text-blue-500" />
                     <span className="whitespace-nowrap">{activeSecondaryTab.label}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab("editor")}
                     aria-label={`Close ${activeSecondaryTab.label}`}
-                    className="px-1.5 py-1 border-l border-white/20 hover:bg-indigo-700 text-white/90 hover:text-white cursor-pointer transition-colors"
+                    className={`px-1.5 h-full cursor-pointer transition-colors ${
+                      isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-700/60" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70"
+                    }`}
                     title={`Close ${activeSecondaryTab.label}`}
                   >
                     <X className="w-3 h-3" />
@@ -441,7 +449,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
             }`}
             title="Browse All Secondary Tools & Developer Labs"
           >
-            <LayoutGrid className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <LayoutGrid className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
             <span className="hidden sm:inline whitespace-nowrap">All Tools</span>
             <span className="sm:hidden whitespace-nowrap">Tools</span>
             <span className={`text-[10px] font-mono tabular-figures px-1 rounded font-semibold shrink-0 ${
@@ -461,7 +469,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
             }`}
             title="Open Module Compilers & Code Runners"
           >
-            <Cpu className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <Cpu className={`w-3.5 h-3.5 shrink-0 ${isDark ? "text-zinc-400" : "text-slate-500"}`} />
             <span className="hidden md:inline whitespace-nowrap">Modules</span>
           </button>
 
@@ -494,7 +502,9 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
               isDark ? "border-zinc-800 bg-[#121214]" : "border-slate-200 bg-slate-50"
             }`}>
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-xl bg-indigo-600 text-white shrink-0">
+                <div className={`p-2 rounded-xl shrink-0 ${
+                  isDark ? "bg-zinc-800 border border-zinc-700 text-zinc-100" : "bg-slate-900 text-white"
+                }`}>
                   <LayoutGrid className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -540,8 +550,8 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                   aria-label="Search workspace tools and developer labs"
                   className={`w-full text-xs pl-10 pr-9 py-2.5 rounded-xl border focus:outline-none transition-colors ${
                     isDark
-                      ? "bg-zinc-900 border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-indigo-500"
-                      : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-500"
+                      ? "bg-zinc-900 border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-blue-500"
+                      : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500"
                   }`}
                   autoFocus
                 />
@@ -569,7 +579,9 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                       onClick={() => setModalFilter(cat.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
                         isSelected
-                          ? "bg-indigo-600 text-white border-indigo-600"
+                          ? isDark
+                            ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
+                            : "bg-slate-900 text-white border-slate-900 font-semibold"
                           : isDark
                           ? "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:border-zinc-700"
                           : "bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70"
@@ -606,8 +618,8 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                         className={`p-3.5 rounded-xl border flex flex-col justify-between transition-colors cursor-pointer text-left group min-h-[104px] ${
                           isActive
                             ? isDark
-                              ? "bg-indigo-950/30 border-indigo-500"
-                              : "bg-indigo-50 border-indigo-500"
+                              ? "bg-blue-950/25 border-blue-500"
+                              : "bg-blue-50 border-blue-600"
                             : isDark
                             ? "bg-zinc-900/70 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-900"
                             : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50"
@@ -616,10 +628,10 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                         <div className="flex items-start gap-2.5 w-full">
                           <div className={`p-2 rounded-lg shrink-0 transition-colors ${
                             isActive
-                              ? "bg-indigo-600 text-white"
+                              ? "bg-blue-600 text-white"
                               : isDark
-                              ? "bg-zinc-800 text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white"
-                              : "bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white"
+                              ? "bg-zinc-800 text-zinc-300 group-hover:bg-zinc-700 group-hover:text-white"
+                              : "bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white"
                           }`}>
                             <TabIcon className="w-4 h-4" />
                           </div>
@@ -631,7 +643,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
                                 {tab.label}
                               </span>
                               {isActive && (
-                                <Check className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                <Check className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                               )}
                             </div>
                             <span className={`text-[11px] block mt-0.5 ${
@@ -663,7 +675,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
             }`}>
               <div className="flex items-center gap-2 min-w-0">
                 <span>Active:</span>
-                <span className={`font-semibold truncate ${isDark ? "text-indigo-400" : "text-indigo-700"}`}>
+                <span className={`font-semibold truncate ${isDark ? "text-zinc-200" : "text-slate-900"}`}>
                   {WORKSPACE_TABS.find((t) => t.id === activeTab)?.label || activeTab}
                 </span>
               </div>

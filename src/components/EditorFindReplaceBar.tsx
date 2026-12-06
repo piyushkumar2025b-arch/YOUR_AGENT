@@ -108,8 +108,8 @@ export const EditorFindReplaceBar: React.FC<EditorFindReplaceBarProps> = ({
             placeholder="Find in file (Enter = Next)..."
             className={`w-full pl-7 pr-20 py-1 text-xs rounded border font-mono outline-none transition-colors ${
               isDark
-                ? "bg-[#18181b] border-zinc-700 text-white placeholder-zinc-500 focus:border-indigo-500"
-                : "bg-slate-50 border-slate-300 text-slate-800 placeholder-slate-400 focus:border-indigo-500"
+                ? "bg-[#18181b] border-zinc-700 text-white placeholder-zinc-500 focus:border-blue-500"
+                : "bg-slate-50 border-slate-300 text-slate-800 placeholder-slate-400 focus:border-blue-500"
             }`}
           />
           <div className="absolute right-1 flex items-center gap-0.5">
@@ -118,7 +118,7 @@ export const EditorFindReplaceBar: React.FC<EditorFindReplaceBarProps> = ({
               onClick={() => setMatchCase(prev => !prev)}
               className={`p-0.5 rounded text-[10px] cursor-pointer ${
                 matchCase
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-blue-600 text-white"
                   : isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-800"
               }`}
               title="Match Case (Alt+C)"
@@ -130,7 +130,7 @@ export const EditorFindReplaceBar: React.FC<EditorFindReplaceBarProps> = ({
               onClick={() => setMatchWholeWord(prev => !prev)}
               className={`p-0.5 rounded text-[10px] cursor-pointer ${
                 matchWholeWord
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-blue-600 text-white"
                   : isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-800"
               }`}
               title="Match Whole Word (Alt+W)"
@@ -142,7 +142,7 @@ export const EditorFindReplaceBar: React.FC<EditorFindReplaceBarProps> = ({
               onClick={() => setUseRegex(prev => !prev)}
               className={`p-0.5 rounded text-[10px] cursor-pointer ${
                 useRegex
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-blue-600 text-white"
                   : isDark ? "text-zinc-400 hover:text-white" : "text-slate-500 hover:text-slate-800"
               }`}
               title="Use Regular Expression (Alt+R)"
@@ -155,7 +155,7 @@ export const EditorFindReplaceBar: React.FC<EditorFindReplaceBarProps> = ({
         {/* Match Count Badge */}
         <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
           totalMatches > 0
-            ? isDark ? "bg-indigo-950/80 text-indigo-300 border border-indigo-800/50" : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+            ? isDark ? "bg-blue-950/80 text-blue-300 border border-blue-800/50" : "bg-blue-50 text-blue-700 border border-blue-200"
             : isDark ? "text-zinc-500" : "text-slate-400"
         }`}>
           {totalMatches > 0 ? `${currentMatchIndex + 1}/${totalMatches}` : searchQuery ? "No results" : "0/0"}
@@ -210,8 +210,8 @@ export const EditorFindReplaceBar: React.FC<EditorFindReplaceBarProps> = ({
               placeholder="Replace with..."
               className={`w-full pl-7 pr-2 py-1 text-xs rounded border font-mono outline-none transition-colors ${
                 isDark
-                  ? "bg-[#18181b] border-zinc-700 text-white placeholder-zinc-500 focus:border-indigo-500"
-                  : "bg-slate-50 border-slate-300 text-slate-800 placeholder-slate-400 focus:border-indigo-500"
+                  ? "bg-[#18181b] border-zinc-700 text-white placeholder-zinc-500 focus:border-blue-500"
+                  : "bg-slate-50 border-slate-300 text-slate-800 placeholder-slate-400 focus:border-blue-500"
               }`}
             />
           </div>
@@ -232,8 +232,8 @@ export const EditorFindReplaceBar: React.FC<EditorFindReplaceBarProps> = ({
             type="button"
             onClick={onReplaceAll}
             disabled={totalMatches === 0}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-colors ${
-              isDark ? "bg-indigo-600 hover:bg-indigo-500 text-white" : "bg-indigo-600 hover:bg-indigo-700 text-white"
+            className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-colors ${
+              isDark ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
             }`}
             title="Replace All Occurrences"
           >

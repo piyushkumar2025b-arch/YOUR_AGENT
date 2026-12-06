@@ -29,7 +29,7 @@ export const TopScrollProgressBar: React.FC = () => {
   return (
     <div
       ref={barRef}
-      className="fixed top-0 left-0 h-1 bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 z-[100] transition-[width] duration-75 pointer-events-none"
+      className="fixed top-0 left-0 h-0.5 bg-blue-500 z-[100] transition-[width] duration-75 pointer-events-none"
       style={{ width: "0%" }}
     />
   );

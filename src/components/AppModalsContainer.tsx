@@ -1,7 +1,6 @@
 import React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Sparkles,
   Code2,
   FileText,
   Globe,
@@ -137,7 +136,7 @@ const ModalLoadingFallback: React.FC<{ label: string; onClose: () => void }> = (
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
     >
       <div className="bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-2xl px-6 py-4 shadow-2xl flex items-center gap-3 text-xs font-medium">
-        <RefreshCw className="w-4 h-4 text-indigo-400 animate-spin" />
+        <RefreshCw className="w-4 h-4 text-sky-400 animate-spin" />
         <span>Loading {label}...</span>
       </div>
     </div>
@@ -308,7 +307,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
             >
               <div className={`flex items-center justify-between border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-sky-500" />
+                  <Code2 className="w-4 h-4 text-sky-500" />
                   Go to Line / Position
                 </h3>
                 <button
@@ -454,10 +453,10 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                   { name: "Java", mode: "java", color: isDark ? "text-orange-400" : "text-orange-600" },
                   { name: "HTML5", mode: "html", color: isDark ? "text-rose-400" : "text-rose-600" },
                   { name: "CSS3", mode: "css", color: isDark ? "text-cyan-400" : "text-cyan-600" },
-                  { name: "JSON", mode: "json", color: isDark ? "text-purple-400" : "text-purple-600" },
-                  { name: "Markdown", mode: "markdown", color: isDark ? "text-indigo-400" : "text-indigo-600" },
+                  { name: "JSON", mode: "json", color: isDark ? "text-amber-300" : "text-amber-700" },
+                  { name: "Markdown", mode: "markdown", color: isDark ? "text-sky-400" : "text-sky-600" },
                   { name: "C++", mode: "cpp", color: isDark ? "text-teal-400" : "text-teal-600" },
-                  { name: "PHP", mode: "php", color: isDark ? "text-indigo-300" : "text-indigo-600" },
+                  { name: "PHP", mode: "php", color: isDark ? "text-blue-300" : "text-blue-600" },
                   { name: "Go", mode: "go", color: isDark ? "text-sky-300" : "text-sky-600" },
                   { name: "Rust", mode: "rust", color: isDark ? "text-orange-300" : "text-orange-600" },
                   { name: "SQL", mode: "sql", color: isDark ? "text-amber-300" : "text-amber-600" },
@@ -541,14 +540,14 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                   </div>
                   <div className={`flex justify-between ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                     <span>Total Project Files:</span>
-                    <span className="text-indigo-500 font-mono font-bold">{files.length}</span>
+                    <span className="text-blue-500 font-mono font-bold">{files.length}</span>
                   </div>
                 </div>
 
                 <div className={`p-3 rounded-xl border space-y-1.5 ${
-                  isDark ? "bg-indigo-950/30 border-indigo-500/30" : "bg-indigo-50 border-indigo-200"
+                  isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
                 }`}>
-                  <h4 className={`font-bold text-[11px] uppercase tracking-wider ${isDark ? "text-indigo-300" : "text-indigo-700"}`}>
+                  <h4 className={`font-bold text-[11px] uppercase tracking-wider ${isDark ? "text-zinc-200" : "text-slate-800"}`}>
                     Loaded Extensions & Engines
                   </h4>
                   <ul className={`text-[11px] space-y-1 list-disc list-inside ${isDark ? "text-zinc-300" : "text-slate-700"}`}>
@@ -647,7 +646,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                       </div>
                       <div className={`p-3 rounded-xl border space-y-0.5 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
                         <span className={`text-[10px] uppercase font-bold ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Characters</span>
-                        <p className="text-lg font-mono font-bold text-purple-500">{chars}</p>
+                        <p className="text-lg font-mono font-bold text-blue-500">{chars}</p>
                       </div>
                       <div className={`p-3 rounded-xl border space-y-0.5 ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
                         <span className={`text-[10px] uppercase font-bold ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Chars (no spaces)</span>
@@ -936,7 +935,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
               }`}
             >
               <div className={`flex items-center gap-3 border-b pb-3 ${isDark ? "border-zinc-800" : "border-slate-100"}`}>
-                <div className={`p-2 rounded-xl text-indigo-500 border ${isDark ? "bg-indigo-950/30 border-indigo-900/30" : "bg-indigo-50 border-indigo-100"}`}>
+                <div className={`p-2 rounded-lg border ${isDark ? "bg-zinc-800 border-zinc-700 text-zinc-200" : "bg-slate-100 border-slate-200 text-slate-700"}`}>
                   <Edit3 className="w-5 h-5" />
                 </div>
                 <h3 className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-800"}`}>
@@ -946,7 +945,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
               <div className="space-y-3">
                 <div className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
-                  Current path: <span className="font-mono text-indigo-500 font-semibold">{renamingPath?.path}</span>
+                  Current path: <span className="font-mono text-blue-500 font-semibold">{renamingPath?.path}</span>
                 </div>
                 <div>
                   <label className={`block text-[11px] font-bold uppercase mb-1 ${isDark ? "text-zinc-400" : "text-slate-500"}`}>New Name or Path</label>
@@ -958,8 +957,8 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                     autoFocus
                     className={`w-full px-3 py-2 rounded-lg text-xs font-mono border focus:outline-none ${
                       isDark
-                        ? "bg-zinc-950 border-zinc-700 text-white focus:border-indigo-500"
-                        : "bg-slate-50 border-slate-300 text-slate-900 focus:border-indigo-500"
+                        ? "bg-zinc-950 border-zinc-700 text-white focus:border-blue-500"
+                        : "bg-slate-50 border-slate-300 text-slate-900 focus:border-blue-500"
                     }`}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && renamingPath) {
@@ -997,7 +996,9 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
                       }
                     }
                   }}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold cursor-pointer transition-all shadow-md"
+                  className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                    isDark ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+                  }`}
                 >
                   Save Rename
                 </button>
@@ -1020,8 +1021,8 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
       {/* FLOATING PERSISTENT MINI MUSIC PLAYER BAR */}
       {isMusicPlaying && activeTab !== "music" && currentTrackIndex !== null && musicTracks[currentTrackIndex] && (
-        <div className="fixed bottom-16 md:bottom-4 right-3 md:right-4 z-50 bg-[#121214]/95 text-white p-3 pr-4 rounded-2xl border border-violet-500/40 shadow-2xl backdrop-blur-md flex items-center gap-3.5 animate-in slide-in-from-bottom-5 max-w-[calc(100vw-1.5rem)] sm:max-w-md">
-          <div className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/10">
+        <div className="fixed bottom-16 md:bottom-4 right-3 md:right-4 z-50 bg-[#121214]/95 text-white p-3 pr-4 rounded-xl border border-zinc-700/80 shadow-2xl backdrop-blur-md flex items-center gap-3.5 animate-in slide-in-from-bottom-5 max-w-[calc(100vw-1.5rem)] sm:max-w-md">
+          <div className="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 border border-white/10">
             <img
               src={musicTracks[currentTrackIndex].imageUrl}
               alt={musicTracks[currentTrackIndex].title}
@@ -1029,12 +1030,12 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
               className="w-full h-full object-cover animate-spin-slow"
             />
             <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-              <Music className="w-4 h-4 text-violet-400" />
+              <Music className="w-4 h-4 text-sky-400" />
             </div>
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold truncate text-violet-300">{musicTracks[currentTrackIndex].title}</div>
+            <div className="text-xs font-semibold truncate text-zinc-100">{musicTracks[currentTrackIndex].title}</div>
             <div className="text-[10px] text-slate-400 truncate">{musicTracks[currentTrackIndex].artist}</div>
           </div>
 
@@ -1049,7 +1050,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
             <button
               onClick={handleTogglePlay}
-              className="p-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white shadow-md transition-all cursor-pointer"
+              className="p-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 transition-colors cursor-pointer"
               title="Play / Pause"
             >
               {isMusicPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}

@@ -4,7 +4,6 @@ import {
   GripVertical,
   GripHorizontal,
   RotateCcw,
-  Sparkles,
   Layers,
   Check,
   PanelLeft,
@@ -224,13 +223,13 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
         {/* Header Title & Category Tabs Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-zinc-800/30">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white shadow-lg">
-              <Sliders className="w-4 h-4 animate-pulse" />
+            <div className="p-2 rounded-xl bg-zinc-800 text-sky-400 border border-zinc-700">
+              <Sliders className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-xs font-black uppercase tracking-wider flex items-center gap-2">
                 Universal Border & Layout Sliders Control Center
-                <span className="px-2 py-0.5 text-[10px] font-mono rounded-full bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 font-bold">
+                <span className="px-2 py-0.5 text-[10px] font-mono rounded-md bg-sky-500/15 text-sky-400 border border-sky-500/30 font-bold">
                   16 Live Sliders
                 </span>
               </h3>
@@ -247,7 +246,7 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
               <button
                 type="button"
                 onClick={() => applyPreset("compact")}
-                className="px-2 py-0.5 rounded-lg hover:bg-zinc-800 text-indigo-400 font-bold cursor-pointer"
+                className="px-2 py-0.5 rounded-lg hover:bg-zinc-800 text-sky-400 font-bold cursor-pointer"
               >
                 Compact
               </button>
@@ -263,12 +262,12 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
                 onClick={() => applyPreset("cyberpunk")}
                 className="px-2 py-0.5 rounded-lg hover:bg-zinc-800 text-cyan-400 font-bold cursor-pointer"
               >
-                Neon Cyber
+                High Contrast
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset("spacious")}
-                className="px-2 py-0.5 rounded-lg hover:bg-zinc-800 text-purple-400 font-bold cursor-pointer"
+                className="px-2 py-0.5 rounded-lg hover:bg-zinc-800 text-blue-400 font-bold cursor-pointer"
               >
                 Spacious Studio
               </button>
@@ -300,11 +299,11 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
             onClick={() => setActiveCategory("layout")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
               activeCategory === "layout"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/20"
+                ? "bg-zinc-100 text-zinc-950 shadow-sm"
                 : "bg-zinc-900/60 hover:bg-zinc-800 text-slate-400"
             }`}
           >
-            <PanelLeft className="w-3.5 h-3.5 text-indigo-300" /> 📐 Layout & Dimensions
+            <PanelLeft className="w-3.5 h-3.5" /> Layout & Dimensions
           </button>
 
           <button
@@ -350,10 +349,10 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
             {/* 1. Sidebar Width Slider */}
             <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold flex items-center gap-1.5 text-indigo-400">
+                <span className="font-bold flex items-center gap-1.5 text-sky-400">
                   <PanelLeft className="w-3.5 h-3.5" /> Sidebar Width
                 </span>
-                <span className="font-mono text-[11px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/30 font-bold">
+                <span className="font-mono text-[11px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded border border-sky-500/30 font-bold">
                   {sidebarWidth}px
                 </span>
               </div>
@@ -364,16 +363,16 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
                 step={5}
                 value={sidebarWidth}
                 onChange={(e) => onSidebarWidthChange(Number(e.target.value))}
-                className="w-full accent-indigo-500 cursor-pointer"
+                className="w-full accent-blue-500 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                <button type="button" onClick={() => onSidebarWidthChange(220)} className="hover:text-indigo-400">
+                <button type="button" onClick={() => onSidebarWidthChange(220)} className="hover:text-sky-400">
                   220px
                 </button>
-                <button type="button" onClick={() => onSidebarWidthChange(340)} className="hover:text-indigo-400 font-bold">
+                <button type="button" onClick={() => onSidebarWidthChange(340)} className="hover:text-sky-400 font-bold">
                   340px
                 </button>
-                <button type="button" onClick={() => onSidebarWidthChange(500)} className="hover:text-indigo-400">
+                <button type="button" onClick={() => onSidebarWidthChange(500)} className="hover:text-sky-400">
                   500px
                 </button>
               </div>
@@ -382,10 +381,10 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
             {/* 2. Top Header Height Slider */}
             <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold flex items-center gap-1.5 text-purple-400">
+                <span className="font-bold flex items-center gap-1.5 text-blue-400">
                   <Box className="w-3.5 h-3.5" /> Top Header Height
                 </span>
-                <span className="font-mono text-[11px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded border border-purple-500/30 font-bold">
+                <span className="font-mono text-[11px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded border border-blue-500/30 font-bold">
                   {borderSettings.headerHeight}px
                 </span>
               </div>
@@ -396,16 +395,16 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
                 step={2}
                 value={borderSettings.headerHeight}
                 onChange={(e) => updateSetting("headerHeight", Number(e.target.value))}
-                className="w-full accent-purple-500 cursor-pointer"
+                className="w-full accent-blue-500 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                <button type="button" onClick={() => updateSetting("headerHeight", 52)} className="hover:text-purple-400">
+                <button type="button" onClick={() => updateSetting("headerHeight", 52)} className="hover:text-blue-400">
                   52px (Slim)
                 </button>
-                <button type="button" onClick={() => updateSetting("headerHeight", 64)} className="hover:text-purple-400 font-bold">
+                <button type="button" onClick={() => updateSetting("headerHeight", 64)} className="hover:text-blue-400 font-bold">
                   64px (Std)
                 </button>
-                <button type="button" onClick={() => updateSetting("headerHeight", 84)} className="hover:text-purple-400">
+                <button type="button" onClick={() => updateSetting("headerHeight", 84)} className="hover:text-blue-400">
                   84px (Tall)
                 </button>
               </div>
@@ -611,10 +610,10 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
             {/* 3. Border Opacity Slider */}
             <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold flex items-center gap-1.5 text-indigo-400">
+                <span className="font-bold flex items-center gap-1.5 text-sky-400">
                   <Eye className="w-3.5 h-3.5" /> Border Opacity
                 </span>
-                <span className="font-mono text-[11px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/30 font-bold">
+                <span className="font-mono text-[11px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded border border-sky-500/30 font-bold">
                   {borderSettings.borderOpacity}%
                 </span>
               </div>
@@ -625,16 +624,16 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
                 step={5}
                 value={borderSettings.borderOpacity}
                 onChange={(e) => updateSetting("borderOpacity", Number(e.target.value))}
-                className="w-full accent-indigo-500 cursor-pointer"
+                className="w-full accent-blue-500 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                <button type="button" onClick={() => updateSetting("borderOpacity", 15)} className="hover:text-indigo-400">
+                <button type="button" onClick={() => updateSetting("borderOpacity", 15)} className="hover:text-sky-400">
                   15% Faint
                 </button>
-                <button type="button" onClick={() => updateSetting("borderOpacity", 40)} className="hover:text-indigo-400 font-bold">
+                <button type="button" onClick={() => updateSetting("borderOpacity", 40)} className="hover:text-sky-400 font-bold">
                   40% Medium
                 </button>
-                <button type="button" onClick={() => updateSetting("borderOpacity", 90)} className="hover:text-indigo-400">
+                <button type="button" onClick={() => updateSetting("borderOpacity", 90)} className="hover:text-sky-400">
                   90% Vivid
                 </button>
               </div>
@@ -643,10 +642,10 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
             {/* 4. Backdrop Blur Glassmorphism Slider */}
             <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold flex items-center gap-1.5 text-purple-400">
-                  <Sparkles className="w-3.5 h-3.5" /> Glass Backdrop Blur
+                <span className="font-bold flex items-center gap-1.5 text-blue-400">
+                  <Layers className="w-3.5 h-3.5" /> Glass Backdrop Blur
                 </span>
-                <span className="font-mono text-[11px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded border border-purple-500/30 font-bold">
+                <span className="font-mono text-[11px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded border border-blue-500/30 font-bold">
                   {borderSettings.backdropBlur}px
                 </span>
               </div>
@@ -657,16 +656,16 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
                 step={2}
                 value={borderSettings.backdropBlur}
                 onChange={(e) => updateSetting("backdropBlur", Number(e.target.value))}
-                className="w-full accent-purple-500 cursor-pointer"
+                className="w-full accent-blue-500 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                <button type="button" onClick={() => updateSetting("backdropBlur", 0)} className="hover:text-purple-400">
+                <button type="button" onClick={() => updateSetting("backdropBlur", 0)} className="hover:text-blue-400">
                   0px None
                 </button>
-                <button type="button" onClick={() => updateSetting("backdropBlur", 8)} className="hover:text-purple-400 font-bold">
+                <button type="button" onClick={() => updateSetting("backdropBlur", 8)} className="hover:text-blue-400 font-bold">
                   8px Glass
                 </button>
-                <button type="button" onClick={() => updateSetting("backdropBlur", 20)} className="hover:text-purple-400">
+                <button type="button" onClick={() => updateSetting("backdropBlur", 20)} className="hover:text-blue-400">
                   20px Frosted
                 </button>
               </div>
@@ -744,15 +743,15 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
 
               <div className="flex items-center gap-2 border-l border-zinc-800/80 pl-4">
                 <label htmlFor="borderGlow" className="text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  Neon Border Glow Accent:
+                  <Zap className="w-3.5 h-3.5 text-amber-400" />
+                  Border Accent Highlight:
                 </label>
                 <input
                   type="checkbox"
                   id="borderGlow"
                   checked={borderSettings.borderGlow}
                   onChange={(e) => updateSetting("borderGlow", e.target.checked)}
-                  className="rounded bg-zinc-800 border-zinc-700 text-indigo-500 cursor-pointer w-4 h-4"
+                  className="rounded bg-zinc-800 border-zinc-700 text-blue-500 cursor-pointer w-4 h-4"
                 />
               </div>
             </div>
@@ -797,10 +796,10 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
             {/* 2. Code Editor Line Height Slider */}
             <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold flex items-center gap-1.5 text-indigo-400">
+                <span className="font-bold flex items-center gap-1.5 text-sky-400">
                   <Type className="w-3.5 h-3.5" /> Code Line Height
                 </span>
-                <span className="font-mono text-[11px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/30 font-bold">
+                <span className="font-mono text-[11px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded border border-sky-500/30 font-bold">
                   {borderSettings.codeLineHeight}x
                 </span>
               </div>
@@ -811,16 +810,16 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
                 step={0.1}
                 value={borderSettings.codeLineHeight}
                 onChange={(e) => updateSetting("codeLineHeight", Number(e.target.value))}
-                className="w-full accent-indigo-500 cursor-pointer"
+                className="w-full accent-blue-500 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                <button type="button" onClick={() => updateSetting("codeLineHeight", 1.2)} className="hover:text-indigo-400">
+                <button type="button" onClick={() => updateSetting("codeLineHeight", 1.2)} className="hover:text-sky-400">
                   1.2x Compact
                 </button>
-                <button type="button" onClick={() => updateSetting("codeLineHeight", 1.5)} className="hover:text-indigo-400 font-bold">
+                <button type="button" onClick={() => updateSetting("codeLineHeight", 1.5)} className="hover:text-sky-400 font-bold">
                   1.5x Normal
                 </button>
-                <button type="button" onClick={() => updateSetting("codeLineHeight", 2.0)} className="hover:text-indigo-400">
+                <button type="button" onClick={() => updateSetting("codeLineHeight", 2.0)} className="hover:text-sky-400">
                   2.0x Double
                 </button>
               </div>
@@ -898,10 +897,10 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
             {/* 2. Canvas Animation Speed Multiplier Slider */}
             <div className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold flex items-center gap-1.5 text-purple-400">
+                <span className="font-bold flex items-center gap-1.5 text-blue-400">
                   <Zap className="w-3.5 h-3.5" /> Canvas Particle Speed Multiplier
                 </span>
-                <span className="font-mono text-[11px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded border border-purple-500/30 font-bold">
+                <span className="font-mono text-[11px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded border border-blue-500/30 font-bold">
                   {borderSettings.canvasAnimationSpeed}x Speed
                 </span>
               </div>
@@ -912,17 +911,17 @@ export const BorderLayoutSlidersBar: React.FC<BorderLayoutSlidersProps> = ({
                 step={0.1}
                 value={borderSettings.canvasAnimationSpeed}
                 onChange={(e) => updateSetting("canvasAnimationSpeed", Number(e.target.value))}
-                className="w-full accent-purple-500 cursor-pointer"
+                className="w-full accent-blue-500 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                <button type="button" onClick={() => updateSetting("canvasAnimationSpeed", 0.3)} className="hover:text-purple-400">
-                  0.3x Zen Slow
+                <button type="button" onClick={() => updateSetting("canvasAnimationSpeed", 0.3)} className="hover:text-blue-400">
+                  0.3x Slow
                 </button>
-                <button type="button" onClick={() => updateSetting("canvasAnimationSpeed", 1.0)} className="hover:text-purple-400 font-bold">
+                <button type="button" onClick={() => updateSetting("canvasAnimationSpeed", 1.0)} className="hover:text-blue-400 font-bold">
                   1.0x Normal
                 </button>
-                <button type="button" onClick={() => updateSetting("canvasAnimationSpeed", 2.5)} className="hover:text-purple-400">
-                  2.5x Hyper
+                <button type="button" onClick={() => updateSetting("canvasAnimationSpeed", 2.5)} className="hover:text-blue-400">
+                  2.5x Fast
                 </button>
               </div>
             </div>
@@ -981,21 +980,21 @@ export const VerticalResizeSliderHandle: React.FC<{
       onDoubleClick={() => onWidthChange(340)}
       className={`relative w-2 group cursor-col-resize select-none shrink-0 transition-colors flex items-center justify-center z-10 ${
         isDragging
-          ? "bg-indigo-500 text-white z-20 shadow-lg shadow-indigo-500/50"
+          ? "bg-blue-500 text-white z-20"
           : theme === "dark"
-          ? "bg-zinc-800/80 hover:bg-indigo-500/80"
-          : "bg-slate-300 hover:bg-indigo-500"
+          ? "bg-zinc-800/80 hover:bg-blue-500/80"
+          : "bg-slate-300 hover:bg-blue-500"
       }`}
       title={`Drag to adjust ${label} (${currentWidth}px). Double-click to reset.`}
     >
       {/* Slider Knob Icon Handle */}
-      <div className="p-1 rounded-md bg-zinc-900 border border-zinc-700 text-indigo-400 group-hover:scale-110 transition-transform shadow-md">
+      <div className="p-1 rounded-md bg-zinc-900 border border-zinc-700 text-sky-400 group-hover:scale-110 transition-transform shadow-md">
         <GripVertical className="w-3.5 h-3.5" />
       </div>
 
       {/* Hover Tooltip showing live pixel slider width */}
       <div className="absolute top-1/2 -translate-y-1/2 left-4 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-900 text-white border border-zinc-700 text-[10px] font-mono font-bold px-2 py-1 rounded shadow-xl whitespace-nowrap z-50">
-        {label}: <span className="text-indigo-400">{currentWidth}px</span> (Double-click to reset)
+        {label}: <span className="text-sky-400">{currentWidth}px</span> (Double-click to reset)
       </div>
     </div>
   );

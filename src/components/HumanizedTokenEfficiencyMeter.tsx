@@ -21,7 +21,8 @@ const EMPTY_SAVINGS: TokenSavingsData = {
   activeOptimizations: []
 };
 
-export const HumanizedTokenEfficiencyMeter: React.FC = () => {
+export const HumanizedTokenEfficiencyMeter: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "dark" }) => {
+  const isLight = theme === "light";
   const [data, setData] = useState<TokenSavingsData>(EMPTY_SAVINGS);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -89,14 +90,15 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5 max-w-xl">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Automatic context caching &amp; prompt trimming
+          <div className="text-xs font-mono text-zinc-500">03 / Token cache</div>
+          <h2 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isLight ? "text-zinc-900" : "text-white"}`}>
+            Context caching &amp; prompt trimming
           </h2>
-          <p className="text-sm text-zinc-400 leading-relaxed">
-            Live session metrics from <code className="font-mono text-xs text-zinc-300">/api/system/token-savings</code>. Identical requests return from memory without re-sending your workspace.
+          <p className={`text-sm leading-relaxed ${isLight ? "text-zinc-600" : "text-zinc-400"}`}>
+            Live session metrics from <code className={`font-mono text-xs ${isLight ? "text-zinc-800" : "text-zinc-300"}`}>/api/system/token-savings</code>. Repeated queries return from memory without re-sending your workspace.
           </p>
           {fetchError && (
-            <p className="text-xs text-rose-400 font-mono pt-1">{fetchError}</p>
+            <p className={`text-xs font-mono pt-1 ${isLight ? "text-rose-600" : "text-rose-400"}`}>{fetchError}</p>
           )}
         </div>
 
@@ -104,39 +106,47 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
           type="button"
           onClick={fetchSavings}
           disabled={isLoading}
-          className="self-start sm:self-auto px-3 py-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-900 border border-zinc-800 text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer shrink-0"
+          className={`self-start sm:self-auto px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer shrink-0 ${
+            isLight
+              ? "text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 border-zinc-200 bg-white"
+              : "text-zinc-300 hover:text-white hover:bg-zinc-900 border-zinc-800"
+          }`}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-indigo-400" : ""}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           <span>{isLoading ? "Refreshing" : "Refresh"}</span>
         </button>
       </div>
 
       {/* Single unboxed horizontal hairline metric strip */}
-      <div className="border-y border-zinc-800/80 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-800/80">
+      <div
+        className={`border-y grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x ${
+          isLight ? "border-zinc-200 divide-zinc-200" : "border-zinc-800 divide-zinc-800"
+        }`}
+      >
         <div className="py-5 pr-4 lg:pr-6 space-y-1">
-          <div className="text-xs text-zinc-400">Tokens saved</div>
-          <div className="text-2xl font-bold text-white font-mono tabular-figures">
+          <div className="text-xs text-zinc-500">Tokens saved</div>
+          <div className={`text-2xl font-bold font-mono tabular-figures ${isLight ? "text-zinc-900" : "text-white"}`}>
             {data.totalSystemTokensSaved.toLocaleString()}
           </div>
         </div>
 
         <div className="py-5 px-4 lg:px-6 space-y-1">
-          <div className="text-xs text-zinc-400">Cache hits</div>
-          <div className="text-2xl font-bold text-white font-mono tabular-figures">
+          <div className="text-xs text-zinc-500">Cache hits</div>
+          <div className={`text-2xl font-bold font-mono tabular-figures ${isLight ? "text-zinc-900" : "text-white"}`}>
             {data.totalSystemCacheHits}
           </div>
         </div>
 
         <div className="py-5 pr-4 lg:px-6 space-y-1">
-          <div className="text-xs text-zinc-400">Cached entries</div>
-          <div className="text-2xl font-bold text-white font-mono tabular-figures">
+          <div className="text-xs text-zinc-500">Cached entries</div>
+          <div className={`text-2xl font-bold font-mono tabular-figures ${isLight ? "text-zinc-900" : "text-white"}`}>
             {data.cachedResponsesCount}
           </div>
         </div>
 
         <div className="py-5 pl-4 lg:pl-6 space-y-1">
-          <div className="text-xs text-zinc-400">Efficiency score</div>
-          <div className="text-2xl font-bold text-emerald-400 font-mono tabular-figures">
+          <div className="text-xs text-zinc-500">Efficiency score</div>
+          <div className={`text-2xl font-bold font-mono tabular-figures ${isLight ? "text-emerald-700" : "text-emerald-400"}`}>
             {data.efficiencyScore}
           </div>
         </div>
@@ -145,12 +155,12 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
       {/* Plain two-column list + prompt compressor */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-5 space-y-3">
-          <h3 className="text-sm font-semibold text-white">Active safeguards</h3>
+          <h3 className={`text-sm font-semibold ${isLight ? "text-zinc-900" : "text-white"}`}>Active safeguards</h3>
           {data.activeOptimizations.length > 0 ? (
-            <ul className="space-y-2.5 text-xs text-zinc-400">
+            <ul className={`space-y-2.5 text-xs ${isLight ? "text-zinc-600" : "text-zinc-400"}`}>
               {data.activeOptimizations.map((rule, idx) => (
                 <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
-                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                  <Check className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isLight ? "text-emerald-600" : "text-emerald-400"}`} />
                   <span>{rule}</span>
                 </li>
               ))}
@@ -164,11 +174,11 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
 
         <div className="lg:col-span-7 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="prompt-compression-input" className="text-sm font-semibold text-white">
-              Try prompt whitespace compression
+            <label htmlFor="prompt-compression-input" className={`text-sm font-semibold ${isLight ? "text-zinc-900" : "text-white"}`}>
+              Test prompt compression
             </label>
             {testResult && (
-              <span className="text-xs font-mono tabular-figures text-emerald-400">
+              <span className={`text-xs font-mono tabular-figures ${isLight ? "text-emerald-700" : "text-emerald-400"}`}>
                 Saved ~{testResult.estimatedTokensSaved} tokens ({testResult.percentage}% smaller)
               </span>
             )}
@@ -179,14 +189,22 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
             value={testPrompt}
             onChange={(e) => setTestPrompt(e.target.value)}
             rows={3}
-            className="w-full rounded-xl p-3.5 text-xs font-mono bg-[#0d0f14] border border-zinc-800 text-zinc-200 focus:outline-none focus:border-indigo-500"
+            className={`w-full rounded-lg p-3.5 text-xs font-mono border focus:outline-none ${
+              isLight
+                ? "bg-white border-zinc-200 text-zinc-800 focus:border-blue-500"
+                : "bg-[#101115] border-zinc-800 text-zinc-200 focus:border-blue-500"
+            }`}
             placeholder="Paste raw text or code with extra blank lines..."
           />
 
           <button
             type="button"
             onClick={handleTestCompression}
-            className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 hover:text-white font-medium text-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            className={`px-4 py-2 rounded-lg border font-medium text-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+              isLight
+                ? "bg-white hover:bg-zinc-100 border-zinc-200 text-zinc-800"
+                : "bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200 hover:text-white"
+            }`}
           >
             <span>Test compression</span>
             <ArrowRight className="w-3.5 h-3.5" />

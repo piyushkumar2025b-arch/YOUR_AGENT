@@ -26,16 +26,16 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
     "relative flex-1 min-h-[44px] h-11 flex flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium transition-colors cursor-pointer select-none";
 
   const activeStyle = isDark
-    ? "text-indigo-400 font-semibold"
-    : "text-indigo-600 font-semibold";
+    ? "text-white font-semibold"
+    : "text-slate-950 font-semibold";
 
   const idleStyle = isDark
     ? "text-zinc-400 hover:text-zinc-100"
-    : "text-slate-600 hover:text-slate-900";
+    : "text-slate-500 hover:text-slate-900";
 
   const activeIndicator = (isActive: boolean) =>
     isActive ? (
-      <span className="absolute top-0 left-3 right-3 h-0.5 rounded-b bg-indigo-500" aria-hidden="true" />
+      <span className={`absolute top-0 left-3 right-3 h-0.5 rounded-b ${isDark ? "bg-zinc-100" : "bg-slate-900"}`} aria-hidden="true" />
     ) : null;
 
   const isEditorActive = activeTab === "editor" && !isMobileFilesOpen && !isSidebarOpen;

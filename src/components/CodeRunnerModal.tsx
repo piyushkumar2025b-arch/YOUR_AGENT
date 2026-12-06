@@ -12,7 +12,6 @@ import {
   Check,
   Download,
   X,
-  Sparkles,
   FileCode,
   Layers,
   ChevronDown,
@@ -171,8 +170,10 @@ ${result.explanation || "N/A"}`;
           theme === "dark" ? "border-zinc-800 bg-slate-900/40" : "border-slate-200 bg-slate-50"
         }`}>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-cyan-500 border border-cyan-500/30 shrink-0">
-              <Cpu className="w-5 h-5 animate-pulse" />
+            <div className={`p-2 rounded-lg border shrink-0 ${
+              theme === "dark" ? "bg-zinc-800 border-zinc-700 text-zinc-200" : "bg-slate-200 border-slate-300 text-slate-800"
+            }`}>
+              <Cpu className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -222,7 +223,7 @@ ${result.explanation || "N/A"}`;
 
           {/* Model Selector */}
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+            <Cpu className="w-4 h-4 text-amber-500 shrink-0" />
             <select
               value={currentModel}
               onChange={(e) => {
@@ -248,7 +249,7 @@ ${result.explanation || "N/A"}`;
               type="checkbox"
               checked={allowAiFallback}
               onChange={(e) => setAllowAiFallback(e.target.checked)}
-              className="rounded border-zinc-600 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              className="rounded border-zinc-600 accent-blue-600 cursor-pointer"
             />
             <span>AI Fallback</span>
           </label>
@@ -257,10 +258,10 @@ ${result.explanation || "N/A"}`;
           <button
             onClick={handleRunFile}
             disabled={isRunning || !currentFile}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-lg ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer ${
               isRunning
-                ? "bg-cyan-600/40 text-cyan-200 cursor-not-allowed"
-                : "bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white shadow-cyan-500/20"
+                ? "bg-emerald-600/40 text-emerald-200 cursor-not-allowed"
+                : "bg-emerald-600 hover:bg-emerald-500 text-white"
             }`}
           >
             {isRunning ? (
@@ -375,9 +376,9 @@ ${result.explanation || "N/A"}`;
 
               {/* AI Execution Trace & Analysis */}
               {result.explanation && (
-                <div className="p-3.5 rounded-xl bg-indigo-950/20 border border-indigo-800/40 space-y-1.5">
-                  <div className="text-[11px] text-indigo-300 font-bold flex items-center gap-1.5 border-b border-indigo-900/40 pb-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" /> AI Runtime Trace & Execution Analysis
+                <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-1.5">
+                  <div className="text-[11px] text-zinc-200 font-semibold flex items-center gap-1.5 border-b border-zinc-800 pb-1.5">
+                    <Terminal className="w-3.5 h-3.5 text-sky-400" /> Runtime Trace & Execution Analysis
                   </div>
                   <p className="text-slate-300 text-xs font-sans leading-relaxed whitespace-pre-wrap">
                     {result.explanation}
@@ -406,7 +407,7 @@ ${result.explanation || "N/A"}`;
               </button>
               <button
                 onClick={handleDownloadLogs}
-                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-xs"
+                className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Save Execution Log</span>

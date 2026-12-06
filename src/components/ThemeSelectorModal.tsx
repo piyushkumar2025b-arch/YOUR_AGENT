@@ -56,7 +56,11 @@ export const ThemeSelectorModal: React.FC<ThemeSelectorModalProps> = ({
           }`}
         >
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-lg shadow-purple-500/20">
+            <div className={`p-2.5 rounded-xl border ${
+              isLightModal
+                ? "bg-slate-900 border-slate-800 text-white"
+                : "bg-zinc-800 border-zinc-700 text-zinc-100"
+            }`}>
               <Palette className="w-5 h-5" />
             </div>
             <div>

@@ -53,12 +53,12 @@ export const HorizontalResizeSliderHandle: React.FC<HorizontalResizeSliderHandle
       onMouseDown={handleMouseDown}
       className={`h-2 border-t flex items-center justify-center cursor-row-resize select-none transition-colors group relative z-20 ${
         isDark
-          ? "border-zinc-800 bg-[#1e1e20] hover:bg-indigo-600/30"
-          : "border-slate-200 bg-slate-100 hover:bg-indigo-100"
+          ? "border-zinc-800 bg-[#1e1e20] hover:bg-blue-600/30"
+          : "border-slate-200 bg-slate-100 hover:bg-blue-100"
       }`}
       title="Drag to resize panel height"
     >
-      <div className="w-12 h-1 rounded-full bg-zinc-600 group-hover:bg-indigo-400 transition-colors flex items-center justify-center">
+      <div className="w-12 h-1 rounded-full bg-zinc-600 group-hover:bg-blue-400 transition-colors flex items-center justify-center">
         <GripHorizontal className="w-3 h-3 text-zinc-400 group-hover:text-white" />
       </div>
     </div>

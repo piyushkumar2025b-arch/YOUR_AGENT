@@ -129,7 +129,7 @@ export const CodeDiffInspectorModal: React.FC<CodeDiffInspectorModalProps> = ({
         isDark ? "border-zinc-800 bg-[#141416]" : "border-slate-200 bg-slate-50"
       }`}>
         <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 shrink-0">
+          <div className="p-2 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 shrink-0">
             <GitCompare className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -156,7 +156,7 @@ export const CodeDiffInspectorModal: React.FC<CodeDiffInspectorModalProps> = ({
               onClick={() => setViewMode("side-by-side")}
               className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
                 viewMode === "side-by-side"
-                  ? "bg-indigo-600 text-white font-bold"
+                  ? isDark ? "bg-zinc-100 text-zinc-950 font-bold" : "bg-slate-900 text-white font-bold"
                   : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -167,7 +167,7 @@ export const CodeDiffInspectorModal: React.FC<CodeDiffInspectorModalProps> = ({
               onClick={() => setViewMode("unified")}
               className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
                 viewMode === "unified"
-                  ? "bg-indigo-600 text-white font-bold"
+                  ? isDark ? "bg-zinc-100 text-zinc-950 font-bold" : "bg-slate-900 text-white font-bold"
                   : isDark ? "text-zinc-400 hover:text-white" : "text-slate-600 hover:text-slate-900"
               }`}
             >

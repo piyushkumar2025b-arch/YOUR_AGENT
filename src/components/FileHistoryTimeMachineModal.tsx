@@ -10,7 +10,6 @@ import {
   X,
   ChevronRight,
   GitCommit,
-  Sparkles,
   AlertCircle,
   Plus
 } from "lucide-react";

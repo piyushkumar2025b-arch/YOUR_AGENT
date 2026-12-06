@@ -132,7 +132,7 @@ export const VirtualLineGutter: React.FC<VirtualLineGutterProps> = memo(({
                   isActive
                     ? (isDark
                         ? "text-sky-300 font-bold bg-sky-500/20 border-l-2 border-sky-400 shadow-xs"
-                        : "text-indigo-700 font-bold bg-indigo-50 border-l-2 border-indigo-500")
+                        : "text-blue-700 font-bold bg-blue-50 border-l-2 border-blue-500")
                     : (isDark
                         ? "text-zinc-500 hover:text-zinc-200 hover:bg-white/5"
                         : "text-slate-400 hover:text-slate-700 hover:bg-slate-200/60")

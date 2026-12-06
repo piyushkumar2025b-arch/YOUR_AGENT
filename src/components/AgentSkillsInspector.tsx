@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { 
   Wrench, BookOpen, Scissors, PlusCircle, MinusCircle, 
-  FilePlus, Trash2, CheckCircle2, Copy, Sparkles, ArrowRight,
+  FilePlus, Trash2, CheckCircle2, Copy, ArrowRight,
   Code2, Lightbulb, Play, Eye, FileText, Check, ShieldCheck
 } from "lucide-react";
 import { AGENT_SKILLS_REGISTRY, TOOL_SELECTION_RULES, AgentSkill } from "../services/agentSkillsService";
@@ -90,7 +90,7 @@ export function calculateExecutionDiff(start: number, end: number): number {
       case "edit": return <Scissors className="w-4 h-4 text-amber-400" />;
       case "add": return <PlusCircle className="w-4 h-4 text-emerald-400" />;
       case "remove": return <MinusCircle className="w-4 h-4 text-rose-400" />;
-      case "create": return <FilePlus className="w-4 h-4 text-purple-400" />;
+      case "create": return <FilePlus className="w-4 h-4 text-sky-400" />;
       case "manage": return <Trash2 className="w-4 h-4 text-zinc-400" />;
       default: return <Wrench className="w-4 h-4 text-blue-400" />;
     }
@@ -105,32 +105,34 @@ export function calculateExecutionDiff(start: number, end: number): number {
         isDark ? "bg-zinc-900/60 border-zinc-800" : "bg-zinc-50 border-zinc-200"
       }`}>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-md">
-            <Sparkles className="w-5 h-5" />
+          <div className={`w-10 h-10 rounded-lg border flex items-center justify-center ${
+            isDark ? "bg-zinc-800 border-zinc-700 text-zinc-100" : "bg-slate-900 border-slate-900 text-white"
+          }`}>
+            <Wrench className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-base tracking-tight">AI Agent Skills & Tool Selection Intelligence</h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                Agentic v2.0 Active
+              <h3 className="font-semibold text-base tracking-tight">Operator Skills & Tool Selection</h3>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/25">
+                Active
               </span>
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Deep instruction comprehension, surgical file operations, and intelligent tool selection matrix.
+              Surgical file operators, syntax specifications, and deterministic tool selection rules.
             </p>
           </div>
         </div>
 
         {/* Tab Controls */}
-        <div className={`flex items-center p-1 rounded-xl border ${
+        <div className={`flex items-center p-1 rounded-lg border ${
           isDark ? "bg-zinc-900 border-zinc-800" : "bg-zinc-100 border-zinc-200"
         }`}>
           <button
             onClick={() => setActiveTab("skills")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === "skills"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "text-zinc-400 hover:text-zinc-200"
+                ? (isDark ? "bg-zinc-100 text-zinc-950 font-semibold" : "bg-slate-900 text-white font-semibold")
+                : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
           >
             <Wrench className="w-3.5 h-3.5" />
@@ -138,10 +140,10 @@ export function calculateExecutionDiff(start: number, end: number): number {
           </button>
           <button
             onClick={() => setActiveTab("matrix")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === "matrix"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "text-zinc-400 hover:text-zinc-200"
+                ? (isDark ? "bg-zinc-100 text-zinc-950 font-semibold" : "bg-slate-900 text-white font-semibold")
+                : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
           >
             <Lightbulb className="w-3.5 h-3.5" />
@@ -149,10 +151,10 @@ export function calculateExecutionDiff(start: number, end: number): number {
           </button>
           <button
             onClick={() => setActiveTab("playground")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
               activeTab === "playground"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "text-zinc-400 hover:text-zinc-200"
+                ? (isDark ? "bg-zinc-100 text-zinc-950 font-semibold" : "bg-slate-900 text-white font-semibold")
+                : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
             }`}
           >
             <Play className="w-3.5 h-3.5" />
@@ -177,9 +179,9 @@ export function calculateExecutionDiff(start: number, end: number): number {
                   <button
                     key={skill.id}
                     onClick={() => setSelectedSkillId(skill.id)}
-                    className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${
+                    className={`w-full text-left p-3.5 rounded-xl border transition-colors flex items-start gap-3 cursor-pointer ${
                       isSelected
-                        ? "bg-indigo-500/10 border-indigo-500/50 shadow-xs"
+                        ? "bg-blue-500/10 border-blue-500/50"
                         : isDark
                         ? "bg-zinc-900/50 border-zinc-800/70 hover:bg-zinc-900 hover:border-zinc-700"
                         : "bg-zinc-50 border-zinc-200 hover:bg-zinc-100 hover:border-zinc-300"
@@ -191,7 +193,7 @@ export function calculateExecutionDiff(start: number, end: number): number {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold truncate">{skill.name}</span>
-                        <code className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800/80 text-indigo-300">
+                        <code className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800/80 text-sky-300">
                           {skill.operatorTag}
                         </code>
                       </div>
@@ -206,18 +208,18 @@ export function calculateExecutionDiff(start: number, end: number): number {
 
             {/* Skill Detail Column */}
             <div className="lg:col-span-8">
-              <div className={`p-6 rounded-2xl border space-y-6 ${
+              <div className={`p-6 rounded-xl border space-y-6 ${
                 isDark ? "bg-zinc-900/40 border-zinc-800" : "bg-zinc-50/70 border-zinc-200"
               }`}>
                 {/* Header */}
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-400">
+                    <div className="p-2.5 rounded-lg bg-blue-500/15 border border-blue-500/25 text-blue-400">
                       {getCategoryIcon(selectedSkill.category)}
                     </div>
                     <div>
                       <h4 className="text-sm font-bold">{selectedSkill.name}</h4>
-                      <code className="text-xs font-mono text-indigo-400">{selectedSkill.operatorTag}</code>
+                      <code className="text-xs font-mono text-blue-400">{selectedSkill.operatorTag}</code>
                     </div>
                   </div>
 
@@ -266,7 +268,7 @@ export function calculateExecutionDiff(start: number, end: number): number {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
-                      <Code2 className="w-4 h-4 text-indigo-400" />
+                      <Code2 className="w-4 h-4 text-blue-400" />
                       Operator XML Syntax
                     </span>
                   </div>
@@ -283,7 +285,7 @@ export function calculateExecutionDiff(start: number, end: number): number {
                   <ul className="space-y-1.5">
                     {selectedSkill.bestPractices.map((bp, i) => (
                       <li key={i} className="text-xs text-zinc-400 flex items-start gap-2">
-                        <span className="text-indigo-400 mt-1">•</span>
+                        <span className="text-blue-400 mt-1">•</span>
                         <span>{bp}</span>
                       </li>
                     ))}
@@ -297,11 +299,11 @@ export function calculateExecutionDiff(start: number, end: number): number {
         {/* Tab 2: Which Tool When? Decision Matrix */}
         {activeTab === "matrix" && (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-start gap-3">
-              <Lightbulb className="w-5 h-5 text-indigo-400 mt-0.5 shrink-0" />
+            <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-start gap-3">
+              <Lightbulb className="w-5 h-5 text-blue-400 mt-0.5 shrink-0" />
               <div className="text-xs leading-relaxed">
-                <strong className="text-indigo-300 block mb-1 font-semibold">Autonomous Tool Selection Matrix</strong>
-                The AI Agent uses this deterministic decision graph to evaluate incoming user tasks and choose the most surgical, non-destructive file operator without hallucinating or rewriting unchanged codebase files.
+                <strong className="text-blue-300 block mb-1 font-semibold">Tool Selection Matrix</strong>
+                Uses a deterministic decision graph to evaluate incoming tasks and pick the narrowest surgical file operator without rewriting untouched code.
               </div>
             </div>
 
@@ -309,13 +311,13 @@ export function calculateExecutionDiff(start: number, end: number): number {
               {TOOL_SELECTION_RULES.map((rule, idx) => (
                 <div
                   key={idx}
-                  className={`p-5 rounded-2xl border space-y-3 ${
+                  className={`p-5 rounded-xl border space-y-3 ${
                     isDark ? "bg-zinc-900/40 border-zinc-800" : "bg-zinc-50 border-zinc-200"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-bold text-zinc-100">{rule.intent}</span>
-                    <span className="px-2 py-0.5 rounded font-mono text-[11px] bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">
+                    <span className={`text-xs font-bold ${isDark ? "text-zinc-100" : "text-slate-900"}`}>{rule.intent}</span>
+                    <span className="px-2 py-0.5 rounded font-mono text-[11px] bg-blue-500/15 text-blue-400 font-semibold border border-blue-500/25">
                       {rule.recommendedTool}
                     </span>
                   </div>
@@ -369,9 +371,9 @@ export function calculateExecutionDiff(start: number, end: number): number {
                       setSimOperation(op);
                       setSimCustomSnippet("");
                     }}
-                    className={`py-2 px-3 rounded-xl text-xs font-semibold uppercase tracking-wider border transition-all flex flex-col items-center gap-1.5 ${
+                    className={`py-2 px-3 rounded-lg text-xs font-semibold uppercase tracking-wider border transition-colors flex flex-col items-center gap-1.5 cursor-pointer ${
                       simOperation === op
-                        ? "bg-indigo-600 text-white border-indigo-500 shadow-xs"
+                        ? (isDark ? "bg-zinc-100 text-zinc-950 border-zinc-100" : "bg-slate-900 text-white border-slate-900")
                         : "bg-zinc-800/50 border-zinc-700/60 text-zinc-400 hover:text-zinc-200"
                     }`}
                   >
@@ -425,10 +427,10 @@ export function calculateExecutionDiff(start: number, end: number): number {
               <div className="flex items-center justify-between pt-2">
                 <button
                   onClick={handleRunPlaygroundAction}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-semibold text-xs flex items-center gap-2 shadow-md transition-all active:scale-95"
+                  className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-white" />
-                  Execute Agent Operator on Workspace
+                  Execute Operator on Workspace
                 </button>
 
                 {simSuccessMsg && (

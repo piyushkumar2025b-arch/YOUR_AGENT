@@ -4,7 +4,7 @@ export const templates: WorkspaceTemplate[] = [
   {
     id: "html-web",
     name: "Web App (HTML/CSS/JS)",
-    description: "Full-featured, diversified client-side web sandbox with modular components and live preview.",
+    description: "Modular client-side web sandbox with clean styling and live browser preview.",
     icon: "Globe",
     files: [
       {
@@ -15,89 +15,78 @@ export const templates: WorkspaceTemplate[] = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diversified Workspace App</title>
+    <title>Release Tracker Sandbox</title>
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased">
-    <!-- Header Navigation -->
-    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 px-6 py-3 flex items-center justify-between">
+    <!-- Top Header -->
+    <header class="border-b border-zinc-800 bg-zinc-950 sticky top-0 z-50 px-6 py-3 flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center font-bold text-white shadow-md shadow-indigo-500/20">⚡</div>
-            <h1 class="text-base font-bold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">Diversified Studio Sandbox</h1>
+            <div class="w-7 h-7 rounded-md bg-zinc-800 border border-zinc-700 flex items-center justify-center font-mono text-xs font-bold text-zinc-100">RT</div>
+            <h1 class="text-sm font-semibold text-zinc-100 tracking-tight">Release Tracker Sandbox</h1>
         </div>
-        <div class="flex items-center gap-2 text-xs font-mono">
-            <span class="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                Sandbox Ready
-            </span>
-            <span id="time-display" class="text-slate-400 hidden sm:inline"></span>
+        <div class="flex items-center gap-3 text-xs font-mono">
+            <span class="text-emerald-400">Ready</span>
+            <span id="time-display" class="text-zinc-400 hidden sm:inline"></span>
         </div>
     </header>
 
     <!-- Main Container -->
-    <main class="flex-1 max-w-6xl w-full mx-auto p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Sidebar Controls & Metrics -->
-        <section class="space-y-6">
-            <div class="card p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">
-                <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider mb-4 flex items-center justify-between">
-                    <span>⚡ Quick Controls</span>
-                    <span class="text-xs text-indigo-400 font-normal">Interactive</span>
+    <main class="flex-1 max-w-5xl w-full mx-auto p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Sidebar Controls -->
+        <section class="space-y-5">
+            <div class="card p-5 rounded-xl bg-zinc-900 border border-zinc-800">
+                <h2 class="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-4 flex items-center justify-between">
+                    <span>Controls</span>
+                    <span class="text-xs text-zinc-500 font-normal normal-case">Local state</span>
                 </h2>
-                <div class="space-y-4">
-                    <button id="counter-btn" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-indigo-600/25 transition-all duration-150 transform active:scale-95 flex items-center justify-between">
-                        <span>Increment State</span>
-                        <span id="count" class="bg-white/20 px-2 py-0.5 rounded-md font-mono text-xs">0</span>
+                <div class="space-y-3">
+                    <button id="counter-btn" class="w-full bg-zinc-100 hover:bg-white text-zinc-950 font-semibold py-2 px-3.5 rounded-lg text-xs transition-colors flex items-center justify-between">
+                        <span>Log build run</span>
+                        <span id="count" class="bg-zinc-900/10 px-2 py-0.5 rounded font-mono text-xs">0</span>
                     </button>
-                    <button id="theme-toggle" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium py-2 px-4 rounded-xl border border-slate-700 text-xs transition-colors flex items-center justify-between">
-                        <span>Toggle Palette Theme</span>
-                        <span id="current-theme" class="text-slate-400 font-mono">Dark Neon</span>
+                    <button id="theme-toggle" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium py-2 px-3.5 rounded-lg border border-zinc-700 text-xs transition-colors flex items-center justify-between">
+                        <span>Appearance</span>
+                        <span id="current-theme" class="text-zinc-400 font-mono">Dark</span>
                     </button>
                 </div>
             </div>
 
-            <div class="card p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">
-                <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider mb-3">📁 Module Status</h2>
-                <ul id="module-list" class="space-y-2 text-xs font-mono text-slate-400">
-                    <li class="p-2 rounded bg-slate-950 border border-slate-800 flex justify-between">
+            <div class="card p-5 rounded-xl bg-zinc-900 border border-zinc-800">
+                <h2 class="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-3">Project Files</h2>
+                <ul id="module-list" class="space-y-2 text-xs font-mono text-zinc-400">
+                    <li class="py-1.5 border-b border-zinc-800/80 flex justify-between">
                         <span>components/dashboard.js</span>
-                        <span class="text-indigo-400 font-bold">Active</span>
+                        <span class="text-zinc-200">loaded</span>
                     </li>
-                    <li class="p-2 rounded bg-slate-950 border border-slate-800 flex justify-between">
+                    <li class="py-1.5 border-b border-zinc-800/80 flex justify-between">
                         <span>utils/helpers.js</span>
-                        <span class="text-emerald-400 font-bold">Loaded</span>
+                        <span class="text-zinc-200">loaded</span>
                     </li>
-                    <li class="p-2 rounded bg-slate-950 border border-slate-800 flex justify-between">
+                    <li class="py-1.5 flex justify-between">
                         <span>data/sampleData.json</span>
-                        <span class="text-purple-400 font-bold">Synced</span>
+                        <span class="text-zinc-200">json</span>
                     </li>
                 </ul>
             </div>
         </section>
 
         <!-- Main Dynamic Content -->
-        <section class="md:col-span-2 space-y-6">
-            <!-- Dynamic Dashboard Mounting Target -->
-            <div id="dashboard-target" class="card p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">
-                <div class="animate-pulse space-y-4">
-                    <div class="h-6 bg-slate-800 rounded w-1/3"></div>
-                    <div class="h-32 bg-slate-800/50 rounded-xl"></div>
-                </div>
+        <section class="md:col-span-2 space-y-5">
+            <div id="dashboard-target" class="card p-5 rounded-xl bg-zinc-900 border border-zinc-800">
+                <p class="text-xs text-zinc-400 font-mono">Loading project summary...</p>
             </div>
 
-            <!-- Dynamic Analytics Target -->
-            <div id="analytics-target" class="card p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">
-                <div class="animate-pulse space-y-4">
-                    <div class="h-6 bg-slate-800 rounded w-1/4"></div>
-                    <div class="h-24 bg-slate-800/50 rounded-xl"></div>
-                </div>
+            <div id="analytics-target" class="card p-5 rounded-xl bg-zinc-900 border border-zinc-800">
+                <p class="text-xs text-zinc-400 font-mono">Loading build throughput...</p>
             </div>
         </section>
     </main>
 
     <!-- Footer -->
-    <footer class="border-t border-slate-800 py-4 px-6 text-center text-xs text-slate-500 font-mono">
-        Diversified Multi-Module Workspace • Powered by Agent Core
+    <footer class="border-t border-zinc-800 py-4 px-6 text-center text-xs text-zinc-500 font-mono">
+        Multi-module client sandbox &bull; Local preview environment
     </footer>
 
     <!-- Modular Script Imports -->
@@ -108,53 +97,48 @@ export const templates: WorkspaceTemplate[] = [
       {
         path: "styles.css",
         language: "css",
-        content: `/* Custom CSS Enhancements & Color Variables */
+        content: `/* Custom CSS Variables */
 :root {
-  --primary-glow: #6366f1;
-  --secondary-glow: #a855f7;
-  --card-bg: rgba(15, 23, 42, 0.8);
+  --accent-color: #2563eb;
+  --surface-border: #27272a;
 }
 
 body.light-mode {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #fafafa;
+  color: #18181b;
 }
 
 body.light-mode header {
-  background-color: rgba(255, 255, 255, 0.9);
-  border-color: #e2e8f0;
+  background-color: #ffffff;
+  border-color: #e4e4e7;
+}
+
+body.light-mode header h1 {
+  color: #18181b;
 }
 
 body.light-mode .card {
   background-color: #ffffff;
-  border-color: #e2e8f0;
-  color: #1e293b;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+  border-color: #e4e4e7;
+  color: #18181b;
 }
 
-.glow-card {
-  transition: all 0.25s ease-in-out;
+body.light-mode footer {
+  border-color: #e4e4e7;
+  color: #71717a;
 }
 
-.glow-card:hover {
-  border-color: rgba(99, 102, 241, 0.4);
-  box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
-}
-
-/* Custom Scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #3f3f46;
   border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
 }`
       },
       {
@@ -179,14 +163,17 @@ const currentThemeLabel = document.getElementById('current-theme');
 
 // Initialize State and Render Components
 function initApp() {
-  countSpan.textContent = appState.clickCount;
+  if (countSpan) countSpan.textContent = appState.clickCount;
   
   if (appState.theme === 'light') {
     document.body.classList.add('light-mode');
-    currentThemeLabel.textContent = 'Light Glass';
+    if (currentThemeLabel) currentThemeLabel.textContent = 'Light';
   }
 
   // Update Clock Timer
+  if (timeDisplay) {
+    timeDisplay.textContent = formatTime(new Date());
+  }
   setInterval(() => {
     if (timeDisplay) {
       timeDisplay.textContent = formatTime(new Date());
@@ -197,7 +184,7 @@ function initApp() {
   if (counterBtn) {
     counterBtn.addEventListener('click', () => {
       appState.clickCount++;
-      countSpan.textContent = appState.clickCount;
+      if (countSpan) countSpan.textContent = appState.clickCount;
       saveStoredState('count', appState.clickCount);
       
       // Notify components of updated metrics
@@ -210,7 +197,9 @@ function initApp() {
     themeToggleBtn.addEventListener('click', () => {
       appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
       document.body.classList.toggle('light-mode');
-      currentThemeLabel.textContent = appState.theme === 'dark' ? 'Dark Neon' : 'Light Glass';
+      if (currentThemeLabel) {
+        currentThemeLabel.textContent = appState.theme === 'dark' ? 'Dark' : 'Light';
+      }
       saveStoredState('theme', appState.theme);
     });
   }
@@ -237,29 +226,29 @@ export function renderDashboard(clickMultiplier = 0) {
 
   target.innerHTML = \`
     <div class="space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
         <div>
-          <h3 class="text-base font-bold text-white">📊 Executive Performance Dashboard</h3>
-          <p class="text-xs text-slate-400">Live operational overview & metrics</p>
+          <h3 class="text-sm font-semibold">Project Overview</h3>
+          <p class="text-xs text-zinc-400">Operational metrics from data/sampleData.json</p>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-          Sync Active
+        <span class="text-xs font-mono text-emerald-400">
+          v\${sampleData.version}
         </span>
       </div>
 
-      <!-- Stat Cards Grid -->
-      <div class="grid grid-cols-3 gap-4 font-sans">
-        <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-          <p class="text-xs text-slate-400 font-medium">Calculated Revenue</p>
-          <p class="text-lg font-bold text-emerald-400 font-mono mt-1">$\${currentRevenue.toLocaleString()}</p>
+      <!-- Metrics Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 font-sans">
+        <div class="p-3.5 rounded-lg border border-zinc-800">
+          <p class="text-xs text-zinc-400">Net Volume</p>
+          <p class="text-lg font-semibold font-mono mt-1">$\${currentRevenue.toLocaleString()}</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-          <p class="text-xs text-slate-400 font-medium">Active Session Rate</p>
-          <p class="text-lg font-bold text-indigo-400 font-mono mt-1">\${sampleData.metrics.conversionRate}%</p>
+        <div class="p-3.5 rounded-lg border border-zinc-800">
+          <p class="text-xs text-zinc-400">Pass Rate</p>
+          <p class="text-lg font-semibold text-blue-400 font-mono mt-1">\${sampleData.metrics.conversionRate}%</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-          <p class="text-xs text-slate-400 font-medium">Total Users</p>
-          <p class="text-lg font-bold text-purple-400 font-mono mt-1">\${sampleData.metrics.activeUsers}</p>
+        <div class="p-3.5 rounded-lg border border-zinc-800">
+          <p class="text-xs text-zinc-400">Active Accounts</p>
+          <p class="text-lg font-semibold font-mono mt-1">\${sampleData.metrics.activeUsers}</p>
         </div>
       </div>
     </div>
@@ -276,13 +265,13 @@ export function renderAnalytics() {
 
   target.innerHTML = \`
     <div class="space-y-3">
-      <h3 class="text-sm font-bold text-slate-200 uppercase tracking-wider">📈 Network Throughput</h3>
-      <div class="w-full bg-slate-950 rounded-full h-3 p-0.5 border border-slate-800">
-        <div class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full rounded-full w-3/4 transition-all duration-500"></div>
+      <h3 class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Build Capacity</h3>
+      <div class="w-full bg-zinc-950 rounded-full h-2.5 border border-zinc-800 overflow-hidden">
+        <div class="bg-blue-600 h-full rounded-full w-3/4 transition-all duration-300"></div>
       </div>
-      <p class="text-xs text-slate-400 font-mono flex justify-between">
-        <span>Capacity: 75% Utilized</span>
-        <span class="text-emerald-400 font-semibold">Latency: 12ms</span>
+      <p class="text-xs text-zinc-400 font-mono flex justify-between">
+        <span>75% allocated</span>
+        <span class="text-emerald-400">12ms median</span>
       </p>
     </div>
   \`;
@@ -318,7 +307,7 @@ export function saveStoredState(key, val) {
         path: "data/sampleData.json",
         language: "json",
         content: `{
-  "project": "Diversified Workspace App",
+  "project": "Release Tracker Sandbox",
   "version": "2.0.0",
   "metrics": {
     "revenue": 12450,
@@ -331,11 +320,11 @@ export function saveStoredState(key, val) {
       {
         path: "scripts/analyzer.py",
         language: "python",
-        content: `# Workspace Data Analyzer Script
+        content: `# Workspace File Check Script
 import json
 
 def analyze_workspace():
-    print("=== WORKSPACE FILES DIVERSIFIED SUMMARY ===")
+    print("=== WORKSPACE FILES SUMMARY ===")
     files = ["index.html", "styles.css", "script.js", "components/dashboard.js", "utils/helpers.js"]
     for f in files:
         print(f"File verified: {f}")
@@ -346,19 +335,19 @@ if __name__ == "__main__":
       {
         path: "README.md",
         language: "markdown",
-        content: `# 🚀 Diversified Workspace Project
+        content: `# Release Tracker Sandbox
 
-Welcome to your multi-module agent workspace!
+Modular HTML/CSS/JS starter project with local state persistence.
 
-## 📁 File Structure Overview
-- **index.html**: Master HTML5 entry layout with Tailwind styling
-- **styles.css**: Design tokens and custom theme variables
-- **script.js**: Main state controller and DOM events
-- **components/dashboard.js**: Interactive metrics dashboard UI
-- **components/analytics.js**: Dynamic performance chart component
-- **utils/helpers.js**: Formatter and localStorage utility functions
-- **data/sampleData.json**: Structured JSON dataset
-- **scripts/analyzer.py**: Python telemetry analyzer script
+## File Structure
+- **index.html**: Entry layout with Tailwind utility styling
+- **styles.css**: Theme overrides and scrollbar rules
+- **script.js**: Main state controller and DOM event listeners
+- **components/dashboard.js**: Project metrics view
+- **components/analytics.js**: Build capacity bar
+- **utils/helpers.js**: Date formatting and localStorage helpers
+- **data/sampleData.json**: Sample JSON payload
+- **scripts/analyzer.py**: Python inspection script
 `
       }
     ]
@@ -376,9 +365,9 @@ Welcome to your multi-module agent workspace!
 
 export default function App() {
   const [todos, setTodos] = useState([
-    { id: 1, text: "Learn React Agent flows", completed: true },
-    { id: 2, text: "Configure custom OpenRouter key", completed: false },
-    { id: 3, text: "Download finished codebase as ZIP", completed: false }
+    { id: 1, text: "Review API endpoints", completed: true },
+    { id: 2, text: "Configure OpenRouter key", completed: false },
+    { id: 3, text: "Export project archive", completed: false }
   ]);
   const [newTodo, setNewTodo] = useState("");
 
@@ -394,8 +383,8 @@ export default function App() {
   };
 
   return (
-    <div className="p-6 max-w-md mx-auto bg-slate-900 text-slate-100 rounded-xl shadow-xl border border-slate-800">
-      <h2 className="text-xl font-bold mb-4 text-indigo-400">📝 React Task Tracker</h2>
+    <div className="p-6 max-w-md mx-auto bg-zinc-900 text-zinc-100 rounded-xl border border-zinc-800">
+      <h2 className="text-lg font-semibold mb-4 text-zinc-100">Task List</h2>
       
       <form onSubmit={addTodo} className="flex gap-2 mb-4">
         <input 
@@ -403,9 +392,9 @@ export default function App() {
           value={newTodo}
           onChange={(e) => setNewTodo(e.target.value)}
           placeholder="New task..."
-          className="flex-1 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded text-sm focus:outline-none focus:border-indigo-500"
+          className="flex-1 bg-zinc-950 border border-zinc-800 px-3 py-1.5 rounded text-sm focus:outline-none focus:border-blue-500"
         />
-        <button className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-1.5 rounded text-sm font-semibold">
+        <button className="bg-zinc-100 hover:bg-white text-zinc-950 px-4 py-1.5 rounded text-sm font-semibold">
           Add
         </button>
       </form>
@@ -415,15 +404,15 @@ export default function App() {
           <li 
             key={todo.id}
             onClick={() => toggleTodo(todo.id)}
-            className="flex items-center gap-3 p-2 bg-slate-800/50 rounded hover:bg-slate-800 cursor-pointer border border-transparent hover:border-slate-700"
+            className="flex items-center gap-3 p-2 bg-zinc-950/60 rounded hover:bg-zinc-800 cursor-pointer border border-transparent hover:border-zinc-700"
           >
             <input 
               type="checkbox" 
               checked={todo.completed} 
               readOnly 
-              className="rounded text-indigo-600 focus:ring-0 bg-slate-900 border-slate-700"
+              className="rounded text-blue-600 focus:ring-0 bg-zinc-900 border-zinc-700"
             />
-            <span className={todo.completed ? "line-through text-slate-500" : "text-slate-200"}>
+            <span className={todo.completed ? "line-through text-zinc-500" : "text-zinc-200"}>
               {todo.text}
             </span>
           </li>

@@ -96,7 +96,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
           <span className={`text-xs font-semibold flex items-center gap-1.5 ${
             isDark ? "text-zinc-300" : "text-slate-700"
           }`}>
-            <FileCode className="w-3.5 h-3.5 text-indigo-400" />
+            <FileCode className="w-3.5 h-3.5 text-zinc-400" />
             Files
           </span>
           <div className="flex items-center gap-0.5">
@@ -109,7 +109,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
               }}
               className={`p-1.5 md:p-1 rounded-md cursor-pointer transition-colors ${
                 isAddingFile
-                  ? "bg-indigo-500/15 text-indigo-400"
+                  ? isDark ? "bg-zinc-800 text-white" : "bg-slate-200 text-slate-900"
                   : (isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70")
               }`}
               title="New File"
@@ -126,7 +126,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
               }}
               className={`p-1.5 md:p-1 rounded-md cursor-pointer transition-colors ${
                 isAddingFolder
-                  ? "bg-indigo-500/15 text-indigo-400"
+                  ? isDark ? "bg-zinc-800 text-white" : "bg-slate-200 text-slate-900"
                   : (isDark ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70")
               }`}
               title="New Folder"
@@ -163,8 +163,8 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
             placeholder="Filter files..."
             className={`w-full rounded-md pl-7 pr-7 py-1 text-xs font-mono transition-colors focus:outline-none ${
               isDark
-                ? "bg-zinc-900/70 text-zinc-100 placeholder-zinc-500 focus:ring-1 focus:ring-indigo-500/40"
-                : "bg-white text-slate-800 placeholder-slate-400 focus:ring-1 focus:ring-indigo-500/40"
+                ? "bg-zinc-900/70 text-zinc-100 placeholder-zinc-500 focus:ring-1 focus:ring-blue-500/40"
+                : "bg-white text-slate-800 placeholder-slate-400 focus:ring-1 focus:ring-blue-500/40"
             }`}
           />
           {fileSearchQuery && (
@@ -192,7 +192,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
             onChange={(e) => setNewFileName(e.target.value)}
             placeholder="components/Header.jsx"
             className={`w-full border rounded px-2 py-1 text-xs font-mono mb-2 focus:outline-none ${
-              isDark ? "bg-zinc-900 border-zinc-700 text-zinc-100 placeholder-zinc-500 focus:border-indigo-500" : "bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-indigo-500"
+              isDark ? "bg-zinc-900 border-zinc-700 text-zinc-100 placeholder-zinc-500 focus:border-blue-500" : "bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-blue-500"
             }`}
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreateFile(newFileName);
@@ -201,7 +201,9 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
           <div className="flex gap-1">
             <button
               onClick={() => handleCreateFile(newFileName)}
-              className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold py-1 rounded cursor-pointer"
+              className={`flex-1 text-[10px] font-semibold py-1 rounded cursor-pointer ${
+                isDark ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+              }`}
             >
               Create
             </button>
@@ -232,7 +234,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
             onChange={(e) => setNewFolderName(e.target.value)}
             placeholder="src/utils"
             className={`w-full border rounded px-2 py-1 text-xs font-mono mb-2 focus:outline-none ${
-              isDark ? "bg-zinc-900 border-zinc-700 text-zinc-100 placeholder-zinc-500 focus:border-indigo-500" : "bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-indigo-500"
+              isDark ? "bg-zinc-900 border-zinc-700 text-zinc-100 placeholder-zinc-500 focus:border-blue-500" : "bg-white border-slate-200 text-slate-800 placeholder-slate-400 focus:border-blue-500"
             }`}
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreateFolder(newFolderName);
@@ -241,7 +243,9 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
           <div className="flex gap-1">
             <button
               onClick={() => handleCreateFolder(newFolderName)}
-              className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold py-1 rounded cursor-pointer"
+              className={`flex-1 text-[10px] font-semibold py-1 rounded cursor-pointer ${
+                isDark ? "bg-zinc-100 hover:bg-white text-zinc-950" : "bg-slate-900 hover:bg-slate-800 text-white"
+              }`}
             >
               Create
             </button>
@@ -269,7 +273,7 @@ export const WorkspaceSidebarExplorer: React.FC<WorkspaceSidebarExplorerProps> =
                 <p className="text-xs text-slate-400 font-medium">No files matching "{fileSearchQuery}"</p>
                 <button
                   onClick={() => setFileSearchQuery("")}
-                  className="text-[10px] text-indigo-400 hover:underline cursor-pointer"
+                  className="text-[10px] text-blue-500 hover:underline cursor-pointer"
                 >
                   Clear filter
                 </button>

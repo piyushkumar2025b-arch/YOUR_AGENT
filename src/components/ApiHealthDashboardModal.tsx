@@ -631,7 +631,7 @@ export const ApiHealthDashboardModal: React.FC<ApiHealthDashboardModalProps> = (
         }`}>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/20">
-              <Activity className="w-6 h-6 animate-pulse" />
+              <Activity className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
