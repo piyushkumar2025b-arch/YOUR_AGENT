@@ -144,26 +144,30 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </button>
         )}
 
-        <div
-          className="relative group cursor-pointer shrink-0"
-          onClick={() => studioLogoInputRef?.current?.click()}
-          title="Change Studio Avatar"
-        >
-          {studioLogoPhoto ? (
-            <img
-              src={studioLogoPhoto}
-              alt="Studio Avatar"
-              className="w-6 h-6 rounded-md object-cover border border-zinc-700"
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <div className="w-6 h-6 rounded-md bg-indigo-600 text-white flex items-center justify-center">
-              <Sparkles className="w-3.5 h-3.5" />
+        <div className="relative group shrink-0">
+          <button
+            type="button"
+            onClick={() => studioLogoInputRef?.current?.click()}
+            aria-label="Change Studio Avatar"
+            title="Change Studio Avatar"
+            className="relative block rounded-md cursor-pointer focus-visible:outline-2"
+          >
+            {studioLogoPhoto ? (
+              <img
+                src={studioLogoPhoto}
+                alt="Studio Avatar"
+                className="w-6 h-6 rounded-md object-cover border border-zinc-700"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <div className="w-6 h-6 rounded-md bg-indigo-600 text-white flex items-center justify-center">
+                <Sparkles className="w-3.5 h-3.5" />
+              </div>
+            )}
+            <div className="absolute inset-0 bg-black/50 rounded-md opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity pointer-events-none">
+              <Camera className="w-3 h-3 text-white" />
             </div>
-          )}
-          <div className="absolute inset-0 bg-black/50 rounded-md opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-            <Camera className="w-3 h-3 text-white" />
-          </div>
+          </button>
           <input
             ref={studioLogoInputRef}
             type="file"

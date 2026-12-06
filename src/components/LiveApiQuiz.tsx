@@ -118,19 +118,16 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
     setStreak(0);
     setTimerActive(false);
     try {
-      let url = `https://opentdb.com/api.php?amount=10`;
-      if (selectedCat !== 0) url += `&category=${selectedCat}`;
-      if (selectedDiff !== "any") url += `&difficulty=${selectedDiff}`;
+      const params = new URLSearchParams({ amount: "10" });
+      if (selectedCat !== 0) params.set("category", String(selectedCat));
+      if (selectedDiff !== "any") params.set("difficulty", selectedDiff);
 
-      const res = await fetch(url);
+      const res = await fetch(`/api/trivia/questions?${params.toString()}`);
       if (!res.ok) {
-        throw new Error(`OpenTDB responded with status ${res.status}. Please retry in a moment.`);
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || `Trivia service responded with status ${res.status}. Please retry in a moment.`);
       }
       const data = await res.json();
-
-      if (data.response_code === 5) {
-        throw new Error("OpenTDB rate limit reached (5-second cooldown per IP). Click Retry in a few seconds.");
-      }
 
       if (data.results && data.results.length > 0) {
         const prepared = data.results.map((q: QuizQuestion) => {
@@ -154,9 +151,9 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
         throw new Error("No quiz questions returned for this category/difficulty combination.");
       }
     } catch (err: any) {
-      console.warn("OpenTDB API error:", err);
+      console.warn("Trivia proxy error:", err);
       setQuestions([]);
-      setErrorMsg(err?.message || "Failed to fetch live trivia questions from OpenTDB.");
+      setErrorMsg(err?.message || "Failed to fetch live trivia questions.");
     } finally {
       setLoading(false);
     }
@@ -214,7 +211,7 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
 
   const currentQ = questions[currentIndex];
 
-  const isDark = theme === "dark";
+  const isDark = theme !== "light";
 
   return (
     <div className={`flex-1 flex flex-col h-full overflow-y-auto ${isDark ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-slate-900"}`}>
@@ -242,6 +239,7 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
         {/* CONTROLS */}
         <div className="flex items-center gap-2 flex-wrap">
           <select
+            aria-label="Quiz Category"
             value={selectedCat}
             onChange={(e) => setSelectedCat(Number(e.target.value))}
             className={`px-3 py-1.5 border rounded-xl text-xs focus:outline-none focus:border-amber-500 cursor-pointer ${
@@ -256,6 +254,7 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
           </select>
 
           <select
+            aria-label="Quiz Difficulty"
             value={selectedDiff}
             onChange={(e) => setSelectedDiff(e.target.value)}
             className={`px-3 py-1.5 border rounded-xl text-xs uppercase focus:outline-none focus:border-amber-500 cursor-pointer ${
@@ -308,36 +307,39 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
           </div>
         ) : quizFinished ? (
           /* QUIZ FINISHED RESULTS CARD */
-          <div className="bg-zinc-900/90 border border-zinc-800 rounded-3xl p-8 text-center space-y-6 shadow-2xl animate-fadeIn">
+          <div className={`border rounded-3xl p-8 text-center space-y-6 shadow-2xl animate-fadeIn ${
+            isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+          }`}>
             <div className="p-4 rounded-3xl bg-amber-500/10 text-amber-400 border border-amber-500/20 w-16 h-16 mx-auto flex items-center justify-center">
               <Trophy className="w-8 h-8" />
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-2xl font-black text-white">Quiz Completed!</h3>
-              <p className="text-xs text-zinc-400">Here is your final performance breakdown</p>
+              <h3 className={`text-2xl font-black ${isDark ? "text-white" : "text-slate-900"}`}>Quiz Completed!</h3>
+              <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Here is your final performance breakdown</p>
             </div>
 
             <div className="grid grid-cols-3 gap-4 max-w-md mx-auto">
-              <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-2xl">
-                <span className="text-[10px] text-zinc-500 uppercase block">Score</span>
-                <span className="text-2xl font-black text-amber-400 font-mono">
+              <div className={`border p-4 rounded-2xl ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
+                <span className={`text-[10px] uppercase block ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Score</span>
+                <span className="text-2xl font-black text-amber-500 font-mono">
                   {score} / {questions.length}
                 </span>
               </div>
-              <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-2xl">
-                <span className="text-[10px] text-zinc-500 uppercase block">Accuracy</span>
-                <span className="text-2xl font-black text-emerald-400 font-mono">
+              <div className={`border p-4 rounded-2xl ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
+                <span className={`text-[10px] uppercase block ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Accuracy</span>
+                <span className="text-2xl font-black text-emerald-500 font-mono">
                   {Math.round((score / questions.length) * 100)}%
                 </span>
               </div>
-              <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-2xl">
-                <span className="text-[10px] text-zinc-500 uppercase block">Max Streak</span>
-                <span className="text-2xl font-black text-purple-400 font-mono">{streak} 🔥</span>
+              <div className={`border p-4 rounded-2xl ${isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"}`}>
+                <span className={`text-[10px] uppercase block ${isDark ? "text-zinc-500" : "text-slate-500"}`}>Max Streak</span>
+                <span className="text-2xl font-black text-purple-500 font-mono">{streak} 🔥</span>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={fetchQuizQuestions}
               className="px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 text-xs font-bold rounded-2xl shadow-xl shadow-amber-500/20 flex items-center gap-2 mx-auto cursor-pointer"
             >
@@ -346,38 +348,48 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
           </div>
         ) : currentQ ? (
           /* ACTIVE QUESTION CARD */
-          <div className="bg-zinc-900/90 border border-zinc-800 rounded-3xl p-6 md:p-8 space-y-6 shadow-2xl relative overflow-hidden">
+          <div className={`border rounded-3xl p-6 md:p-8 space-y-6 shadow-2xl relative overflow-hidden ${
+            isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+          }`}>
             {/* STATS HEADER */}
-            <div className="flex items-center justify-between text-xs text-zinc-400 border-b border-zinc-800/80 pb-4">
-              <span className="font-mono text-zinc-300 font-bold">
-                Question {currentIndex + 1} <span className="text-zinc-600">/ {questions.length}</span>
+            <div className={`flex items-center justify-between text-xs border-b pb-4 ${
+              isDark ? "text-zinc-400 border-zinc-800/80" : "text-slate-600 border-slate-200"
+            }`}>
+              <span className={`font-mono font-bold ${isDark ? "text-zinc-300" : "text-slate-800"}`}>
+                Question {currentIndex + 1} <span className={isDark ? "text-zinc-600" : "text-slate-400"}>/ {questions.length}</span>
               </span>
 
               <div className="flex items-center gap-4">
                 {streak > 1 && (
-                  <span className="text-amber-400 font-bold font-mono flex items-center gap-1">
+                  <span className="text-amber-500 font-bold font-mono flex items-center gap-1">
                     <Flame className="w-4 h-4 text-amber-500" /> {streak} Streak!
                   </span>
                 )}
 
-                <span className={`font-mono font-bold flex items-center gap-1 ${timeLeft <= 5 ? "text-rose-400 animate-pulse" : "text-zinc-300"}`}>
+                <span className={`font-mono font-bold flex items-center gap-1 ${
+                  timeLeft <= 5 ? "text-rose-500 animate-pulse" : isDark ? "text-zinc-300" : "text-slate-700"
+                }`}>
                   <Clock className="w-4 h-4" /> {timeLeft}s
                 </span>
               </div>
             </div>
 
             {/* CATEGORY & DIFFICULTY BADGES */}
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 text-[11px] font-mono border border-amber-500/20">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border ${
+                isDark ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-amber-50 text-amber-800 border-amber-200"
+              }`}>
                 {currentQ.category}
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-400 text-[11px] font-mono uppercase border border-zinc-700">
+              <span className={`px-2.5 py-1 rounded-lg text-[11px] font-mono uppercase border ${
+                isDark ? "bg-zinc-800 text-zinc-400 border-zinc-700" : "bg-slate-100 text-slate-600 border-slate-300"
+              }`}>
                 {currentQ.difficulty}
               </span>
             </div>
 
             {/* QUESTION TEXT */}
-            <h3 className="text-lg md:text-xl font-bold text-white leading-relaxed">
+            <h3 className={`text-lg md:text-xl font-bold leading-relaxed ${isDark ? "text-white" : "text-slate-900"}`}>
               {currentQ.question}
             </h3>
 
@@ -388,20 +400,29 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
                 const isAnswered = userAnswers[currentIndex] !== undefined;
                 const isCorrectAns = ans === currentQ.correct_answer;
 
-                let btnStyle = "bg-zinc-950 border-zinc-800 text-zinc-200 hover:border-amber-500/50";
+                let btnStyle = isDark
+                  ? "bg-zinc-950 border-zinc-800 text-zinc-200 hover:border-amber-500/50"
+                  : "bg-slate-50 border-slate-200 text-slate-800 hover:border-amber-500";
                 if (isAnswered) {
                   if (isCorrectAns) {
-                    btnStyle = "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold";
+                    btnStyle = isDark
+                      ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
+                      : "bg-emerald-50 border-emerald-500 text-emerald-800 font-bold";
                   } else if (isSelected) {
-                    btnStyle = "bg-rose-500/20 border-rose-500 text-rose-300 font-bold";
+                    btnStyle = isDark
+                      ? "bg-rose-500/20 border-rose-500 text-rose-300 font-bold"
+                      : "bg-rose-50 border-rose-500 text-rose-800 font-bold";
                   } else {
-                    btnStyle = "bg-zinc-950/40 border-zinc-800 text-zinc-600 opacity-60";
+                    btnStyle = isDark
+                      ? "bg-zinc-950/40 border-zinc-800 text-zinc-600 opacity-60"
+                      : "bg-slate-100 border-slate-200 text-slate-400 opacity-70";
                   }
                 }
 
                 return (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => handleSelectAnswer(ans)}
                     disabled={isAnswered}
                     className={`w-full p-4 rounded-2xl border text-left text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${btnStyle}`}
@@ -409,8 +430,8 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
                     <span>{ans}</span>
                     {isAnswered && (
                       <div>
-                        {isCorrectAns && <CheckCircle2 className="w-5 h-5 text-emerald-400" />}
-                        {isSelected && !isCorrectAns && <XCircle className="w-5 h-5 text-rose-400" />}
+                        {isCorrectAns && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
+                        {isSelected && !isCorrectAns && <XCircle className="w-5 h-5 text-rose-500" />}
                       </div>
                     )}
                   </button>
@@ -420,8 +441,9 @@ export const LiveApiQuiz: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "d
 
             {/* NEXT BUTTON */}
             {userAnswers[currentIndex] !== undefined && (
-              <div className="pt-4 border-t border-zinc-800 flex justify-end">
+              <div className={`pt-4 border-t flex justify-end ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                 <button
+                  type="button"
                   onClick={handleNextQuestion}
                   className="px-6 py-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
                 >

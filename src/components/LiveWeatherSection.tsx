@@ -58,7 +58,8 @@ const PRESET_CITIES = [
   { name: "Sydney", lat: -33.8688, lon: 151.2093, country: "Australia" }
 ];
 
-export const LiveWeatherSection: React.FC = () => {
+export const LiveWeatherSection: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "dark" }) => {
+  const isDark = theme !== "light";
   const [cityInput, setCityInput] = useState<string>("");
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -180,18 +181,20 @@ export const LiveWeatherSection: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-zinc-950 text-zinc-100 overflow-y-auto">
+    <div className={`flex-1 flex flex-col h-full overflow-y-auto ${isDark ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-slate-900"}`}>
       {/* HEADER BAR */}
-      <div className="p-4 md:p-6 bg-zinc-900/80 border-b border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
+      <div className={`p-4 md:p-6 border-b flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0 ${
+        isDark ? "bg-zinc-900/80 border-zinc-800" : "bg-white border-slate-200"
+      }`}>
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-2xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
             <Cloud className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className={`text-lg font-bold flex items-center gap-2 ${isDark ? "text-white" : "text-slate-900"}`}>
               Live Weather & Atmospheric Forecast
             </h2>
-            <p className="text-xs text-zinc-400">Global real-time weather metrics, hourly temperature curves & 7-day outlook</p>
+            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Global real-time weather metrics, hourly temperature curves & 7-day outlook</p>
           </div>
         </div>
 
@@ -201,10 +204,13 @@ export const LiveWeatherSection: React.FC = () => {
             <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label="Search city weather"
               placeholder="Search city (e.g., Tokyo, London)..."
               value={cityInput}
               onChange={(e) => setCityInput(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500"
+              className={`w-full pl-9 pr-4 py-2 border rounded-xl text-xs placeholder-zinc-500 focus:outline-none focus:border-sky-500 ${
+                isDark ? "bg-zinc-900 border-zinc-800 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+              }`}
             />
           </div>
           <button

@@ -156,9 +156,10 @@ export const UniversalUrlAssetExtractor: React.FC<UniversalUrlAssetExtractorProp
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(blobUrl);
-      } catch (blobErr) {
-        // 3. New Window direct open
-        window.open(extractedInfo.url, "_blank");
+      } catch {
+        if (onAddStatus) {
+          onAddStatus("⚠️ Browser blocked automatic download for this external asset. Use the Copy Link button or check CORS access.");
+        }
       }
     } finally {
       setIsDownloading(false);

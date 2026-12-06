@@ -216,42 +216,54 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
+  const isDark = theme !== "light";
+
   return (
-    <div className={`h-full w-full flex-1 flex flex-col overflow-hidden ${theme === "dark" ? "bg-[#0c0d10] text-zinc-100" : "bg-slate-50 text-slate-800"}`}>
+    <div className={`h-full w-full flex-1 flex flex-col overflow-hidden ${isDark ? "bg-[#0c0d10] text-zinc-100" : "bg-slate-50 text-slate-800"}`}>
       {/* TOP HEADER */}
       <div className={`p-4 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
-        theme === "dark" ? "border-zinc-800 bg-zinc-900/90" : "border-slate-200 bg-white"
+        isDark ? "border-zinc-800 bg-zinc-900/90" : "border-slate-200 bg-white"
       }`}>
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-sky-500/10 text-sky-400 rounded-2xl border border-sky-500/20 shadow-sm">
-            <QrCode className="w-5 h-5 animate-pulse" />
+            <QrCode className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-sm font-bold tracking-tight flex items-center gap-2">
               File Share & QR Generator Hub
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-500/10 text-sky-500 border border-sky-500/20">
                 Instant Share & Auto ZIP
               </span>
             </h2>
-            <p className="text-[11px] text-slate-400">Share files via QR code, auto-zip large documents, and generate custom QR links</p>
+            <p className={`text-[11px] ${isDark ? "text-slate-400" : "text-slate-600"}`}>Share files via QR code, auto-zip large documents, and generate custom QR links</p>
           </div>
         </div>
 
         {/* TAB TOGGLES */}
-        <div className="flex items-center gap-1 bg-slate-200 dark:bg-zinc-800 p-1 rounded-xl text-xs font-bold">
+        <div className={`flex items-center gap-1 p-1 rounded-xl text-xs font-bold ${isDark ? "bg-zinc-800" : "bg-slate-200"}`}>
           <button
+            type="button"
             onClick={() => setActiveTab("file_share")}
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === "file_share" ? "bg-sky-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
+              activeTab === "file_share"
+                ? "bg-sky-600 text-white shadow-sm"
+                : isDark
+                ? "text-slate-300 hover:text-white"
+                : "text-slate-700 hover:text-slate-900"
             }`}
           >
             <Share2 className="w-3.5 h-3.5" />
             File Share & Zip
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("qr_gen")}
             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === "qr_gen" ? "bg-sky-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
+              activeTab === "qr_gen"
+                ? "bg-sky-600 text-white shadow-sm"
+                : isDark
+                ? "text-slate-300 hover:text-white"
+                : "text-slate-700 hover:text-slate-900"
             }`}
           >
             <LinkIcon className="w-3.5 h-3.5" />
@@ -267,42 +279,44 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Left Upload Panel */}
             <div className="lg:col-span-7 space-y-4">
-              <div
+              <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className={`p-6 rounded-2xl border-2 border-dashed transition-all cursor-pointer text-center space-y-3 ${
-                  theme === "dark"
+                className={`w-full p-6 rounded-2xl border-2 border-dashed transition-all cursor-pointer text-center space-y-3 ${
+                  isDark
                     ? "bg-zinc-900/50 hover:bg-zinc-900 border-zinc-700 hover:border-sky-500"
                     : "bg-white hover:bg-slate-100 border-slate-300 hover:border-sky-500"
                 }`}
               >
                 <div className="w-12 h-12 mx-auto rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center">
-                  <Upload className="w-6 h-6 animate-bounce" />
+                  <Upload className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-white">Click or Drag & Drop Any Files Here</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Images, Documents, PDFs, Audio, Code Files</p>
+                  <p className={`text-xs font-bold ${isDark ? "text-white" : "text-slate-900"}`}>Click or Drag & Drop Any Files Here</p>
+                  <p className={`text-[11px] mt-0.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>Images, Documents, PDFs, Audio, Code Files</p>
                 </div>
-                <span className="inline-block px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                <span className="inline-block px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">
                   ⚡ Auto Converts to ZIP if size exceeds {autoZipThresholdMB} MB!
                 </span>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                  multiple
-                  className="hidden"
-                />
-              </div>
+              </button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                multiple
+                aria-label="Upload files for QR sharing"
+                className="hidden"
+              />
 
               {/* Uploaded File List */}
               {files.length > 0 && (
-                <div className={`p-4 rounded-2xl border space-y-3 ${theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"}`}>
-                  <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-                    <span className="text-xs font-bold text-sky-400 flex items-center gap-2">
+                <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"}`}>
+                  <div className={`flex items-center justify-between border-b pb-2 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
+                    <span className="text-xs font-bold text-sky-500 flex items-center gap-2">
                       <FileText className="w-4 h-4" />
                       Uploaded Documents ({files.length})
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400">
+                    <span className={`text-[11px] font-mono ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                       Total Size: {formatFileSize(totalSizeBytes)}
                     </span>
                   </div>
@@ -311,7 +325,9 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
                     {files.map((file) => (
                       <div
                         key={file.id}
-                        className="p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex items-center justify-between gap-3"
+                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 ${
+                          isDark ? "bg-zinc-950/70 border-zinc-800/80" : "bg-slate-50 border-slate-200"
+                        }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           {file.type.startsWith("image/") ? (
@@ -320,12 +336,14 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
                             <File className="w-4 h-4 text-sky-400 shrink-0" />
                           )}
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-white truncate">{file.name}</p>
-                            <p className="text-[10px] font-mono text-slate-400">{formatFileSize(file.size)}</p>
+                            <p className={`text-xs font-bold truncate ${isDark ? "text-white" : "text-slate-900"}`}>{file.name}</p>
+                            <p className={`text-[10px] font-mono ${isDark ? "text-slate-400" : "text-slate-600"}`}>{formatFileSize(file.size)}</p>
                           </div>
                         </div>
 
                         <button
+                          type="button"
+                          aria-label={`Remove ${file.name}`}
                           onClick={() => removeFile(file.id)}
                           className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
                         >
@@ -335,7 +353,7 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
                     ))}
                   </div>
 
-                  <div className="pt-2 flex items-center justify-between border-t border-zinc-800">
+                  <div className={`pt-2 flex items-center justify-between border-t ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
                     <button
                       onClick={() => processFileSharing(files)}
                       disabled={isZipping}
@@ -358,14 +376,14 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
             {/* Right QR & Download Card */}
             <div className="lg:col-span-5 space-y-4">
               <div className={`p-5 rounded-2xl border text-center space-y-4 ${
-                theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+                isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
               }`}>
-                <h3 className="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center justify-center gap-2">
+                <h3 className="text-xs font-bold text-sky-500 uppercase tracking-wider flex items-center justify-center gap-2">
                   <QrCode className="w-4 h-4" /> Scan QR to Download Shared Files
                 </h3>
 
                 {shareError && (
-                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2 text-left">
+                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs flex items-center gap-2 text-left">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{shareError}</span>
                   </div>
@@ -377,16 +395,22 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
                       <img src={fileQrUrl} alt="File QR Code" className="w-52 h-52 mx-auto rounded-xl" />
                     </div>
 
-                    <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-left space-y-1.5">
+                    <div className={`p-3 rounded-xl border text-left space-y-1.5 ${
+                      isDark ? "bg-zinc-950 border-zinc-800" : "bg-slate-50 border-slate-200"
+                    }`}>
                       <span className="text-[10px] text-slate-400 font-bold uppercase">Easily Named Share Link</span>
                       <div className="flex items-center gap-2">
                         <input
                           type="text"
                           readOnly
+                          aria-label="Share download link"
                           value={shareLink}
-                          className="flex-1 px-2.5 py-1 text-xs font-mono rounded bg-zinc-900 text-sky-300 border border-zinc-700"
+                          className={`flex-1 px-2.5 py-1 text-xs font-mono rounded border ${
+                            isDark ? "bg-zinc-900 text-sky-300 border-zinc-700" : "bg-white text-sky-700 border-slate-300"
+                          }`}
                         />
                         <button
+                          type="button"
                           onClick={() => copyToClipboard(shareLink)}
                           className="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                         >
@@ -408,7 +432,7 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
                     )}
                   </div>
                 ) : (
-                  <div className="p-8 text-center space-y-2 text-slate-400">
+                  <div className={`p-8 text-center space-y-2 ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                     <QrCode className="w-12 h-12 mx-auto opacity-30" />
                     <p className="text-xs font-medium">Upload files on the left to generate instant QR Code & ZIP link</p>
                   </div>
@@ -422,21 +446,24 @@ export const FileShareQRHub: React.FC<FileShareQRHubProps> = ({ theme }) => {
         {activeTab === "qr_gen" && (
           <div className="max-w-xl mx-auto space-y-4">
             <div className={`p-6 rounded-2xl border space-y-4 ${
-              theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+              isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
             }`}>
               <div className="flex items-center gap-2">
-                <LinkIcon className="w-5 h-5 text-sky-400" />
-                <h3 className="text-sm font-bold text-white">Convert Any URL or Link to QR Code</h3>
+                <LinkIcon className="w-5 h-5 text-sky-500" />
+                <h3 className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-900"}`}>Convert Any URL or Link to QR Code</h3>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-300">Target Website Link / Text:</label>
+                <label htmlFor="qr-url-input" className={`text-xs font-bold block ${isDark ? "text-slate-300" : "text-slate-700"}`}>Target Website Link / Text:</label>
                 <input
+                  id="qr-url-input"
                   type="text"
                   value={qrInput}
                   onChange={(e) => setQrInput(e.target.value)}
                   placeholder="https://your-website.com or custom text..."
-                  className="w-full p-2.5 text-xs font-mono rounded-xl bg-zinc-950 border border-zinc-700 text-white focus:outline-none focus:ring-1 focus:ring-sky-500"
+                  className={`w-full p-2.5 text-xs font-mono rounded-xl border focus:outline-none focus:ring-1 focus:ring-sky-500 ${
+                    isDark ? "bg-zinc-950 border-zinc-700 text-white" : "bg-slate-50 border-slate-300 text-slate-900"
+                  }`}
                 />
               </div>
 

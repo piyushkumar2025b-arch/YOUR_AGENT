@@ -27,8 +27,8 @@ export const SupabasePanel: React.FC<SupabasePanelProps> = ({
   const [isTesting, setIsTesting] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
-  const [tableData, setTableData] = useState<any[]>([]);
   const [tableName, setTableName] = useState<string>("workspace_files");
+  const isDark = theme !== "light";
 
   const saveConfig = (newCfg: SupabaseConfig) => {
     setConfig(newCfg);
@@ -102,7 +102,7 @@ export const SupabasePanel: React.FC<SupabasePanelProps> = ({
   };
 
   return (
-    <div className={`h-full w-full flex-1 flex flex-col overflow-y-auto p-6 ${theme === "dark" ? "bg-[#121214] text-zinc-100" : "bg-slate-50 text-slate-800"}`}>
+    <div className={`h-full w-full flex-1 flex flex-col overflow-y-auto p-6 ${isDark ? "bg-[#121214] text-zinc-100" : "bg-slate-50 text-slate-800"}`}>
       
       {/* HEADER */}
       <div className="flex items-center gap-3 mb-6 shrink-0">
@@ -128,15 +128,16 @@ export const SupabasePanel: React.FC<SupabasePanelProps> = ({
         
         {/* LEFT 6 COLS: CREDENTIALS */}
         <div className={`lg:col-span-6 col-span-12 p-5 rounded-2xl border space-y-4 shadow-xs ${
-          theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+          isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
         }`}>
           <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
             <Key className="w-4 h-4 text-emerald-500" /> Supabase Connection Keys
           </h3>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-500 mb-1 block">Supabase Project URL</label>
+            <label htmlFor="supabase-url-input" className="text-[11px] font-semibold text-slate-500 mb-1 block">Supabase Project URL</label>
             <input
+              id="supabase-url-input"
               type="text"
               value={config.url}
               onChange={(e) => saveConfig({ ...config, url: e.target.value })}
@@ -146,8 +147,9 @@ export const SupabasePanel: React.FC<SupabasePanelProps> = ({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-500 mb-1 block">Supabase Anon Key</label>
+            <label htmlFor="supabase-anon-key-input" className="text-[11px] font-semibold text-slate-500 mb-1 block">Supabase Anon Key</label>
             <input
+              id="supabase-anon-key-input"
               type="password"
               value={config.anonKey}
               onChange={(e) => saveConfig({ ...config, anonKey: e.target.value })}
@@ -157,6 +159,7 @@ export const SupabasePanel: React.FC<SupabasePanelProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={handleTestConnection}
             disabled={isTesting}
             className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md"
@@ -168,15 +171,16 @@ export const SupabasePanel: React.FC<SupabasePanelProps> = ({
 
         {/* RIGHT 6 COLS: DATABASE PERSISTENCE */}
         <div className={`lg:col-span-6 col-span-12 p-5 rounded-2xl border space-y-4 shadow-xs flex flex-col ${
-          theme === "dark" ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
+          isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-slate-200"
         }`}>
           <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
             <Table className="w-4 h-4 text-emerald-500" /> Sync Workspace Data
           </h3>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-500 mb-1 block">Database Table Name</label>
+            <label htmlFor="supabase-table-input" className="text-[11px] font-semibold text-slate-500 mb-1 block">Database Table Name</label>
             <input
+              id="supabase-table-input"
               type="text"
               value={tableName}
               onChange={(e) => setTableName(e.target.value)}

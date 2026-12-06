@@ -35,6 +35,7 @@ const GoogleWorkspaceModal = safeLazy(() => import("./GoogleWorkspaceModal"), "G
 
 interface AppModalsContainerProps {
   theme: "light" | "dark" | string;
+  themePreset?: string;
   currentUserId?: string;
   showGoogleServicesModal?: boolean;
   setShowGoogleServicesModal?: (show: boolean) => void;
@@ -116,8 +117,36 @@ interface AppModalsContainerProps {
   setIsThemeSelectorOpen: (open: boolean) => void;
 }
 
+const ModalLoadingFallback: React.FC<{ label: string; onClose: () => void }> = ({ label, onClose }) => {
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Loading ${label}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div className="bg-zinc-900 border border-zinc-800 text-zinc-100 rounded-2xl px-6 py-4 shadow-2xl flex items-center gap-3 text-xs font-medium">
+        <RefreshCw className="w-4 h-4 text-indigo-400 animate-spin" />
+        <span>Loading {label}...</span>
+      </div>
+    </div>
+  );
+};
+
 export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(({
   theme,
+  themePreset,
   currentUserId = "guest",
   showGoToLineModal,
   setShowGoToLineModal,
@@ -980,7 +1009,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
       {/* MATH FUNCTIONS VISUALIZER & PLOTTER MODAL */}
       {isMathPlotterOpen && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModalLoadingFallback label="Math Plotter" onClose={() => setIsMathPlotterOpen(false)} />}>
           <MathPlotterModal
             isOpen={isMathPlotterOpen}
             onClose={() => setIsMathPlotterOpen(false)}
@@ -1055,7 +1084,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
       {/* RUNNER MODULES SETUP MODAL */}
       {isRunnerModalOpen && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModalLoadingFallback label="Runner Modules" onClose={() => setIsRunnerModalOpen(false)} />}>
           <RunnerModulesModal
             isOpen={isRunnerModalOpen}
             onClose={() => setIsRunnerModalOpen(false)}
@@ -1066,7 +1095,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
       {/* UNIVERSAL CODE FILE RUNNER MODAL */}
       {isCodeRunnerOpen && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModalLoadingFallback label="Code Runner" onClose={() => setIsCodeRunnerOpen(false)} />}>
           <CodeRunnerModal
             isOpen={isCodeRunnerOpen}
             onClose={() => setIsCodeRunnerOpen(false)}
@@ -1165,7 +1194,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
       {/* AUTOMATED API HEALTH DASHBOARD MODAL */}
       {isApiDashboardOpen && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModalLoadingFallback label="API Health Dashboard" onClose={() => setIsApiDashboardOpen(false)} />}>
           <ApiHealthDashboardModal
             isOpen={isApiDashboardOpen}
             onClose={() => setIsApiDashboardOpen(false)}
@@ -1176,15 +1205,13 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
       {/* THEME SELECTOR MODAL */}
       {isThemeSelectorOpen && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModalLoadingFallback label="Theme Customizer" onClose={() => setIsThemeSelectorOpen(false)} />}>
           <ThemeSelectorModal
             isOpen={isThemeSelectorOpen}
             onClose={() => setIsThemeSelectorOpen(false)}
-            currentTheme={theme}
+            currentTheme={themePreset || theme}
             onSelectTheme={(newTheme) => {
-              setTheme(newTheme === "light" ? "light" : "dark");
-              localStorage.setItem("vibecoder_theme", newTheme === "light" ? "light" : "dark");
-              localStorage.setItem("vibecoder_theme_preset", newTheme);
+              setTheme(newTheme);
             }}
           />
         </React.Suspense>
@@ -1192,7 +1219,7 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
 
       {/* GOOGLE SERVICES & MULTIMODAL STUDIO MODAL */}
       {!!showGoogleServicesModal && (
-        <React.Suspense fallback={null}>
+        <React.Suspense fallback={<ModalLoadingFallback label="Google Studio" onClose={() => setShowGoogleServicesModal?.(false)} />}>
           <GoogleWorkspaceModal
             isOpen={!!showGoogleServicesModal}
             onClose={() => setShowGoogleServicesModal?.(false)}

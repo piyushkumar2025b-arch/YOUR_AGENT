@@ -263,11 +263,18 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
   };
 
   useEffect(() => {
-    if (scrollContainerRef.current) {
-      const activeEl = scrollContainerRef.current.querySelector('[data-active="true"]');
-      if (activeEl) {
-        activeEl.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-      }
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const activeEl = container.querySelector('[data-active="true"]') as HTMLElement | null;
+    if (!activeEl) return;
+    const elLeft = activeEl.offsetLeft;
+    const elRight = elLeft + activeEl.offsetWidth;
+    const viewLeft = container.scrollLeft;
+    const viewRight = viewLeft + container.clientWidth;
+    if (elLeft < viewLeft) {
+      container.scrollLeft = Math.max(0, elLeft - 12);
+    } else if (elRight > viewRight) {
+      container.scrollLeft = elRight - container.clientWidth + 12;
     }
   }, [activeTab, activeCategoryFilter]);
 

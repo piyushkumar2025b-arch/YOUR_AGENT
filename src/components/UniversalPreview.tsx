@@ -234,23 +234,39 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
   // Build complete multi-file HTML + CSS + JS bundle via pure bundler (strips local script/link tags to avoid srcdoc CORS errors)
   const generateLocalhostBundle = (): string => buildLocalhostPreviewHtml(files);
 
-  // Test mock API server endpoints
-  const handleTestApiEndpoint = () => {
-    const endpoint = apiTesterEndpoint.trim().toLowerCase();
-    
-    const matchingJson = files.find(f => 
-      f.path.toLowerCase().endsWith(".json") && 
+  // Test workspace & live backend API routes
+  const handleTestApiEndpoint = async () => {
+    const rawEndpoint = apiTesterEndpoint.trim();
+    const endpoint = rawEndpoint.toLowerCase();
+
+    if (rawEndpoint.startsWith("/api/")) {
+      try {
+        const res = await fetch(rawEndpoint);
+        const text = await res.text();
+        let formatted = text;
+        try {
+          formatted = JSON.stringify(JSON.parse(text), null, 2);
+        } catch {}
+        setApiTesterStatus(res.status);
+        setApiTesterOutput(formatted);
+        return;
+      } catch (err: any) {
+        setApiTesterStatus(500);
+        setApiTesterOutput(JSON.stringify({ error: err?.message || "Network request failed" }, null, 2));
+        return;
+      }
+    }
+
+    const matchingJson = files.find(f =>
+      f.path.toLowerCase().endsWith(".json") &&
       (f.path.toLowerCase().includes(endpoint.replace("/api/", "")) || endpoint.includes(f.path.toLowerCase()))
     );
 
-    const matchingServerFile = files.find(f => 
+    const matchingServerFile = files.find(f =>
       f.path.toLowerCase().includes("server") || f.path.toLowerCase().includes("api")
     );
 
-    if (endpoint === "/api/health" || endpoint === "/health") {
-      setApiTesterStatus(200);
-      setApiTesterOutput(JSON.stringify({ status: "ok", server: "Express Cloud Run", port: 3000, uptime: "Active", multiPreview: true }, null, 2));
-    } else if (matchingJson) {
+    if (matchingJson) {
       setApiTesterStatus(200);
       setApiTesterOutput(matchingJson.content);
     } else if (matchingServerFile && matchingServerFile.content && matchingServerFile.content.includes(endpoint)) {
@@ -289,17 +305,24 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
               {instances.map(inst => (
                 <div
                   key={inst.id}
-                  onClick={() => setActiveInstanceId(inst.id)}
-                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-all ${
+                  className={`flex items-center gap-1 pl-2 pr-1 py-0.5 rounded text-[11px] font-medium transition-all ${
                     activeInstanceId === inst.id
                       ? "bg-indigo-600 text-white shadow-xs"
                       : (theme === "dark" ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100")
                   }`}
                 >
-                  <span>{inst.title}</span>
                   <button
+                    type="button"
+                    onClick={() => setActiveInstanceId(inst.id)}
+                    className="cursor-pointer text-left"
+                  >
+                    {inst.title}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Close ${inst.title}`}
                     onClick={(e) => handleRemoveInstance(inst.id, e)}
-                    className="p-0.5 hover:bg-black/20 rounded transition-all"
+                    className="p-0.5 hover:bg-black/20 rounded transition-all cursor-pointer"
                   >
                     <X className="w-2.5 h-2.5" />
                   </button>
@@ -509,25 +532,27 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
 </html>`;
                   const previewBlob = new Blob([sandboxedWrapper], { type: "text/html" });
                   const previewUrl = URL.createObjectURL(previewBlob);
-                  const win = window.open(previewUrl, "_blank", "noopener,noreferrer");
-                  if (win) {
-                    setTimeout(() => URL.revokeObjectURL(previewUrl), 60000);
-                  } else {
-                    URL.revokeObjectURL(previewUrl);
-                    setConsoleLogs(prev => [
-                      ...prev,
-                      {
-                        type: "warn",
-                        text: "Popup blocked by browser. Allow popups to open Sandboxed Preview in a new tab.",
-                        time: new Date().toLocaleTimeString()
-                      }
-                    ]);
-                  }
+                  const anchor = document.createElement("a");
+                  anchor.href = previewUrl;
+                  anchor.download = "sandbox-preview.html";
+                  document.body.appendChild(anchor);
+                  anchor.click();
+                  document.body.removeChild(anchor);
+                  setTimeout(() => URL.revokeObjectURL(previewUrl), 30000);
+                  setConsoleLogs(prev => [
+                    ...prev,
+                    {
+                      type: "info",
+                      text: "Exported self-contained sandbox-preview.html bundle.",
+                      time: new Date().toLocaleTimeString()
+                    }
+                  ]);
                 }}
+                aria-label="Download Sandboxed HTML Preview"
                 className={`p-1.5 rounded-md transition-all cursor-pointer ${
                   theme === "dark" ? "text-zinc-400 hover:text-white hover:bg-zinc-800" : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                 }`}
-                title="Open preview in new tab"
+                title="Download standalone HTML preview"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </button>
@@ -643,8 +668,10 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
                     >
                       Clear
                     </button>
-                    <button 
+                    <button
+                      type="button"
                       onClick={() => setShowConsoleLogs(false)}
+                      aria-label="Close Console"
                       className="hover:text-white cursor-pointer text-[10px] p-0.5"
                       title="Close Console"
                     >

@@ -275,7 +275,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         
         {/* SECTION 1: LAYOUT & SCREEN ADJUSTABLE SLIDERS */}
         <div className={`p-6 rounded-2xl border shadow-sm space-y-5 ${
-          theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+          isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
         }`}>
           <div className="flex items-center gap-2.5 border-b pb-3 border-slate-200 dark:border-zinc-800">
             <Sliders className="w-5 h-5 text-indigo-500" />
@@ -296,6 +296,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </div>
               <input
                 type="range"
+                aria-label="Chat Sidebar Width"
                 min="240"
                 max="600"
                 value={sidebarWidth}
@@ -318,6 +319,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 </div>
                 <input
                   type="range"
+                  aria-label="Editor and Viewer Split Width"
                   min="20"
                   max="80"
                   value={editorWidth}
@@ -340,6 +342,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               </div>
               <input
                 type="range"
+                aria-label="Code Editor Font Size"
                 min="10"
                 max="22"
                 value={editorFontSize}
@@ -354,41 +357,53 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           {/* Theme Toggle Buttons */}
           <div className="pt-2">
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Visual Palette Theme</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <button
-                onClick={() => onThemeChange("dark")}
-                className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold transition-all cursor-pointer ${
-                  theme === "dark" 
-                    ? "border-indigo-500 bg-indigo-950/30 text-white shadow-xs" 
-                    : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <Moon className="w-4 h-4 text-indigo-400" /> Obsidian Dark Mode
-                </span>
-                {theme === "dark" && <CheckCircle2 className="w-4 h-4 text-indigo-400" />}
-              </button>
-
-              <button
-                onClick={() => onThemeChange("light")}
-                className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold transition-all cursor-pointer ${
-                  theme === "light" 
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-900 shadow-xs" 
-                    : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <Sun className="w-4 h-4 text-amber-500" /> Light Elegance
-                </span>
-                {theme === "light" && <CheckCircle2 className="w-4 h-4 text-indigo-600" />}
-              </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {[
+                { id: "dark", label: "Obsidian Dark Mode", icon: "moon", accent: "#3b82f6" },
+                { id: "midnight", label: "Midnight Deep Navy", icon: "moon", accent: "#6366f1" },
+                { id: "cyberpunk", label: "Cyberpunk Neon", icon: "moon", accent: "#06b6d4" },
+                { id: "emerald", label: "Forest Emerald", icon: "moon", accent: "#10b981" },
+                { id: "dracula", label: "Dracula Violet", icon: "moon", accent: "#a855f7" },
+                { id: "matrix", label: "Matrix Terminal", icon: "moon", accent: "#22c55e" },
+                { id: "sunset", label: "Sunset Amber", icon: "moon", accent: "#f59e0b" },
+                { id: "light", label: "Light Elegance", icon: "sun", accent: "#2563eb" }
+              ].map((preset) => {
+                const selected = theme === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onThemeChange(preset.id as any)}
+                    className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold transition-all cursor-pointer ${
+                      selected
+                        ? isDark
+                          ? "border-indigo-500 bg-indigo-950/40 text-white shadow-xs"
+                          : "border-indigo-500 bg-indigo-50 text-indigo-900 shadow-xs"
+                        : isDark
+                        ? "border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      {preset.icon === "moon" ? (
+                        <Moon className="w-3.5 h-3.5 shrink-0" style={{ color: preset.accent }} />
+                      ) : (
+                        <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      )}
+                      <span className="truncate">{preset.label}</span>
+                    </span>
+                    {selected && <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
 
         {/* SECTION 2: DATA REGULATIONS & CONTENT USAGE PERMISSIONS */}
         <div className={`p-6 rounded-2xl border shadow-sm space-y-5 ${
-          theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+          isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
         }`}>
           <div className="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-zinc-800">
             <div className="flex items-center gap-2.5">
@@ -407,9 +422,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
           {/* Mode Selector Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div
+            <button
+              type="button"
+              aria-pressed={dataAccessMode === "permission"}
               onClick={() => setDataAccessMode("permission")}
-              className={`p-4 rounded-xl border cursor-pointer transition-all ${
+              className={`w-full text-left p-4 rounded-xl border cursor-pointer transition-all ${
                 dataAccessMode === "permission"
                   ? (isDark ? "border-emerald-500 bg-emerald-950/30 shadow-xs" : "border-emerald-500 bg-emerald-50 shadow-xs")
                   : (isDark ? "border-zinc-800 hover:border-zinc-700" : "border-slate-200 hover:border-slate-300")
@@ -424,11 +441,13 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <p className={`text-xs leading-relaxed ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                 Code files are processed in isolated memory. AI models do NOT store, index, or train on your workspace data.
               </p>
-            </div>
+            </button>
 
-            <div
+            <button
+              type="button"
+              aria-pressed={dataAccessMode === "full"}
               onClick={() => setDataAccessMode("full")}
-              className={`p-4 rounded-xl border cursor-pointer transition-all ${
+              className={`w-full text-left p-4 rounded-xl border cursor-pointer transition-all ${
                 dataAccessMode === "full"
                   ? (isDark ? "border-amber-500 bg-amber-950/30 shadow-xs" : "border-amber-500 bg-amber-50 shadow-xs")
                   : (isDark ? "border-zinc-800 hover:border-zinc-700" : "border-slate-200 hover:border-slate-300")
@@ -443,7 +462,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               <p className={`text-xs leading-relaxed ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
                 Allows AI models full access to cross-file analysis and telemetry to provide higher quality contextual completions.
               </p>
-            </div>
+            </button>
           </div>
 
           {/* Granular Privacy Toggles */}
@@ -455,6 +474,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 <p className="text-[11px] text-slate-400">Pass active files to OpenRouter models for accurate multi-file edits.</p>
               </div>
               <button
+                type="button"
+                role="switch"
+                aria-checked={enableContextSharing}
+                aria-label="Include Full Code Base Context in AI Prompts"
                 onClick={() => setEnableContextSharing(!enableContextSharing)}
                 className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                   enableContextSharing ? "bg-indigo-600" : "bg-slate-300 dark:bg-zinc-700"
@@ -472,6 +495,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 <p className="text-[11px] text-slate-400">Save workspace tabs, open files, and search history in browser localStorage.</p>
               </div>
               <button
+                type="button"
+                role="switch"
+                aria-checked={enableLocalCache}
+                aria-label="Local Workspace Persistence Cache"
                 onClick={() => setEnableLocalCache(!enableLocalCache)}
                 className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                   enableLocalCache ? "bg-indigo-600" : "bg-slate-300 dark:bg-zinc-700"
@@ -489,6 +516,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 <p className="text-[11px] text-slate-400">Send error call stacks to improve model execution speed.</p>
               </div>
               <button
+                type="button"
+                role="switch"
+                aria-checked={enableTelemetry}
+                aria-label="Anonymous Performance Diagnostics"
                 onClick={() => setEnableTelemetry(!enableTelemetry)}
                 className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
                   enableTelemetry ? "bg-indigo-600" : "bg-slate-300 dark:bg-zinc-700"
@@ -504,6 +535,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
           <div className="pt-2 flex justify-end">
             <button
+              type="button"
               onClick={handleClearCache}
               className="text-xs text-rose-500 hover:text-rose-400 font-semibold flex items-center gap-1.5 border border-rose-500/20 bg-rose-500/10 px-3 py-1.5 rounded-lg cursor-pointer transition-all hover:bg-rose-500/20"
             >
@@ -514,7 +546,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
         {/* SECTION 3: CONNECTORS & API PIPELINES */}
         <div className={`p-6 rounded-2xl border shadow-sm space-y-5 ${
-          theme === "dark" ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+          isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
         }`}>
           <div className="flex items-center gap-2.5 border-b pb-3 border-slate-200 dark:border-zinc-800">
             <Link className="w-5 h-5 text-indigo-500" />

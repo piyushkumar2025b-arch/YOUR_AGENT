@@ -164,7 +164,8 @@ const FALLBACK_REPOS: GithubRepo[] = [
   }
 ];
 
-export const TrendingGithubRepos: React.FC = () => {
+export const TrendingGithubRepos: React.FC<{ theme?: "light" | "dark" }> = ({ theme = "dark" }) => {
+  const isDark = theme !== "light";
   const [repos, setRepos] = useState<GithubRepo[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -392,21 +393,25 @@ export const TrendingGithubRepos: React.FC = () => {
   });
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-zinc-950 text-zinc-100 overflow-hidden relative">
+    <div className={`flex-1 flex flex-col h-full overflow-hidden relative ${isDark ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-slate-900"}`}>
       {/* HEADER BAR */}
-      <div className="p-4 md:p-6 bg-zinc-900/90 border-b border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0 backdrop-blur-md">
+      <div className={`p-4 md:p-6 border-b flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0 backdrop-blur-md ${
+        isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+      }`}>
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner">
             <Github className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className={`text-lg font-bold flex items-center gap-2 ${isDark ? "text-white" : "text-slate-900"}`}>
               GitHub Repositories Explorer
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono border border-emerald-500/30 font-semibold">
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono border font-semibold ${
+                isDark ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+              }`}>
                 REST API LIVE
               </span>
             </h2>
-            <p className="text-xs text-zinc-400">Search, inspect READMEs, view commits, release tags, and clone open-source repositories</p>
+            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Search, inspect READMEs, view commits, release tags, and clone open-source repositories</p>
           </div>
         </div>
 

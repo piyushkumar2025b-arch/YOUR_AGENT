@@ -120,6 +120,12 @@ import { ensureSessionToken, getAuthHeaders, fetchWithAuth, setAuthToken, getAut
 import { getOrFetchModels } from "./utils/modelsCache";
 import { safeLazy } from "./utils/lazyRetry";
 import { extractChatAssistantText, extractStreamDeltaText } from "./utils/chatResponse";
+import {
+  readStoredThemePreset,
+  applyThemePresetToDocument,
+  getThemeMode,
+  resolveThemePreset
+} from "./utils/themePresets";
 import { SystemSecurityShieldModal } from "./components/SystemSecurityShieldModal";
 const LandingPage = safeLazy(() => import("./components/LandingPage"), "LandingPage");
 import {
@@ -163,17 +169,22 @@ export default function App() {
   const activeFile = files.find(f => f.path === selectedFilePath);
   const activeBadge = activeFile ? getFileBadgeAndIcon(activeFile.path) : null;
   const [activeTab, setActiveTab] = useState<string>("editor");
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    const cached = localStorage.getItem("vibecoder_theme");
-    return cached === "light" ? "light" : "dark";
-  });
+  const [themePreset, setThemePreset] = useState<string>(() => readStoredThemePreset());
+  const theme: "light" | "dark" = getThemeMode(themePreset);
+
+  const setTheme = useCallback((next: any) => {
+    setThemePreset((prev) => {
+      const prevMode = getThemeMode(prev);
+      const rawNext = typeof next === "function" ? next(prevMode) : next;
+      return resolveThemePreset(rawNext).id;
+    });
+  }, []);
 
   useEffect(() => {
     localStorage.setItem("vibecoder_theme", theme);
-    if (typeof document !== "undefined") {
-      document.documentElement.classList.toggle("dark", theme === "dark");
-    }
-  }, [theme]);
+    localStorage.setItem("vibecoder_theme_preset", themePreset);
+    applyThemePresetToDocument(themePreset);
+  }, [theme, themePreset]);
 
   const [isApiDashboardOpen, setIsApiDashboardOpen] = useState<boolean>(false);
   const [showGoogleServicesModal, setShowGoogleServicesModal] = useState<boolean>(false);
@@ -3660,12 +3671,14 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
 
             <div className="flex-1" />
 
-            <div
+            <button
+              type="button"
               onClick={() => setIsSidebarOpen(true)}
-              className="text-[9px] font-mono tracking-widest text-zinc-500 uppercase cursor-pointer hover:text-indigo-400 transition-colors transform -rotate-90 whitespace-nowrap mb-6"
+              aria-label="Open AI Assistant Sidebar"
+              className="text-[9px] font-mono tracking-widest text-zinc-500 uppercase cursor-pointer hover:text-indigo-400 transition-colors transform -rotate-90 whitespace-nowrap mb-6 bg-transparent border-none p-1"
             >
               AI ASSISTANT
-            </div>
+            </button>
           </aside>
         )}
 
@@ -3744,6 +3757,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
               activeTab={activeTab}
               setActiveTab={setActiveTab}
               theme={theme}
+              themePreset={themePreset}
               files={files}
               setFiles={setFiles}
               selectedFilePath={selectedFilePath}
@@ -3884,6 +3898,7 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
       {/* ALL SYSTEM MODALS CONTAINER */}
       <AppModalsContainer
         theme={theme}
+        themePreset={themePreset}
         currentUserId={currentUserId}
         showGoToLineModal={showGoToLineModal}
         setShowGoToLineModal={setShowGoToLineModal}

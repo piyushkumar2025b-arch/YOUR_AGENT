@@ -11,7 +11,7 @@ html {
   width: 100%;
   margin: 0;
   padding: 0;
-  background-color: #090a0d;
+  background-color: var(--studio-bg, #090a0d);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -23,12 +23,22 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: clip;
-  background-color: #090a0d;
+  background-color: var(--studio-bg, #090a0d);
   font-family: var(--font-sans);
 }
 
 html:not(.dark) body {
-  background-color: #f8fafc;
+  background-color: var(--studio-bg, #f8fafc);
+}
+
+html[data-theme-preset]:not([data-theme-preset="dark"]):not([data-theme-preset="light"]) #workspace-container {
+  background-color: var(--studio-bg);
+  color: var(--studio-text);
+}
+
+html[data-theme-preset]:not([data-theme-preset="dark"]):not([data-theme-preset="light"]) #workspace-container > header {
+  background-color: var(--studio-surface);
+  border-color: var(--studio-border);
 }
 
 #root {

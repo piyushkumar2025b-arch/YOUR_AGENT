@@ -137,11 +137,12 @@ export const AiImageStudioAgent: React.FC<AiImageStudioAgentProps> = ({
       const link = document.createElement("a");
       link.href = proxyUrl;
       link.download = `ai_generated_image_${seed}.jpg`;
+      link.rel = "noopener noreferrer";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } catch (e) {
-      window.open(generatedImageUrl, "_blank");
+    } catch {
+      if (onAddLog) onAddLog("error", "Unable to initiate download automatically. Right-click the generated image to save it.");
     }
   };
 

@@ -87,6 +87,7 @@ interface AppTabViewsRouterProps {
   activeTab: string;
   setActiveTab: (tab: any) => void;
   theme: "light" | "dark";
+  themePreset?: string;
   files: VirtualFile[];
   setFiles: React.Dispatch<React.SetStateAction<VirtualFile[]>>;
   selectedFilePath: string;
@@ -201,6 +202,7 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
   activeTab,
   setActiveTab,
   theme,
+  themePreset,
   files,
   setFiles,
   selectedFilePath,
@@ -583,7 +585,7 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
       {/* VIEW 2.9: SETTINGS PANEL */}
       {activeTab === "settings" && (
         <SettingsPanel
-          theme={theme}
+          theme={(themePreset || safeTheme) as any}
           onThemeChange={setTheme}
           sidebarWidth={sidebarWidth}
           onSidebarWidthChange={setSidebarWidth}
@@ -742,47 +744,65 @@ export const AppTabViewsRouter: React.FC<AppTabViewsRouterProps> = React.memo(({
 
       {/* VIEW 4B: COMPETITIVE CODING AGENT */}
       {activeTab === "cp" && (
-        <CompetitiveCodingAgent apiKey={apiKey} theme={theme} />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <CompetitiveCodingAgent apiKey={apiKey} theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW 4C: FILE SHARE QR HUB */}
       {activeTab === "share" && (
-        <FileShareQRHub theme={theme} />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <FileShareQRHub theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW 4D: TRENDING GITHUB REPOS */}
       {activeTab === "trending-repos" && (
-        <TrendingGithubRepos />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <TrendingGithubRepos theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW 4E: LIVE WEATHER SECTION */}
       {activeTab === "weather" && (
-        <LiveWeatherSection />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <LiveWeatherSection theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW 4F: LIVE API QUIZ */}
       {activeTab === "live-quiz" && (
-        <LiveApiQuiz />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <LiveApiQuiz theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW 4G: SCIENTIFIC CALCULATOR */}
       {activeTab === "calculator" && (
-        <ScientificCalculator />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <ScientificCalculator theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW 4H: MEDIA ASSETS DOWNLOADER */}
       {activeTab === "media-downloader" && (
-        <MediaAssetsDownloader theme={theme} />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <MediaAssetsDownloader theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW 4I: DOCUMENT REAL PREVIEWER */}
       {activeTab === "doc-previewer" && (
-        <DocumentRealPreviewer files={files} theme={theme} />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <DocumentRealPreviewer files={files} theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW 4J: PHOTO EDITOR */}
       {activeTab === "photo-editor" && (
-        <PhotoEditor theme={theme} />
+        <div className="w-full h-full flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          <PhotoEditor theme={safeTheme} />
+        </div>
       )}
 
       {/* VIEW: LIVE JOKES */}

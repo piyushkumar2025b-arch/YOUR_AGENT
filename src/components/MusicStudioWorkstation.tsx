@@ -91,23 +91,18 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
         ctx.fillStyle = isDark ? "#0f0f12" : "#f8fafc";
         ctx.fillRect(0, 0, width, height);
 
-        const barWidth = (width / (bufferLength / 3)) * 2.5;
-        let x = 0;
+        const maxBins = Math.min(96, Math.floor(bufferLength / 3));
+        const barWidth = width / Math.max(1, maxBins);
+        const grad = ctx.createLinearGradient(0, height, 0, 0);
+        grad.addColorStop(0, "#4f46e5");
+        grad.addColorStop(0.6, "#06b6d4");
+        grad.addColorStop(1, "#f59e0b");
+        ctx.fillStyle = grad;
 
-        for (let i = 0; i < bufferLength / 3; i++) {
+        for (let i = 0; i < maxBins; i++) {
           const barHeight = (dataArray[i] / 255) * height * 0.95;
-
-          // Gradient from indigo to cyan to amber
-          const grad = ctx.createLinearGradient(0, height, 0, height - barHeight);
-          grad.addColorStop(0, "#4f46e5");
-          grad.addColorStop(0.6, "#06b6d4");
-          grad.addColorStop(1, "#f59e0b");
-
-          ctx.fillStyle = grad;
-          ctx.fillRect(x, height - barHeight, Math.max(1, barWidth - 1), barHeight);
-
-          x += barWidth;
-          if (x > width) break;
+          const x = i * barWidth;
+          ctx.fillRect(x, height - barHeight, Math.max(1, barWidth - 1.5), barHeight);
         }
       } else {
         // Waveform / Oscilloscope mode
@@ -195,7 +190,9 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
       }`}
     >
       {/* WORKSTATION HEADER */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-zinc-800/80 mb-5">
+      <div className={`flex flex-wrap items-center justify-between gap-4 pb-5 border-b mb-5 ${
+        isDark ? "border-zinc-800/80" : "border-slate-200"
+      }`}>
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-linear-to-br from-indigo-500 via-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 text-white">
             <Music className="w-5 h-5" />
@@ -207,7 +204,7 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
                 Web Audio Polyphonic
               </span>
             </h1>
-            <p className="text-xs text-zinc-400">
+            <p className={`text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
               Interactive Polyphonic Grand Piano & 16-Step Programmable Drum Machine Workstation
             </p>
           </div>
@@ -216,33 +213,44 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
         {/* VIEW SELECTOR & MASTER FX */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Mode Switcher Tabs */}
-          <div className="flex items-center bg-zinc-900/90 border border-zinc-800 rounded-xl p-1 text-xs font-semibold">
+          <div className={`flex items-center border rounded-xl p-1 text-xs font-semibold ${
+            isDark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-slate-200"
+          }`}>
             <button
+              type="button"
               onClick={() => setViewMode("studio")}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 viewMode === "studio"
                   ? "bg-indigo-600 text-white shadow-xs"
-                  : "text-zinc-400 hover:text-white"
+                  : isDark
+                  ? "text-zinc-400 hover:text-white"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Full Studio
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("piano")}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 viewMode === "piano"
                   ? "bg-indigo-600 text-white shadow-xs"
-                  : "text-zinc-400 hover:text-white"
+                  : isDark
+                  ? "text-zinc-400 hover:text-white"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Piano Only
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("drums")}
               className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 viewMode === "drums"
                   ? "bg-indigo-600 text-white shadow-xs"
-                  : "text-zinc-400 hover:text-white"
+                  : isDark
+                  ? "text-zinc-400 hover:text-white"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Drums Only
@@ -250,12 +258,15 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
           </div>
 
           {/* Master Volume & Reverb Knobs */}
-          <div className="flex items-center gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs">
+          <div className={`flex items-center gap-3 border rounded-xl px-3 py-1.5 text-xs ${
+            isDark ? "bg-zinc-900/80 border-zinc-800" : "bg-white border-slate-200"
+          }`}>
             <div className="flex items-center gap-1.5">
               <Volume2 className="w-3.5 h-3.5 text-indigo-400" />
-              <span className="text-zinc-400">Master:</span>
+              <span className={isDark ? "text-zinc-400" : "text-slate-600"}>Master:</span>
               <input
                 type="range"
+                aria-label="Master Volume"
                 min="0"
                 max="1.2"
                 step="0.05"
@@ -266,11 +277,12 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
               />
             </div>
 
-            <div className="flex items-center gap-1.5 border-l border-zinc-800 pl-3">
+            <div className={`flex items-center gap-1.5 border-l pl-3 ${isDark ? "border-zinc-800" : "border-slate-200"}`}>
               <Waves className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="text-zinc-400">Reverb:</span>
+              <span className={isDark ? "text-zinc-400" : "text-slate-600"}>Reverb:</span>
               <input
                 type="range"
+                aria-label="Reverb Amount"
                 min="0"
                 max="0.8"
                 step="0.05"
@@ -318,20 +330,25 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
       </div>
 
       {/* LIVE AUDIO VISUALIZER STRIP */}
-      <div className="relative mb-5 rounded-2xl border border-zinc-800 bg-zinc-950 p-2 overflow-hidden shadow-inner">
-        <div className="flex items-center justify-between px-2 pb-1.5 text-xs text-zinc-400">
+      <div className={`relative mb-5 rounded-2xl border p-2 overflow-hidden shadow-inner ${
+        isDark ? "border-zinc-800 bg-zinc-950" : "border-slate-200 bg-white"
+      }`}>
+        <div className={`flex items-center justify-between px-2 pb-1.5 text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
           <div className="flex items-center gap-2">
             <Activity className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="font-semibold text-zinc-300">Live Audio Signal Visualizer</span>
+            <span className={`font-semibold ${isDark ? "text-zinc-300" : "text-slate-800"}`}>Live Audio Signal Visualizer</span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setVisualizerType("spectrum")}
               className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer ${
                 visualizerType === "spectrum"
-                  ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
-                  : "text-zinc-500 hover:text-zinc-300"
+                  ? "bg-cyan-500/20 text-cyan-500 border border-cyan-500/40"
+                  : isDark
+                  ? "text-zinc-500 hover:text-zinc-300"
+                  : "text-slate-500 hover:text-slate-900"
               }`}
             >
               Spectrum FFT

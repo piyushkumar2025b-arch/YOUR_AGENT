@@ -5664,10 +5664,25 @@ app.get("/api/news/feed", externalApiLimiter, cacheMiddleware(180), async (req, 
 
 // Live Trivia Questions Proxy
 app.get("/api/trivia/questions", externalApiLimiter, cacheMiddleware(60), async (req, res) => {
+  const rawAmount = Number(req.query.amount || 5);
+  const amount = Number.isFinite(rawAmount) ? Math.min(20, Math.max(1, Math.round(rawAmount))) : 5;
+  const rawCategory = Number(req.query.category ?? 18);
+  const category = Number.isFinite(rawCategory) && rawCategory > 0 ? Math.round(rawCategory) : 0;
+  const rawDifficulty = String(req.query.difficulty || "").toLowerCase();
+  const difficulty = ["easy", "medium", "hard"].includes(rawDifficulty) ? rawDifficulty : "";
+
+  const params = new URLSearchParams({
+    amount: String(amount),
+    type: "multiple"
+  });
+  if (category > 0) params.set("category", String(category));
+  if (difficulty) params.set("difficulty", difficulty);
+
+  const circuitKey = `trivia_questions_${amount}_${category}_${difficulty || "any"}`;
   const data = await withCircuitBreaker<any>(
-    "trivia_questions",
+    circuitKey,
     async () => {
-      const resp = await fetchWithRetry("https://opentdb.com/api.php?amount=5&category=18&type=multiple", { timeoutMs: 4500 }, 2, 400);
+      const resp = await fetchWithRetry(`https://opentdb.com/api.php?${params.toString()}`, { timeoutMs: 4500 }, 2, 500);
       const json: any = await resp.json();
       if (json.results && Array.isArray(json.results) && json.results.length > 0) {
         const mapped = json.results.map((q: any) => {
