@@ -346,61 +346,69 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
             </select>
           </div>
 
-          <div
-            ref={scrollContainerRef}
-            className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar pr-1 scroll-smooth"
-          >
-            {displayedBarTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  type="button"
-                  key={tab.id}
-                  data-active={isActive ? "true" : "false"}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 ${
-                    isActive
-                      ? "bg-indigo-600 text-white font-semibold"
-                      : isDark
-                      ? "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                  }`}
-                  title={`${tab.label}: ${tab.description}`}
-                >
-                  <Icon className={`w-3.5 h-3.5 shrink-0 ${
-                    isActive ? "text-white" : isDark ? "text-zinc-400" : "text-slate-500"
-                  }`} />
-                  <span className="whitespace-nowrap">{tab.label}</span>
-                </button>
-              );
-            })}
+          <div className="relative flex-1 min-w-0 flex items-center">
+            <div
+              ref={scrollContainerRef}
+              className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar pr-4 sm:pr-1 scroll-smooth"
+            >
+              {displayedBarTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    type="button"
+                    key={tab.id}
+                    data-active={isActive ? "true" : "false"}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer shrink-0 ${
+                      isActive
+                        ? "bg-indigo-600 text-white font-semibold"
+                        : isDark
+                        ? "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                    }`}
+                    title={`${tab.label}: ${tab.description}`}
+                  >
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive ? "text-white" : isDark ? "text-zinc-400" : "text-slate-500"
+                    }`} />
+                    <span className="whitespace-nowrap">{tab.label}</span>
+                  </button>
+                );
+              })}
 
-            {activeSecondaryTab && (
-              <div
-                data-active="true"
-                className="flex items-center rounded-md bg-indigo-600 text-white text-xs font-semibold shrink-0 ml-1 overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => setActiveTab(activeSecondaryTab.id)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 cursor-pointer hover:bg-indigo-500 transition-colors"
-                  title={`${activeSecondaryTab.label}: ${activeSecondaryTab.description}`}
+              {activeSecondaryTab && (
+                <div
+                  data-active="true"
+                  className="flex items-center rounded-md bg-indigo-600 text-white text-xs font-semibold shrink-0 ml-1 overflow-hidden"
                 >
-                  <activeSecondaryTab.icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="whitespace-nowrap">{activeSecondaryTab.label}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("editor")}
-                  aria-label={`Close ${activeSecondaryTab.label}`}
-                  className="px-1.5 py-1 border-l border-white/20 hover:bg-indigo-700 text-white/90 hover:text-white cursor-pointer transition-colors"
-                  title={`Close ${activeSecondaryTab.label}`}
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(activeSecondaryTab.id)}
+                    className="flex items-center gap-1.5 px-2.5 py-1 cursor-pointer hover:bg-indigo-500 transition-colors"
+                    title={`${activeSecondaryTab.label}: ${activeSecondaryTab.description}`}
+                  >
+                    <activeSecondaryTab.icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">{activeSecondaryTab.label}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("editor")}
+                    aria-label={`Close ${activeSecondaryTab.label}`}
+                    className="px-1.5 py-1 border-l border-white/20 hover:bg-indigo-700 text-white/90 hover:text-white cursor-pointer transition-colors"
+                    title={`Close ${activeSecondaryTab.label}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none sm:hidden absolute right-0 top-0 bottom-0 w-5 bg-gradient-to-l to-transparent ${
+                isDark ? "from-[#121214]" : "from-white"
+              }`}
+            />
           </div>
 
           <button
@@ -457,7 +465,7 @@ export const WorkspaceTabsBar: React.FC<WorkspaceTabsBarProps> = memo(({
             <span className="hidden md:inline whitespace-nowrap">Modules</span>
           </button>
 
-          <div className={`text-[11px] font-mono tabular-figures shrink-0 hidden xl:flex items-center gap-2 pl-1 ${
+          <div className={`text-[11px] font-mono tabular-figures shrink-0 hidden 2xl:flex items-center gap-2 pl-1 ${
             isDark ? "text-zinc-500" : "text-slate-500"
           }`}>
             <span>{filesCount} {filesCount === 1 ? "File" : "Files"}</span>

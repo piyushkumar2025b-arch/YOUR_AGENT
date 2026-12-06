@@ -72,6 +72,8 @@ export const Dictionary: React.FC<DictionaryProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [savedBookmarks, setSavedBookmarks] = useState<string[]>([]);
   const [isEnrichingAi, setIsEnrichingAi] = useState(false);
+  const [exported, setExported] = useState(false);
+  const isDark = theme !== "light";
 
   // Initial load (public dictionary API only - AI enrichment is on-demand)
   useEffect(() => {
@@ -369,28 +371,32 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
       <div className="flex-1 overflow-y-auto p-6 max-w-4xl mx-auto w-full space-y-6">
         {isLoading ? (
           <div className="py-20 text-center space-y-3">
-            <RefreshCw className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
-            <p className="text-xs text-slate-400 font-medium">Consulting Lexicon & AI Knowledge Base...</p>
+            <RefreshCw className="w-8 h-8 text-emerald-500 animate-spin mx-auto" />
+            <p className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-600"}`}>Consulting Lexicon & Knowledge Base...</p>
           </div>
         ) : errorMsg ? (
-          <div className="p-8 text-center space-y-3 bg-[#111723] rounded-3xl border border-zinc-800">
-            <p className="text-sm font-bold text-rose-400">{errorMsg}</p>
-            <p className="text-xs text-slate-400">Try searching another term like "petrichor", "resilience", or "serendipity".</p>
+          <div className={`p-8 text-center space-y-3 rounded-3xl border ${isDark ? "bg-[#111723] border-zinc-800" : "bg-white border-slate-200 shadow-sm"}`}>
+            <p className="text-sm font-bold text-rose-500">{errorMsg}</p>
+            <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>Try searching another term like "petrichor", "resilience", or "serendipity".</p>
           </div>
         ) : activeEntry ? (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
             {/* Word Main Banner */}
-            <div className="p-6 rounded-3xl bg-gradient-to-r from-zinc-900 via-[#131a29] to-zinc-900 border border-zinc-800 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+            <div className={`p-6 rounded-3xl border flex flex-wrap items-center justify-between gap-4 shadow-xl ${
+              isDark
+                ? "bg-gradient-to-r from-zinc-900 via-[#131a29] to-zinc-900 border-zinc-800"
+                : "bg-white border-slate-200 shadow-slate-200/60"
+            }`}>
               <div className="space-y-1">
                 <div className="flex items-center gap-3">
-                  <h1 className="text-2xl font-extrabold text-white tracking-tight">{activeEntry.word}</h1>
+                  <h1 className={`text-2xl font-extrabold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>{activeEntry.word}</h1>
                   {activeEntry.phonetic && (
-                    <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                    <span className="text-xs font-mono text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
                       {activeEntry.phonetic}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-400">
+                <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                   {activeEntry.meanings.length} part(s) of speech defined
                 </p>
               </div>
@@ -422,8 +428,10 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
                   onClick={() => handleToggleBookmark(activeEntry.word)}
                   className={`p-3 rounded-2xl border transition-all cursor-pointer ${
                     savedBookmarks.includes(activeEntry.word)
-                      ? "bg-amber-500/20 text-amber-400 border-amber-500/40"
-                      : "bg-zinc-800 text-slate-300 border-zinc-700 hover:text-white"
+                      ? "bg-amber-500/20 text-amber-500 border-amber-500/40"
+                      : isDark
+                      ? "bg-zinc-800 text-slate-300 border-zinc-700 hover:text-white"
+                      : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200 hover:text-slate-900"
                   }`}
                 >
                   <Bookmark className="w-4 h-4" fill={savedBookmarks.includes(activeEntry.word) ? "currentColor" : "none"} />
@@ -433,10 +441,14 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
                   <button
                     type="button"
                     onClick={handleExportVocabulary}
-                    className="p-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-cyan-300 border border-zinc-700 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+                    className={`p-3 rounded-2xl border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      isDark
+                        ? "bg-zinc-800 hover:bg-zinc-700 text-cyan-300 border-zinc-700"
+                        : "bg-slate-100 hover:bg-slate-200 text-indigo-700 border-slate-200"
+                    }`}
                     title="Export word card to workspace"
                   >
-                    {exported ? <Check className="w-4 h-4 text-emerald-400" /> : <FileCode className="w-4 h-4" />}
+                    {exported ? <Check className="w-4 h-4 text-emerald-500" /> : <FileCode className="w-4 h-4" />}
                     <span>{exported ? "Saved" : "Export Card"}</span>
                   </button>
                 )}
@@ -445,11 +457,13 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
 
             {/* AI Insights & Usage Tip */}
             {activeEntry.aiUsageTip && (
-              <div className="p-4 rounded-2xl bg-emerald-950/30 border border-emerald-800/40 space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+              <div className={`p-4 rounded-2xl border space-y-1.5 ${
+                isDark ? "bg-emerald-950/30 border-emerald-800/40" : "bg-emerald-50 border-emerald-200"
+              }`}>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500 flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5" /> AI Lexicographer Pro-Tip
                 </span>
-                <p className="text-xs text-emerald-200 leading-relaxed font-medium">
+                <p className={`text-xs leading-relaxed font-medium ${isDark ? "text-emerald-200" : "text-emerald-900"}`}>
                   {activeEntry.aiUsageTip}
                 </p>
               </div>
@@ -458,9 +472,15 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
             {/* Meanings */}
             <div className="space-y-4">
               {activeEntry.meanings.map((meaning, idx) => (
-                <div key={idx} className="p-5 rounded-2xl bg-[#111723] border border-zinc-800 space-y-3">
+                <div key={idx} className={`p-5 rounded-2xl border space-y-3 ${
+                  isDark ? "bg-[#111723] border-zinc-800" : "bg-white border-slate-200 shadow-xs"
+                }`}>
                   <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase italic bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase italic border ${
+                      isDark
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    }`}>
                       {meaning.partOfSpeech}
                     </span>
                   </div>
@@ -468,12 +488,12 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
                   <ul className="space-y-3">
                     {meaning.definitions.map((def, dIdx) => (
                       <li key={dIdx} className="space-y-1 text-xs leading-relaxed">
-                        <div className="flex items-start gap-2 text-slate-200">
-                          <span className="text-emerald-400 font-bold">•</span>
+                        <div className={`flex items-start gap-2 ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                          <span className="text-emerald-500 font-bold">•</span>
                           <span>{def.definition}</span>
                         </div>
                         {def.example && (
-                          <p className="pl-4 text-[11px] text-slate-400 italic border-l-2 border-emerald-500/40">
+                          <p className={`pl-4 text-[11px] italic border-l-2 border-emerald-500/40 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                             "{def.example}"
                           </p>
                         )}
@@ -486,11 +506,13 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
 
             {/* Etymology & Origins */}
             {activeEntry.etymology && (
-              <div className="p-5 rounded-2xl bg-[#111723] border border-zinc-800 space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <div className={`p-5 rounded-2xl border space-y-2 ${
+                isDark ? "bg-[#111723] border-zinc-800" : "bg-white border-slate-200 shadow-xs"
+              }`}>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
                   <Book className="w-3.5 h-3.5" /> Etymology & Historical Origin
                 </h3>
-                <p className="text-xs text-slate-300 leading-relaxed font-serif">
+                <p className={`text-xs leading-relaxed font-serif ${isDark ? "text-slate-300" : "text-slate-700"}`}>
                   {activeEntry.etymology}
                 </p>
               </div>
@@ -500,14 +522,21 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
             {((activeEntry.synonyms && activeEntry.synonyms.length > 0) || (activeEntry.antonyms && activeEntry.antonyms.length > 0)) && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {activeEntry.synonyms && activeEntry.synonyms.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-[#111723] border border-zinc-800 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Synonyms (Similar Words)</span>
+                  <div className={`p-4 rounded-2xl border space-y-2 ${
+                    isDark ? "bg-[#111723] border-zinc-800" : "bg-white border-slate-200 shadow-xs"
+                  }`}>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500">Synonyms (Similar Words)</span>
                     <div className="flex flex-wrap gap-1.5">
                       {activeEntry.synonyms.map((s, i) => (
                         <button
                           key={i}
+                          type="button"
                           onClick={() => handleLookupWord(s)}
-                          className="px-2.5 py-1 rounded-lg bg-cyan-950/40 hover:bg-cyan-800/40 text-cyan-200 border border-cyan-800/40 text-xs font-medium cursor-pointer transition-all"
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-all ${
+                            isDark
+                              ? "bg-cyan-950/40 hover:bg-cyan-800/40 text-cyan-200 border-cyan-800/40"
+                              : "bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border-cyan-200"
+                          }`}
                         >
                           {s}
                         </button>
@@ -517,14 +546,21 @@ ${activeEntry.aiUsageTip ? `## Pro-Tip\n${activeEntry.aiUsageTip}\n` : ''}
                 )}
 
                 {activeEntry.antonyms && activeEntry.antonyms.length > 0 && (
-                  <div className="p-4 rounded-2xl bg-[#111723] border border-zinc-800 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">Antonyms (Opposites)</span>
+                  <div className={`p-4 rounded-2xl border space-y-2 ${
+                    isDark ? "bg-[#111723] border-zinc-800" : "bg-white border-slate-200 shadow-xs"
+                  }`}>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500">Antonyms (Opposites)</span>
                     <div className="flex flex-wrap gap-1.5">
                       {activeEntry.antonyms.map((a, i) => (
                         <button
                           key={i}
+                          type="button"
                           onClick={() => handleLookupWord(a)}
-                          className="px-2.5 py-1 rounded-lg bg-rose-950/40 hover:bg-rose-800/40 text-rose-200 border border-rose-800/40 text-xs font-medium cursor-pointer transition-all"
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-all ${
+                            isDark
+                              ? "bg-rose-950/40 hover:bg-rose-800/40 text-rose-200 border-rose-800/40"
+                              : "bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200"
+                          }`}
                         >
                           {a}
                         </button>

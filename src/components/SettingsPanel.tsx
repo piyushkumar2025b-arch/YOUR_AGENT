@@ -7,10 +7,11 @@ import {
 import { NetworkSpeedTestModal } from "./NetworkSpeedTestModal";
 import { isValidOpenRouterKey } from "../utils/keyObfuscation";
 import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
+import { THEME_PRESETS } from "../utils/themePresets";
 
 interface SettingsPanelProps {
-  theme: "light" | "dark";
-  onThemeChange: (theme: "light" | "dark") => void;
+  theme: string;
+  onThemeChange: (theme: string) => void;
   sidebarWidth: number;
   onSidebarWidthChange: (width: number) => void;
   editorWidth?: number;
@@ -358,23 +359,14 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <div className="pt-2">
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Visual Palette Theme</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {[
-                { id: "dark", label: "Obsidian Dark Mode", icon: "moon", accent: "#3b82f6" },
-                { id: "midnight", label: "Midnight Deep Navy", icon: "moon", accent: "#6366f1" },
-                { id: "cyberpunk", label: "Cyberpunk Neon", icon: "moon", accent: "#06b6d4" },
-                { id: "emerald", label: "Forest Emerald", icon: "moon", accent: "#10b981" },
-                { id: "dracula", label: "Dracula Violet", icon: "moon", accent: "#a855f7" },
-                { id: "matrix", label: "Matrix Terminal", icon: "moon", accent: "#22c55e" },
-                { id: "sunset", label: "Sunset Amber", icon: "moon", accent: "#f59e0b" },
-                { id: "light", label: "Light Elegance", icon: "sun", accent: "#2563eb" }
-              ].map((preset) => {
+              {THEME_PRESETS.map((preset) => {
                 const selected = theme === preset.id;
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => onThemeChange(preset.id as any)}
+                    onClick={() => onThemeChange(preset.id)}
                     className={`p-3 rounded-xl border flex items-center justify-between text-xs font-bold transition-all cursor-pointer ${
                       selected
                         ? isDark
@@ -386,12 +378,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">
-                      {preset.icon === "moon" ? (
-                        <Moon className="w-3.5 h-3.5 shrink-0" style={{ color: preset.accent }} />
+                      {preset.isDark ? (
+                        <Moon className="w-3.5 h-3.5 shrink-0" style={{ color: preset.accentColor }} />
                       ) : (
                         <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       )}
-                      <span className="truncate">{preset.label}</span>
+                      <span className="truncate">{preset.name}</span>
                     </span>
                     {selected && <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0" />}
                   </button>

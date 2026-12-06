@@ -53,6 +53,9 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
   // Canvas ref for visualizer
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameRef = useRef<number | null>(null);
+  const idleTimerRef = useRef<number | null>(null);
+  const gradientCacheRef = useRef<{ key: string; grad: CanvasGradient } | null>(null);
+  const wasActiveRef = useRef<boolean>(true);
 
   // Update master volume & reverb
   useEffect(() => {
@@ -63,7 +66,7 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
     audioSynthEngine.setReverbAmount(reverbAmount);
   }, [reverbAmount]);
 
-  // Audio Visualizer loop
+  // Audio Visualizer loop (runs at 60Hz only when signal or recording is active; rests idle otherwise)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -75,44 +78,107 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
 
     const bufferLength = analyser.frequencyBinCount;
     const dataArray = new Uint8Array(bufferLength);
+    let cancelled = false;
+    wasActiveRef.current = true;
+
+    const scheduleNext = (active: boolean) => {
+      if (cancelled) return;
+      if (active) {
+        animFrameRef.current = requestAnimationFrame(render);
+      } else {
+        idleTimerRef.current = window.setTimeout(render, 120);
+      }
+    };
 
     const render = () => {
-      animFrameRef.current = requestAnimationFrame(render);
+      if (cancelled) return;
 
       const width = canvas.width;
       const height = canvas.height;
-
-      ctx.clearRect(0, 0, width, height);
+      const bgFill = isDark ? "#0f0f12" : "#f8fafc";
 
       if (visualizerType === "spectrum") {
         analyser.getByteFrequencyData(dataArray);
+        const maxBins = Math.min(96, Math.floor(bufferLength / 3));
 
-        // Background subtle grid
-        ctx.fillStyle = isDark ? "#0f0f12" : "#f8fafc";
+        let hasSignal = isRecording;
+        if (!hasSignal) {
+          for (let i = 0; i < maxBins; i++) {
+            if (dataArray[i] > 0) {
+              hasSignal = true;
+              break;
+            }
+          }
+        }
+
+        if (!hasSignal) {
+          if (wasActiveRef.current) {
+            ctx.fillStyle = bgFill;
+            ctx.fillRect(0, 0, width, height);
+            wasActiveRef.current = false;
+          }
+          scheduleNext(false);
+          return;
+        }
+
+        wasActiveRef.current = true;
+        ctx.fillStyle = bgFill;
         ctx.fillRect(0, 0, width, height);
 
-        const maxBins = Math.min(96, Math.floor(bufferLength / 3));
-        const barWidth = width / Math.max(1, maxBins);
-        const grad = ctx.createLinearGradient(0, height, 0, 0);
-        grad.addColorStop(0, "#4f46e5");
-        grad.addColorStop(0.6, "#06b6d4");
-        grad.addColorStop(1, "#f59e0b");
-        ctx.fillStyle = grad;
+        const gradKey = `${width}x${height}x${isDark}`;
+        if (!gradientCacheRef.current || gradientCacheRef.current.key !== gradKey) {
+          const grad = ctx.createLinearGradient(0, height, 0, 0);
+          grad.addColorStop(0, "#4f46e5");
+          grad.addColorStop(0.6, "#06b6d4");
+          grad.addColorStop(1, "#f59e0b");
+          gradientCacheRef.current = { key: gradKey, grad };
+        }
+        ctx.fillStyle = gradientCacheRef.current.grad;
 
+        const barWidth = width / Math.max(1, maxBins);
         for (let i = 0; i < maxBins; i++) {
           const barHeight = (dataArray[i] / 255) * height * 0.95;
-          const x = i * barWidth;
-          ctx.fillRect(x, height - barHeight, Math.max(1, barWidth - 1.5), barHeight);
+          if (barHeight > 0.5) {
+            ctx.fillRect(i * barWidth, height - barHeight, Math.max(1, barWidth - 1.5), barHeight);
+          }
         }
+
+        scheduleNext(true);
       } else {
-        // Waveform / Oscilloscope mode
         analyser.getByteTimeDomainData(dataArray);
 
-        ctx.fillStyle = isDark ? "#0f0f12" : "#f8fafc";
+        let hasSignal = isRecording;
+        if (!hasSignal) {
+          for (let i = 0; i < bufferLength; i++) {
+            if (Math.abs(dataArray[i] - 128) > 1) {
+              hasSignal = true;
+              break;
+            }
+          }
+        }
+
+        if (!hasSignal) {
+          if (wasActiveRef.current) {
+            ctx.fillStyle = bgFill;
+            ctx.fillRect(0, 0, width, height);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = isDark ? "#06b6d4" : "#0284c7";
+            ctx.beginPath();
+            ctx.moveTo(0, height / 2);
+            ctx.lineTo(width, height / 2);
+            ctx.stroke();
+            wasActiveRef.current = false;
+          }
+          scheduleNext(false);
+          return;
+        }
+
+        wasActiveRef.current = true;
+        ctx.fillStyle = bgFill;
         ctx.fillRect(0, 0, width, height);
 
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "#06b6d4";
+        ctx.strokeStyle = isDark ? "#06b6d4" : "#0284c7";
         ctx.beginPath();
 
         const sliceWidth = (width * 1.0) / bufferLength;
@@ -133,18 +199,25 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
 
         ctx.lineTo(width, height / 2);
         ctx.stroke();
+
+        scheduleNext(true);
       }
     };
 
     render();
 
     return () => {
+      cancelled = true;
       if (animFrameRef.current !== null) {
         cancelAnimationFrame(animFrameRef.current);
         animFrameRef.current = null;
       }
+      if (idleTimerRef.current !== null) {
+        window.clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
     };
-  }, [visualizerType, isDark]);
+  }, [visualizerType, isDark, isRecording]);
 
   // Recording controls
   const handleStartRecording = () => {
@@ -190,7 +263,7 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
       }`}
     >
       {/* WORKSTATION HEADER */}
-      <div className={`flex flex-wrap items-center justify-between gap-4 pb-5 border-b mb-5 ${
+      <div className={`shrink-0 flex flex-wrap items-center justify-between gap-4 pb-5 border-b mb-5 ${
         isDark ? "border-zinc-800/80" : "border-slate-200"
       }`}>
         <div className="flex items-center gap-3">
@@ -200,7 +273,9 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
           <div>
             <h1 className="text-lg md:text-xl font-extrabold tracking-tight flex items-center gap-2">
               <span>Pro Audio & Beat Studio</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-indigo-500/15 border border-indigo-500/30 ${
+                isDark ? "text-indigo-400" : "text-indigo-700"
+              }`}>
                 Web Audio Polyphonic
               </span>
             </h1>
@@ -298,8 +373,11 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
           <div className="flex items-center gap-2">
             {!isRecording ? (
               <button
+                type="button"
                 onClick={handleStartRecording}
-                className="px-3 py-1.5 rounded-xl border border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+                className={`px-3 py-1.5 rounded-xl border border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/20 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 ${
+                  isDark ? "text-rose-300" : "text-rose-700"
+                }`}
                 title="Record combined live performance to audio file"
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-rose-500" />
@@ -307,6 +385,7 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
               </button>
             ) : (
               <button
+                type="button"
                 onClick={handleStopRecording}
                 className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 animate-pulse"
               >
@@ -319,7 +398,9 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
               <a
                 href={recordedAudioUrl}
                 download={`studio-session-${Date.now()}.webm`}
-                className="px-3 py-1.5 rounded-xl border border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+                className={`px-3 py-1.5 rounded-xl border border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 ${
+                  isDark ? "text-emerald-300" : "text-emerald-700"
+                }`}
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download Audio</span>
@@ -330,7 +411,7 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
       </div>
 
       {/* LIVE AUDIO VISUALIZER STRIP */}
-      <div className={`relative mb-5 rounded-2xl border p-2 overflow-hidden shadow-inner ${
+      <div className={`shrink-0 relative mb-5 rounded-2xl border p-2 overflow-hidden shadow-inner ${
         isDark ? "border-zinc-800 bg-zinc-950" : "border-slate-200 bg-white"
       }`}>
         <div className={`flex items-center justify-between px-2 pb-1.5 text-xs ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
@@ -345,20 +426,27 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
               onClick={() => setVisualizerType("spectrum")}
               className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer ${
                 visualizerType === "spectrum"
-                  ? "bg-cyan-500/20 text-cyan-500 border border-cyan-500/40"
+                  ? isDark
+                    ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                    : "bg-cyan-500/15 text-cyan-700 border border-cyan-500/40"
                   : isDark
                   ? "text-zinc-500 hover:text-zinc-300"
-                  : "text-slate-500 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Spectrum FFT
             </button>
             <button
+              type="button"
               onClick={() => setVisualizerType("waveform")}
               className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer ${
                 visualizerType === "waveform"
-                  ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
-                  : "text-zinc-500 hover:text-zinc-300"
+                  ? isDark
+                    ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                    : "bg-cyan-500/15 text-cyan-700 border border-cyan-500/40"
+                  : isDark
+                  ? "text-zinc-500 hover:text-zinc-300"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Waveform
@@ -375,12 +463,14 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
       </div>
 
       {/* MAIN INSTRUMENTS STACK */}
-      <div className="flex flex-col gap-6">
+      <div className="shrink-0 flex flex-col gap-6">
         {/* DRUM MACHINE */}
         {(viewMode === "studio" || viewMode === "drums") && (
           <div>
-            <div className="flex items-center gap-2 mb-2 font-bold text-sm text-zinc-300">
-              <Zap className="w-4 h-4 text-amber-400" />
+            <div className={`flex items-center gap-2 mb-2 font-bold text-sm ${
+              isDark ? "text-zinc-300" : "text-slate-800"
+            }`}>
+              <Zap className="w-4 h-4 text-amber-500" />
               <span>16-Step Programmable Drum Sequencer & MPC Pad Engine</span>
             </div>
             <DrumMachine theme={theme} />
@@ -390,8 +480,10 @@ export const MusicStudioWorkstation: React.FC<MusicStudioWorkstationProps> = ({
         {/* VIRTUAL GRAND PIANO */}
         {(viewMode === "studio" || viewMode === "piano") && (
           <div>
-            <div className="flex items-center gap-2 mb-2 font-bold text-sm text-zinc-300">
-              <Sparkles className="w-4 h-4 text-indigo-400" />
+            <div className={`flex items-center gap-2 mb-2 font-bold text-sm ${
+              isDark ? "text-zinc-300" : "text-slate-800"
+            }`}>
+              <Sparkles className="w-4 h-4 text-indigo-500" />
               <span>Polyphonic Virtual Piano (Multi-Octave Keyboard & Arpeggiator)</span>
             </div>
             <VirtualPiano theme={theme} />

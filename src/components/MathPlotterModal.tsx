@@ -301,8 +301,16 @@ export const MathPlotterModal: React.FC<MathPlotterModalProps> = ({
     setIsAutoResizing(true);
     try {
       const plotlyEngine = await getPlotlyEngine();
-      if (containerEl && plotlyEngine && typeof plotlyEngine.Plots?.resize === "function") {
-        plotlyEngine.Plots.resize(containerEl);
+      if (
+        containerEl &&
+        containerEl.isConnected &&
+        containerEl.offsetWidth > 0 &&
+        containerEl.offsetHeight > 0 &&
+        (containerEl as any)._fullLayout &&
+        plotlyEngine &&
+        typeof plotlyEngine.Plots?.resize === "function"
+      ) {
+        await Promise.resolve(plotlyEngine.Plots.resize(containerEl)).catch(() => {});
       }
       if (typeof renderPlotAndAnalyze === "function") {
         await renderPlotAndAnalyze();
@@ -343,11 +351,12 @@ export const MathPlotterModal: React.FC<MathPlotterModalProps> = ({
         if (
           plotlyEngine &&
           typeof plotlyEngine.Plots?.resize === "function" &&
+          containerEl.isConnected &&
           (containerEl as any)._fullLayout &&
           containerEl.offsetWidth > 0 &&
           containerEl.offsetHeight > 0
         ) {
-          plotlyEngine.Plots.resize(containerEl);
+          await Promise.resolve(plotlyEngine.Plots.resize(containerEl)).catch(() => {});
         }
       } catch {}
     });

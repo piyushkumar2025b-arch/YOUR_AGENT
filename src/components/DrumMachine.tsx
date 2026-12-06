@@ -401,10 +401,13 @@ export const DrumMachine: React.FC<DrumMachineProps> = ({
       }`}
     >
       {/* HEADER / TRANSPORT CONTROLS */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-800/60 dark:border-zinc-800 mb-4">
+      <div className={`flex flex-wrap items-center justify-between gap-3 pb-4 border-b mb-4 ${
+        isDark ? "border-zinc-800" : "border-slate-200"
+      }`}>
         {/* Play/Stop & BPM */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
+            type="button"
             onClick={togglePlay}
             className={`px-4 py-2 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-2 shadow-md ${
               isPlaying
@@ -417,20 +420,32 @@ export const DrumMachine: React.FC<DrumMachineProps> = ({
           </button>
 
           {/* BPM Tempo & Tap */}
-          <div className="flex items-center gap-2 bg-zinc-900/80 border border-zinc-700/60 rounded-xl px-3 py-1.5 text-xs">
-            <Clock className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="text-zinc-400 font-medium">BPM:</span>
+          <div className={`flex items-center gap-2 border rounded-xl px-3 py-1.5 text-xs ${
+            isDark
+              ? "bg-zinc-900/80 border-zinc-700/60 text-zinc-100"
+              : "bg-slate-100 border-slate-200 text-slate-800"
+          }`}>
+            <Clock className="w-3.5 h-3.5 text-indigo-500" />
+            <span className={`font-medium ${isDark ? "text-zinc-400" : "text-slate-600"}`}>BPM:</span>
             <input
               type="number"
+              aria-label="Tempo BPM"
               min="40"
               max="260"
               value={bpm}
               onChange={(e) => setBpm(Math.max(40, Math.min(260, parseInt(e.target.value, 10) || 120)))}
-              className="w-12 bg-transparent text-sm font-bold font-mono text-center focus:outline-hidden"
+              className={`w-12 bg-transparent text-sm font-bold font-mono text-center focus:outline-hidden ${
+                isDark ? "text-white" : "text-slate-900"
+              }`}
             />
             <button
+              type="button"
               onClick={handleTapTempo}
-              className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-indigo-300 font-bold active:scale-95 cursor-pointer text-[11px]"
+              className={`px-2 py-0.5 rounded font-bold active:scale-95 cursor-pointer text-[11px] border ${
+                isDark
+                  ? "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-indigo-300"
+                  : "bg-white hover:bg-slate-200 border-slate-300 text-indigo-700"
+              }`}
               title="Tap repeatedly to calculate BPM automatically"
             >
               TAP
@@ -438,11 +453,16 @@ export const DrumMachine: React.FC<DrumMachineProps> = ({
           </div>
 
           {/* Swing / Shuffle Slider */}
-          <div className="flex items-center gap-2 bg-zinc-900/80 border border-zinc-700/60 rounded-xl px-3 py-1.5 text-xs">
-            <Sliders className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-zinc-400 font-medium">Swing:</span>
+          <div className={`flex items-center gap-2 border rounded-xl px-3 py-1.5 text-xs ${
+            isDark
+              ? "bg-zinc-900/80 border-zinc-700/60 text-zinc-100"
+              : "bg-slate-100 border-slate-200 text-slate-800"
+          }`}>
+            <Sliders className="w-3.5 h-3.5 text-amber-500" />
+            <span className={`font-medium ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Swing:</span>
             <input
               type="range"
+              aria-label="Swing Amount"
               min="0"
               max="0.5"
               step="0.02"
@@ -450,61 +470,87 @@ export const DrumMachine: React.FC<DrumMachineProps> = ({
               onChange={(e) => setSwing(parseFloat(e.target.value))}
               className="w-16 accent-amber-500 cursor-pointer"
             />
-            <span className="font-mono text-zinc-300 w-8">{Math.round(swing * 100)}%</span>
+            <span className={`font-mono w-8 ${isDark ? "text-zinc-300" : "text-slate-700"}`}>{Math.round(swing * 100)}%</span>
           </div>
         </div>
 
         {/* Kit Selector & Presets */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Drum Kit Selector */}
-          <div className="flex items-center gap-1.5 bg-zinc-900/80 border border-zinc-700/60 rounded-xl px-2 py-1 text-xs">
-            <Radio className="w-3.5 h-3.5 text-pink-400" />
-            <span className="text-zinc-400 font-medium">Kit:</span>
+          <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 text-xs ${
+            isDark
+              ? "bg-zinc-900/80 border-zinc-700/60 text-zinc-100"
+              : "bg-slate-100 border-slate-200 text-slate-800"
+          }`}>
+            <Radio className="w-3.5 h-3.5 text-pink-500" />
+            <span className={`font-medium ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Kit:</span>
             <select
+              aria-label="Drum Kit"
               value={selectedKit}
               onChange={(e) => setSelectedKit(e.target.value as DrumKitType)}
-              className="bg-transparent text-xs font-semibold focus:outline-hidden cursor-pointer"
+              className={`bg-transparent text-xs font-semibold focus:outline-hidden cursor-pointer ${
+                isDark ? "text-zinc-100" : "text-slate-900"
+              }`}
             >
-              <option value="808" className="bg-zinc-900">808 Trap & Bass</option>
-              <option value="909" className="bg-zinc-900">909 House / Techno</option>
-              <option value="acoustic" className="bg-zinc-900">Acoustic Studio</option>
-              <option value="synthwave" className="bg-zinc-900">Synthwave Cyber</option>
-              <option value="lofi" className="bg-zinc-900">Lofi Warm Vinyl</option>
+              <option value="808" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>808 Trap & Bass</option>
+              <option value="909" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>909 House / Techno</option>
+              <option value="acoustic" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>Acoustic Studio</option>
+              <option value="synthwave" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>Synthwave Cyber</option>
+              <option value="lofi" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>Lofi Warm Vinyl</option>
             </select>
           </div>
 
           {/* Preset Patterns */}
-          <div className="flex items-center gap-1.5 bg-zinc-900/80 border border-zinc-700/60 rounded-xl px-2 py-1 text-xs">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="text-zinc-400 font-medium">Groove:</span>
+          <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 text-xs ${
+            isDark
+              ? "bg-zinc-900/80 border-zinc-700/60 text-zinc-100"
+              : "bg-slate-100 border-slate-200 text-slate-800"
+          }`}>
+            <Sparkles className="w-3.5 h-3.5 text-cyan-500" />
+            <span className={`font-medium ${isDark ? "text-zinc-400" : "text-slate-600"}`}>Groove:</span>
             <select
+              aria-label="Groove Preset"
               onChange={(e) => loadPreset(e.target.value)}
               defaultValue=""
-              className="bg-transparent text-xs font-semibold focus:outline-hidden cursor-pointer"
+              className={`bg-transparent text-xs font-semibold focus:outline-hidden cursor-pointer ${
+                isDark ? "text-zinc-100" : "text-slate-900"
+              }`}
             >
-              <option value="" disabled className="bg-zinc-900">Load Preset...</option>
-              <option value="trap" className="bg-zinc-900">Trap Anthem (140 BPM)</option>
-              <option value="boombap" className="bg-zinc-900">Boom Bap 90s (92 BPM)</option>
-              <option value="house" className="bg-zinc-900">4-Floor House (126 BPM)</option>
-              <option value="synthwave" className="bg-zinc-900">Synthwave (110 BPM)</option>
-              <option value="dnb" className="bg-zinc-900">DnB Break (174 BPM)</option>
+              <option value="" disabled className={isDark ? "bg-zinc-900 text-zinc-400" : "bg-white text-slate-500"}>Load Preset...</option>
+              <option value="trap" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>Trap Anthem (140 BPM)</option>
+              <option value="boombap" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>Boom Bap 90s (92 BPM)</option>
+              <option value="house" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>4-Floor House (126 BPM)</option>
+              <option value="synthwave" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>Synthwave (110 BPM)</option>
+              <option value="dnb" className={isDark ? "bg-zinc-900 text-white" : "bg-white text-slate-900"}>DnB Break (174 BPM)</option>
             </select>
           </div>
 
           {/* Quick Randomize & Clear */}
           <button
+            type="button"
             onClick={randomizePattern}
-            className="p-1.5 rounded-lg border border-zinc-700/60 hover:bg-zinc-800 text-zinc-300 cursor-pointer"
+            aria-label="Generate Random Beat Pattern"
+            className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+              isDark
+                ? "border-zinc-700/60 hover:bg-zinc-800 text-zinc-300"
+                : "border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-700"
+            }`}
             title="Generate Random Beat Pattern"
           >
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <Sparkles className="w-4 h-4 text-amber-500" />
           </button>
           <button
+            type="button"
             onClick={clearAllSteps}
-            className="p-1.5 rounded-lg border border-zinc-700/60 hover:bg-zinc-800 text-zinc-300 cursor-pointer"
+            aria-label="Clear All Steps"
+            className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+              isDark
+                ? "border-zinc-700/60 hover:bg-zinc-800 text-zinc-300"
+                : "border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-700"
+            }`}
             title="Clear All Steps"
           >
-            <RotateCcw className="w-4 h-4 text-rose-400" />
+            <RotateCcw className="w-4 h-4 text-rose-500" />
           </button>
         </div>
       </div>
@@ -512,11 +558,15 @@ export const DrumMachine: React.FC<DrumMachineProps> = ({
       {/* DRUM PADS MATRIX (MPC STYLE 4x2 TRIGGER MATRIX) */}
       <div className="mb-5">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5 text-amber-400" />
+          <span className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${
+            isDark ? "text-zinc-400" : "text-slate-700"
+          }`}>
+            <Flame className="w-3.5 h-3.5 text-amber-500" />
             Real-Time Drum Performance Pads (Keys 1-8 or Click)
           </span>
-          <span className="text-[11px] text-zinc-400">Low-latency physical modeling synthesis</span>
+          <span className={`text-[11px] ${isDark ? "text-zinc-400" : "text-slate-600"}`}>
+            Low-latency physical modeling synthesis
+          </span>
         </div>
 
         <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
