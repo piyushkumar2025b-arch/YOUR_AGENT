@@ -5,7 +5,6 @@ import {
   FileText,
   Download,
   Sparkles,
-  Bot,
   User,
   Paperclip,
   Check,
@@ -274,15 +273,15 @@ Always write comprehensive, production-ready code with no incomplete placeholder
                 ? "bg-zinc-800 text-indigo-400 border border-zinc-700"
                 : "bg-slate-200 text-indigo-600"
             }`}>
-              {msg.role === "user" ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+              {msg.role === "user" ? <User className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
             </div>
 
-            <div className={`p-4 rounded-2xl max-w-[85%] text-xs leading-relaxed space-y-2 whitespace-pre-wrap break-words ${
+            <div className={`p-3.5 rounded-xl max-w-[85%] text-xs leading-relaxed space-y-2 whitespace-pre-wrap break-words ${
               msg.role === "user"
-                ? "bg-indigo-600 text-white rounded-tr-none shadow-md"
+                ? "bg-indigo-600 text-white"
                 : isDark
-                ? "bg-[#141721] text-zinc-200 border border-zinc-800/80 rounded-tl-none shadow-xs"
-                : "bg-white text-slate-800 border border-slate-200 rounded-tl-none shadow-xs"
+                ? "bg-[#141721] text-zinc-200 border border-zinc-800/80"
+                : "bg-white text-slate-800 border border-slate-200"
             }`}>
               {msg.content}
             </div>
@@ -291,8 +290,8 @@ Always write comprehensive, production-ready code with no incomplete placeholder
 
         {isLoading && (
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-xl shrink-0 ${isDark ? "bg-zinc-800 text-indigo-400" : "bg-slate-200 text-indigo-600"}`}>
-              <Bot className="w-4 h-4" />
+            <div className={`p-2 rounded-lg shrink-0 ${isDark ? "bg-zinc-800 text-indigo-400" : "bg-slate-200 text-indigo-600"}`}>
+              <MessageSquare className="w-4 h-4" />
             </div>
             <div className={`p-3 rounded-2xl text-xs flex items-center gap-2 ${
               isDark ? "bg-[#141721] text-slate-400 border border-zinc-800" : "bg-white text-slate-500 border border-slate-200"

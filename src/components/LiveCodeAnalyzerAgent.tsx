@@ -14,8 +14,7 @@ import {
   Cpu,
   Layers,
   Bug,
-  Wrench,
-  Bot
+  Wrench
 } from "lucide-react";
 import { fetchWithAuth, extractApiErrorMessage } from "../utils/apiAuth";
 
@@ -261,8 +260,8 @@ Return JSON in this format:
             <div className={`h-full flex flex-col items-center justify-center p-8 border border-dashed rounded-2xl text-xs text-center ${
               theme === "dark" ? "border-zinc-800 text-slate-400" : "border-slate-300 text-slate-600"
             }`}>
-              <Bot className="w-8 h-8 text-rose-500 mb-2 animate-pulse" />
-              <p>Click "Run Security & Refactor Audit" to let the agent inspect your code!</p>
+              <ShieldAlert className="w-7 h-7 text-zinc-400 mb-2" />
+              <p>Click "Run Security & Refactor Audit" to analyze this code.</p>
             </div>
           )}
         </div>

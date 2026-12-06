@@ -27,8 +27,7 @@ import {
   Share2,
   Info,
   DollarSign,
-  Activity,
-  Bot
+  Activity
 } from "lucide-react";
 import {
   CryptoCoin,
@@ -227,24 +226,22 @@ export const ApiStudioAgentHub: React.FC<ApiStudioAgentHubProps> = ({
       theme === "dark" ? "bg-zinc-950 text-white" : "bg-slate-50 text-slate-900"
     }`}>
       {/* Agent Navigation Header */}
-      <div className={`p-5 rounded-2xl border mb-6 relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm ${
+      <div className={`p-5 rounded-xl border mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
         theme === "dark"
-          ? "bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-indigo-950/40 border-zinc-800"
-          : "bg-gradient-to-r from-white via-indigo-50/50 to-blue-50/50 border-slate-200"
+          ? "bg-zinc-900 border-zinc-800"
+          : "bg-white border-slate-200"
       }`}>
         <div className="flex items-center gap-3.5 z-10">
-          <div className="p-3 rounded-2xl bg-indigo-600 text-white shadow-md flex items-center justify-center font-bold">
-            <Bot className="w-7 h-7" />
+          <div className="p-2.5 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">
+            <Globe2 className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">API Studio Intelligence Agents</h1>
-              <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/15 text-indigo-500 border border-indigo-500/30">
-                5 Active Agents
-              </span>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-lg font-bold tracking-tight">Live Public APIs</h1>
+              <span className="text-xs text-zinc-400">5 integrations</span>
             </div>
             <p className={`text-xs mt-0.5 ${theme === "dark" ? "text-zinc-400" : "text-slate-600"}`}>
-              Live Public API integrations for Crypto Market, Weather & Climate, HackerNews Digest, Global REST Countries, and NASA APOD Space Telemetry!
+              Crypto market rates, weather forecasts, HackerNews digest, country lookup, and NASA astronomy feed.
             </p>
           </div>
         </div>

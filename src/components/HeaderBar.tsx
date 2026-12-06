@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
-  Sparkles,
   Terminal,
   Sun,
   Moon,
@@ -21,7 +20,8 @@ import {
   Wrench,
   Music,
   PanelLeft,
-  PanelLeftClose
+  PanelLeftClose,
+  Globe
 } from "lucide-react";
 import { WorkspaceTemplate } from "../types";
 import { BorderSettings } from "./BorderLayoutSliders";
@@ -111,12 +111,23 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   }, []);
 
   const hasSecondaryTools = Boolean(
-    onOpenCalendar || setIsMathPlotterOpen || setShowSlidersBar || onOpenThemeSelector || handleUploadToDrive || onOpenGoogleServices
+    onOpenCalendar ||
+      setIsMathPlotterOpen ||
+      setShowSlidersBar ||
+      onOpenThemeSelector ||
+      handleUploadToDrive ||
+      onOpenGoogleServices ||
+      onOpenSecurityShield ||
+      onOpenApiDashboard ||
+      handleDownloadZip ||
+      onOpenMusicStudio
   );
 
-  const neutralBtn = isDark
-    ? "border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:text-white hover:bg-zinc-800"
-    : "border-slate-200 bg-white text-slate-700 hover:text-slate-950 hover:bg-slate-100";
+  const ghostBtn = isDark
+    ? "text-zinc-300 hover:text-white hover:bg-zinc-800/80"
+    : "text-slate-600 hover:text-slate-950 hover:bg-slate-100";
+
+  const dividerClass = `hidden md:block h-4 w-px mx-0.5 ${isDark ? "bg-zinc-800" : "bg-slate-200"}`;
 
   const menuItemClass = `w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
     isDark ? "hover:bg-zinc-800 text-zinc-200" : "hover:bg-slate-100 text-slate-800"
@@ -124,21 +135,21 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
   return (
     <header
-      className={`w-full h-11 px-2.5 sm:px-3.5 border-b flex items-center justify-between gap-2 shrink-0 font-sans text-xs transition-colors duration-200 z-40 relative select-none ${
+      className={`w-full h-11 px-2.5 sm:px-4 border-b flex items-center justify-between gap-2 shrink-0 font-sans text-xs transition-colors duration-200 z-40 relative select-none ${
         isDark
           ? "bg-[#101014] text-zinc-100 border-zinc-800/80"
           : "bg-white text-slate-900 border-slate-200"
       }`}
     >
-      {/* Left: Sidebar Toggle, Studio Identity, Template Picker */}
+      {/* Left: Sidebar Toggle, Brand Mark, Template Picker */}
       <div className="flex items-center gap-2 min-w-0 shrink">
         {onToggleSidebar && (
           <button
             type="button"
             onClick={onToggleSidebar}
             aria-label={isSidebarOpen ? "Hide AI Sidebar" : "Show AI Sidebar"}
-            className={`w-8 h-8 md:w-7 md:h-7 rounded-lg border transition-colors cursor-pointer flex items-center justify-center shrink-0 ${neutralBtn}`}
-            title={isSidebarOpen ? "Hide AI Sidebar (Ctrl+B)" : "Show AI Sidebar (Ctrl+B)"}
+            className={`w-8 h-8 md:w-7 md:h-7 rounded-md transition-colors cursor-pointer flex items-center justify-center shrink-0 ${ghostBtn}`}
+            title={isSidebarOpen ? "Hide Assistant Sidebar (Ctrl+B)" : "Show Assistant Sidebar (Ctrl+B)"}
           >
             {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeft className="w-4 h-4" />}
           </button>
@@ -156,12 +167,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <img
                 src={studioLogoPhoto}
                 alt="Studio Avatar"
-                className="w-6 h-6 rounded-md object-cover border border-zinc-700"
+                className="w-6 h-6 rounded-md object-cover"
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="w-6 h-6 rounded-md bg-indigo-600 text-white flex items-center justify-center">
-                <Sparkles className="w-3.5 h-3.5" />
+              <div className="w-6 h-6 rounded-md bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center tracking-tight">
+                SF
               </div>
             )}
             <div className="absolute inset-0 bg-black/50 rounded-md opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity pointer-events-none">
@@ -177,26 +188,30 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           />
         </div>
 
-        <span className={`font-semibold tracking-normal text-xs leading-tight truncate ${
+        <span className={`font-semibold tracking-tight text-xs leading-tight truncate ${
           isDark ? "text-zinc-100" : "text-slate-900"
         }`}>
           {workspaceTitle}
         </span>
 
         {templates.length > 0 && handleTemplateLoad && (
-          <div className="relative ml-1 hidden xl:flex items-center gap-1 shrink-0">
+          <div className={`relative ml-1 hidden xl:flex items-center gap-1.5 pl-2.5 border-l shrink-0 ${
+            isDark ? "border-zinc-800" : "border-slate-200"
+          }`}>
             <Layers className={`w-3.5 h-3.5 ${isDark ? "text-zinc-500" : "text-slate-400"}`} />
             <select
               aria-label="Load Template"
               onChange={(e) => handleTemplateLoad(e.target.value)}
               defaultValue=""
-              className={`text-[11px] px-2 py-1 rounded-md border font-medium cursor-pointer focus:outline-none transition-colors max-w-[165px] ${
+              className={`text-xs px-1.5 py-1 rounded-md font-medium cursor-pointer focus:outline-none transition-colors max-w-[165px] bg-transparent ${
                 isDark
-                  ? "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
-                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  ? "text-zinc-300 hover:bg-zinc-800/80"
+                  : "text-slate-700 hover:bg-slate-100"
               }`}
             >
-              <option value="" disabled>Load Template...</option>
+              <option value="" disabled className={isDark ? "bg-zinc-900 text-zinc-400" : "bg-white text-slate-500"}>
+                Templates...
+              </option>
               {templates.map((tpl) => (
                 <option key={tpl.id} value={tpl.id} className={isDark ? "bg-zinc-900 text-zinc-200" : "bg-white text-slate-800"}>
                   {tpl.name} ({tpl.category || "App"})
@@ -207,76 +222,26 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         )}
       </div>
 
-      {/* Right: Calm Neutral Action Controls */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        <div className="hidden md:flex items-center gap-1.5">
-          {setIsCommandPaletteOpen && (
-            <button
-              type="button"
-              onClick={() => setIsCommandPaletteOpen(true)}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1.5 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
-              title="Open Command Palette (Ctrl+K)"
-            >
-              <Terminal className="w-3.5 h-3.5 opacity-75" />
-              <span className="hidden xl:inline">Palette</span>
-              <kbd className={`text-[10px] font-mono px-1 rounded ${
-                isDark ? "bg-zinc-800 text-zinc-400" : "bg-slate-100 text-slate-600"
-              }`}>
-                ⌘K
-              </kbd>
-            </button>
-          )}
+      {/* Right: Streamlined Ghost Controls + Single Runner CTA */}
+      <div className="flex items-center gap-1 shrink-0">
+        {setIsCommandPaletteOpen && (
+          <button
+            type="button"
+            onClick={() => setIsCommandPaletteOpen(true)}
+            className={`hidden md:flex px-2 py-1 rounded-md font-medium items-center gap-1.5 transition-colors cursor-pointer text-xs shrink-0 ${ghostBtn}`}
+            title="Open Command Palette (Ctrl+K)"
+          >
+            <Terminal className="w-3.5 h-3.5 opacity-75" />
+            <span className="hidden xl:inline">Palette</span>
+            <kbd className={`text-[10px] font-mono px-1 rounded ${
+              isDark ? "bg-zinc-800/90 text-zinc-400" : "bg-slate-100 text-slate-600"
+            }`}>
+              ⌘K
+            </kbd>
+          </button>
+        )}
 
-          {onOpenCodeRunner && (
-            <button
-              type="button"
-              onClick={onOpenCodeRunner}
-              className="px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5 transition-colors cursor-pointer text-xs bg-indigo-600 hover:bg-indigo-500 text-white shrink-0"
-              title="Run Code in Isolated Sandbox"
-            >
-              <Terminal className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Runner</span>
-            </button>
-          )}
-
-          {onOpenSecurityShield && (
-            <button
-              type="button"
-              onClick={onOpenSecurityShield}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
-              title="Open Security Lab & Vulnerability Scanner"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="hidden lg:inline">Security</span>
-            </button>
-          )}
-
-          {onOpenApiDashboard && (
-            <button
-              type="button"
-              onClick={onOpenApiDashboard}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
-              title="Open Realtime API Status & Latency Monitor"
-            >
-              <Activity className="w-3.5 h-3.5 opacity-75" />
-              <span className="hidden lg:inline">Status</span>
-            </button>
-          )}
-
-          {handleDownloadZip && (
-            <button
-              type="button"
-              onClick={handleDownloadZip}
-              className={`px-2 py-1 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
-              title="Export Entire Workspace as ZIP Archive"
-            >
-              <Download className="w-3.5 h-3.5 opacity-75" />
-              <span className="hidden xl:inline">Export</span>
-            </button>
-          )}
-        </div>
-
-        {/* Tools Menu */}
+        {/* Consolidated Tools Menu */}
         {hasSecondaryTools && (
           <div className="relative shrink-0" ref={toolsMenuRef}>
             <button
@@ -284,10 +249,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               onClick={() => setIsToolsMenuOpen((prev) => !prev)}
               aria-expanded={isToolsMenuOpen}
               aria-haspopup="menu"
-              className={`px-2 py-1 min-h-[32px] md:min-h-0 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${
-                isToolsMenuOpen ? "bg-indigo-600 text-white border-indigo-600" : neutralBtn
+              className={`px-2 py-1 min-h-[32px] md:min-h-0 rounded-md font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs shrink-0 ${
+                isToolsMenuOpen ? "bg-indigo-600 text-white" : ghostBtn
               }`}
-              title="Workspace Utilities & Google Studio Tools"
+              title="Workspace Tools, Exports & Diagnostics"
             >
               <Wrench className="w-3.5 h-3.5 opacity-80" />
               <span className="hidden sm:inline">Tools</span>
@@ -305,8 +270,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               >
                 {onOpenGoogleServices && (
                   <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenGoogleServices(); }} className={menuItemClass}>
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Google Studio & Vision</span>
+                    <Globe className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Google Studio &amp; Vision</span>
                   </button>
                 )}
                 {onOpenCalendar && (
@@ -321,16 +286,28 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     <span>2D Math Plotter</span>
                   </button>
                 )}
-                {setShowSlidersBar && (
-                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); setShowSlidersBar((prev) => !prev); }} className={menuItemClass}>
-                    <Sliders className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>{showSlidersBar ? "Hide Layout Sliders" : "Show Layout Sliders"}</span>
+                {onOpenMusicStudio && (
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenMusicStudio(); }} className={menuItemClass}>
+                    <Music className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Music Studio</span>
                   </button>
                 )}
-                {onOpenThemeSelector && (
-                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenThemeSelector(); }} className={menuItemClass}>
-                    <Palette className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Theme Customizer</span>
+                {onOpenSecurityShield && (
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenSecurityShield(); }} className={menuItemClass}>
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Security Lab</span>
+                  </button>
+                )}
+                {onOpenApiDashboard && (
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenApiDashboard(); }} className={menuItemClass}>
+                    <Activity className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>API Status Monitor</span>
+                  </button>
+                )}
+                {handleDownloadZip && (
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); handleDownloadZip(); }} className={menuItemClass}>
+                    <Download className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Export Workspace ZIP</span>
                   </button>
                 )}
                 {handleUploadToDrive && (
@@ -339,10 +316,16 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     <span>Upload to Google Drive</span>
                   </button>
                 )}
-                {onOpenMusicStudio && (
-                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenMusicStudio(); }} className={menuItemClass}>
-                    <Music className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Music Studio</span>
+                {onOpenThemeSelector && (
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenThemeSelector(); }} className={menuItemClass}>
+                    <Palette className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Theme Customizer</span>
+                  </button>
+                )}
+                {setShowSlidersBar && (
+                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); setShowSlidersBar((prev) => !prev); }} className={menuItemClass}>
+                    <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>{showSlidersBar ? "Hide Layout Sliders" : "Show Layout Sliders"}</span>
                   </button>
                 )}
                 {setIsCommandPaletteOpen && (
@@ -357,35 +340,31 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     <span>Code Runner Sandbox</span>
                   </button>
                 )}
-                {onOpenSecurityShield && (
-                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenSecurityShield(); }} className={`md:hidden ${menuItemClass}`}>
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Security Lab</span>
-                  </button>
-                )}
-                {handleDownloadZip && (
-                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); handleDownloadZip(); }} className={`md:hidden ${menuItemClass}`}>
-                    <Download className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Export Workspace ZIP</span>
-                  </button>
-                )}
-                {onOpenApiDashboard && (
-                  <button type="button" role="menuitem" onClick={() => { setIsToolsMenuOpen(false); onOpenApiDashboard(); }} className={`md:hidden ${menuItemClass}`}>
-                    <Activity className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>API Health Dashboard</span>
-                  </button>
-                )}
               </div>
             )}
           </div>
         )}
+
+        {onOpenCodeRunner && (
+          <button
+            type="button"
+            onClick={onOpenCodeRunner}
+            className="hidden md:flex px-2.5 py-1 rounded-md font-semibold items-center gap-1.5 transition-colors cursor-pointer text-xs bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 ml-0.5"
+            title="Run Code in Isolated Sandbox"
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Runner</span>
+          </button>
+        )}
+
+        <div className={dividerClass} aria-hidden="true" />
 
         {setIsShortcutsHelpOpen && (
           <button
             type="button"
             onClick={() => setIsShortcutsHelpOpen(true)}
             aria-label="Keyboard Shortcuts and Help"
-            className={`hidden sm:flex w-7 h-7 rounded-lg items-center justify-center transition-colors cursor-pointer border shrink-0 ${neutralBtn}`}
+            className={`hidden sm:flex w-7 h-7 rounded-md items-center justify-center transition-colors cursor-pointer shrink-0 ${ghostBtn}`}
             title="Keyboard Shortcuts & Help"
           >
             <HelpCircle className="w-3.5 h-3.5" />
@@ -397,10 +376,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             type="button"
             onClick={() => setIsErrorLogCenterOpen(true)}
             aria-label="System Health Monitor"
-            className={`w-8 h-8 md:w-7 md:h-7 rounded-lg relative flex items-center justify-center transition-colors cursor-pointer border shrink-0 ${
+            className={`w-8 h-8 md:w-7 md:h-7 rounded-md relative flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
               unresolvedErrorCount > 0
-                ? "text-rose-400 border-rose-500/40 bg-rose-500/10"
-                : neutralBtn
+                ? "text-rose-400 bg-rose-500/10"
+                : ghostBtn
             }`}
             title={unresolvedErrorCount > 0 ? `${unresolvedErrorCount} Unresolved Errors` : "System Healthy"}
           >
@@ -410,7 +389,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
             )}
             {unresolvedErrorCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-600 text-white text-[8px] font-bold flex items-center justify-center tabular-figures">
+              <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-rose-600 text-white text-[8px] font-bold flex items-center justify-center tabular-figures">
                 {unresolvedErrorCount}
               </span>
             )}
@@ -421,7 +400,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           type="button"
           onClick={() => setTheme((prev: string) => (prev === "light" ? "dark" : "light"))}
           aria-label={`Switch to ${isDark ? "Light" : "Dark"} Mode`}
-          className={`w-8 h-8 md:w-7 md:h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer border shrink-0 ${neutralBtn}`}
+          className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0 ${ghostBtn}`}
           title={`Switch to ${isDark ? "Light" : "Dark"} Mode`}
         >
           {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
@@ -429,7 +408,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
         {isGuest && (
           <span
-            className={`text-[11px] font-mono hidden sm:inline px-1.5 ${
+            className={`text-[11px] font-mono hidden sm:inline px-1 ${
               isDark ? "text-zinc-500" : "text-slate-500"
             }`}
             title="Guest Session Active"
@@ -442,7 +421,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <button
             type="button"
             onClick={onExitWorkspace}
-            className={`px-2 py-1 min-h-[32px] md:min-h-0 rounded-lg font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs border shrink-0 ${neutralBtn}`}
+            className={`px-2 py-1 min-h-[32px] md:min-h-0 rounded-md font-medium flex items-center gap-1 transition-colors cursor-pointer text-xs shrink-0 ${ghostBtn}`}
             title="Exit Workspace"
           >
             <LogOut className="w-3.5 h-3.5" />

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useDeferredValue, useMemo, useCallb
 import {
   Edit3,
   Trash2,
-  Sparkles,
   Play,
   Terminal,
   Compass,
@@ -11,7 +10,9 @@ import {
   History,
   KeyRound,
   Component,
-  WrapText
+  WrapText,
+  Box,
+  Wand2
 } from "lucide-react";
 import { VirtualFile, BorderSettings } from "../types";
 import { CodeMapMinimap } from "./CodeMapMinimap";
@@ -468,14 +469,14 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                 <button
                   type="button"
                   onClick={() => setIsCodeRunnerOpen(true)}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 border ${
+                  className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                     isDark
-                      ? "border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800"
-                      : "border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70"
+                      ? "text-zinc-300 hover:text-white hover:bg-zinc-800/70"
+                      : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/70"
                   }`}
-                  title="Open AI Code Runner Sandbox"
+                  title="Open Code Runner Sandbox"
                 >
-                  <Sparkles className="w-3 h-3 text-indigo-400" />
+                  <Box className="w-3.5 h-3.5 text-indigo-400" />
                   <span className="hidden sm:inline">Sandbox</span>
                 </button>
 
@@ -598,7 +599,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   +
                 </button>
               </div>
-              <div className={`text-[10px] font-mono uppercase tracking-wider hidden lg:block ${isDark ? "text-white/40" : "text-slate-500"}`}>
+              <div className={`text-[11px] font-mono hidden lg:block ${isDark ? "text-white/40" : "text-slate-500"}`}>
                 {(localContent || "").length} chars
               </div>
             </div>
@@ -766,7 +767,7 @@ export const MainEditorWorkspace: React.FC<MainEditorWorkspaceProps> = memo(({
                   }`}
                   title="Format document code"
                 >
-                  <Sparkles className="w-3 h-3" />
+                  <Wand2 className="w-3 h-3" />
                   Format
                 </button>
                 <span className="hidden sm:inline opacity-40">|</span>

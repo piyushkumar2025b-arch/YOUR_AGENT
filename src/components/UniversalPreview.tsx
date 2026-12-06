@@ -85,17 +85,12 @@ const ColorfulCodeInspector: React.FC<{ file: VirtualFile }> = ({ file }) => {
   return (
     <div className="h-full bg-[#0d1117] text-slate-100 flex flex-col overflow-hidden">
       <div className="px-4 py-2 bg-[#161b22] border-b border-zinc-800 flex items-center justify-between text-xs font-mono shrink-0">
-        <div className="flex items-center gap-2.5 truncate">
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
-            <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
-            <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block"></span>
-          </div>
-          <span className="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold">
+        <div className="flex items-center gap-2 truncate">
+          <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-semibold">
             {fileExt}
           </span>
           <span className="text-slate-300 font-semibold truncate text-[11px]">{file.path}</span>
-          <span className="text-zinc-500 text-[10px]">• {lines.length} lines</span>
+          <span className="text-zinc-500 text-[10px]">&bull; {lines.length} lines</span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -616,8 +611,8 @@ export const UniversalPreview: React.FC<UniversalPreviewProps> = ({
                 theme === "dark" ? "bg-[#18181b] border-zinc-800 text-zinc-200" : "bg-white border-slate-200 text-slate-800"
               }`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 flex items-center gap-1">
-                    <Server className="w-3.5 h-3.5" /> Mock Backend API Route Tester
+                  <span className="text-xs font-semibold text-indigo-400 flex items-center gap-1.5">
+                    <Server className="w-3.5 h-3.5" /> API Route Tester
                   </span>
                   {apiTesterStatus && (
                     <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${

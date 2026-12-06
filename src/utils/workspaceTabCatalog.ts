@@ -16,20 +16,20 @@ export interface TabMetadata {
  * Curated most-used developer features kept front-and-center in the main workspace bar.
  */
 export const FEATURED_TAB_METADATA: TabMetadata[] = [
-  { id: "editor", label: "Code Editor", category: "core", tier: "featured", description: "Multi-file IDE with syntax highlighting, live tabs & AI Runner" },
-  { id: "preview", label: "Universal Preview", category: "core", tier: "featured", description: "Realtime responsive web browser & device viewport emulator" },
-  { id: "agents", label: "Agents Ecosystem", category: "core", tier: "featured", description: "Autonomous multi-agent orchestration & execution pipelines" },
-  { id: "skills", label: "Agent Skills & Tools", category: "core", tier: "featured", description: "Configured system skills, capabilities & tool inspectors" },
-  { id: "chat", label: "Just Chat AI", category: "ai", tier: "featured", description: "Distraction-free conversational reasoning & brainstorming workspace" },
-  { id: "github", label: "GitHub Sync", category: "core", tier: "featured", description: "Branch commits, repo cloning, push/pull & OAuth integration" },
-  { id: "firebase", label: "Firebase DB", category: "core", tier: "featured", description: "Cloud Firestore database synchronization & auth management" },
-  { id: "supabase", label: "Supabase DB", category: "core", tier: "featured", description: "PostgreSQL realtime tables, storage buckets & SQL console" },
-  { id: "api-client", label: "REST Client Studio", category: "dev", tier: "featured", description: "Interactive Postman-style HTTP client with SSRF protection & header presets" },
-  { id: "sql-studio", label: "Relational SQL", category: "dev", tier: "featured", description: "SQL query runner, schema inspector & table data explorer" },
-  { id: "code-analyzer", label: "Code Auditor", category: "dev", tier: "featured", description: "Static AST security auditing, vulnerability & CVE scanner" },
-  { id: "diff-inspector", label: "Diff Inspector", category: "dev", tier: "featured", description: "Side-by-side git diff & code modification comparison" },
-  { id: "actions", label: "Audit & Logs", category: "core", tier: "featured", description: "Realtime diagnostic system logstream & execution telemetry" },
-  { id: "settings", label: "Studio Settings", category: "core", tier: "featured", description: "Studio layout, API keys, dark/light themes & preferences" }
+  { id: "editor", label: "Editor", category: "core", tier: "featured", description: "Multi-file IDE with syntax highlighting and live tabs" },
+  { id: "preview", label: "Preview", category: "core", tier: "featured", description: "Responsive web browser & device viewport preview" },
+  { id: "agents", label: "Workflows", category: "core", tier: "featured", description: "Multi-step code generation & execution pipelines" },
+  { id: "skills", label: "Skills", category: "core", tier: "featured", description: "Configured workspace capabilities & tool inspectors" },
+  { id: "chat", label: "Chat", category: "ai", tier: "featured", description: "Conversational reasoning & code brainstorming workspace" },
+  { id: "github", label: "GitHub", category: "core", tier: "featured", description: "Branch commits, repo cloning, push/pull & OAuth integration" },
+  { id: "firebase", label: "Firebase", category: "core", tier: "featured", description: "Cloud Firestore database synchronization & auth management" },
+  { id: "supabase", label: "Supabase", category: "core", tier: "featured", description: "PostgreSQL realtime tables, storage buckets & SQL console" },
+  { id: "api-client", label: "REST Client", category: "dev", tier: "featured", description: "Interactive HTTP client with SSRF protection & header presets" },
+  { id: "sql-studio", label: "SQL", category: "dev", tier: "featured", description: "SQL query runner, schema inspector & table data explorer" },
+  { id: "code-analyzer", label: "Code Audit", category: "dev", tier: "featured", description: "Static AST security auditing & vulnerability scanner" },
+  { id: "diff-inspector", label: "Diffs", category: "dev", tier: "featured", description: "Side-by-side git diff & code modification comparison" },
+  { id: "actions", label: "Activity", category: "core", tier: "featured", description: "Workspace change history and execution logs" },
+  { id: "settings", label: "Settings", category: "core", tier: "featured", description: "Studio layout, API keys, dark/light themes & preferences" }
 ];
 
 /**
@@ -129,10 +129,10 @@ export const ALL_CATALOG_METADATA: TabMetadata[] = [
 export const FEATURED_TAB_ID_SET = new Set(FEATURED_TAB_METADATA.map((t) => t.id));
 
 export const FEATURED_CATEGORY_FILTERS: { id: "all" | "core" | "dev" | "ai"; label: string }[] = [
-  { id: "all", label: "All Featured" },
-  { id: "core", label: "Core Workspace" },
+  { id: "all", label: "All Tabs" },
+  { id: "core", label: "Core" },
   { id: "dev", label: "Code & Data" },
-  { id: "ai", label: "AI Assistant" }
+  { id: "ai", label: "Assistant" }
 ];
 
 export function filterFeaturedTabs<T extends Pick<TabMetadata, "category">>(

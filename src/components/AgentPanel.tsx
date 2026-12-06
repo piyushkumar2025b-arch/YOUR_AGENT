@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { 
-  Bot, Cpu, Sparkles, Play, CheckCircle2, AlertCircle, 
+  Cpu, Sparkles, Play, CheckCircle2, AlertCircle, 
   ArrowRight, Layers, RefreshCw, Plus, Trash2, FileCode,
   Square, Clock, ShieldAlert, BookOpen, Target, Settings2,
   X, Check, FileText, Globe, Terminal, Edit3, PauseCircle, RotateCcw
@@ -771,13 +771,13 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
         <div className="lg:col-span-5 flex flex-col gap-4 lg:overflow-y-auto lg:pr-1 min-w-0">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Bot className="w-4 h-4 text-indigo-500" /> Workflow Agents ({agents.length})
+              <Cpu className="w-4 h-4 text-indigo-500" /> Workflows ({agents.length})
             </h3>
             <button
               onClick={() => setShowAddAgentModal(true)}
               className="text-[11px] font-bold text-indigo-500 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Create Agent
+              <Plus className="w-3.5 h-3.5" /> Create Workflow
             </button>
           </div>
 
@@ -787,7 +787,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
               theme === "dark" ? "border-zinc-800 bg-zinc-900/40" : "border-slate-200 bg-white"
             }`}>
               <div className="p-3 bg-indigo-500/10 text-indigo-500 rounded-2xl">
-                <Bot className="w-8 h-8" />
+                <Cpu className="w-8 h-8" />
               </div>
               <div>
                 <h4 className="text-xs font-bold">No Agents in Workflow</h4>
@@ -1143,7 +1143,7 @@ Provide 100% complete implementation. Output direct XML file operators. Zero pla
           }`}>
             <div className="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-zinc-800">
               <h3 className="text-base font-bold flex items-center gap-2">
-                <Bot className="w-5 h-5 text-indigo-500" /> Create Custom Workflow Agent
+                <Cpu className="w-5 h-5 text-indigo-500" /> Create Custom Workflow
               </h3>
               <button
                 onClick={() => setShowAddAgentModal(false)}

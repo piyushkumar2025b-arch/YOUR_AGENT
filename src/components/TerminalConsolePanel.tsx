@@ -50,14 +50,14 @@ export const TerminalConsolePanel: React.FC<TerminalConsolePanelProps> = ({
         <div className="h-8 bg-[#252526] border-b border-white/5 px-4 flex items-center justify-between select-none shrink-0">
           <div className="flex items-center gap-2">
             <Terminal className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-white/70">Terminal & Execution Console</span>
+            <span className="text-xs font-medium text-white/80">Terminal</span>
             {isTerminalRunning && (
-              <span className="text-[10px] bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 px-1.5 py-0.5 rounded font-bold uppercase animate-pulse">Running...</span>
+              <span className="text-[11px] text-indigo-400 font-medium">Running...</span>
             )}
             {terminalExitCode !== null && (
-              <span className={`text-[10px] border px-1.5 py-0.5 rounded font-bold uppercase ${
-                terminalExitCode === 0 ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25" : "bg-rose-500/15 text-rose-400 border-rose-500/25"
-              }`}>Exit Code: {terminalExitCode}</span>
+              <span className={`text-[11px] font-mono ${
+                terminalExitCode === 0 ? "text-emerald-400" : "text-rose-400"
+              }`}>exit {terminalExitCode}</span>
             )}
           </div>
           <div className="flex items-center gap-2">

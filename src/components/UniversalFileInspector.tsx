@@ -196,7 +196,7 @@ export const UniversalFileInspector: React.FC<UniversalFileInspectorProps> = ({
                   ul: ({ children }) => <ul className="list-disc list-inside space-y-1 my-2 text-sm text-slate-300">{children}</ul>,
                   ol: ({ children }) => <ol className="list-decimal list-inside space-y-1 my-2 text-sm text-slate-300">{children}</ol>,
                   li: ({ children }) => <li className="text-slate-300">{children}</li>,
-                  blockquote: ({ children }) => <blockquote className="border-l-4 border-indigo-500 pl-4 py-1 text-slate-400 italic bg-indigo-950/20 rounded-r-lg my-3">{children}</blockquote>,
+                  blockquote: ({ children }) => <blockquote className="border-l-2 border-indigo-500/70 pl-4 py-1 text-slate-400 italic bg-indigo-950/15 rounded-r-md my-3">{children}</blockquote>,
                   code: ({ children, className }) => {
                     const isInline = !className;
                     return isInline ? (

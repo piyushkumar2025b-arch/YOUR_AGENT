@@ -68,7 +68,7 @@ import {
   RotateCcw,
   Calculator,
   Laugh,
-  Bot,
+  MessageSquare,
   ShieldAlert,
   Lock,
   Wand2,
@@ -428,7 +428,7 @@ export default function App() {
     {
       id: "system-1",
       role: "assistant",
-      content: "Hi! I am your AI Developer Agent. I can write and manage code in any language. Let me know what you want to build, edit, or debug. I will perform all workspace actions automatically!",
+      content: "Ready when you are. Describe an edit, ask about a file, or test an API route.",
       timestamp: new Date().toLocaleTimeString()
     }
   ]);
@@ -470,9 +470,9 @@ export default function App() {
 
   // Landing Page & Workspace Entrance States - Default to active workspace for instant usability
   const [hasEnteredWorkspace, setHasEnteredWorkspace] = useState<boolean>(true);
-  const [workspaceTitle, setWorkspaceTitle] = useState<string>("My AI Developer Studio");
+  const [workspaceTitle, setWorkspaceTitle] = useState<string>("Studio Flow");
   const [isWorkspaceLoading, setIsWorkspaceLoading] = useState<boolean>(false);
-  const [workspaceLoadingMsg, setWorkspaceLoadingMsg] = useState<string>("Initializing Multi-Agent Environment...");
+  const [workspaceLoadingMsg, setWorkspaceLoadingMsg] = useState<string>("Loading Studio Environment...");
   const [currentAuthMode, setCurrentAuthMode] = useState<"google" | "github" | "guest" | "email">("guest");
 
   const hydrateAuthenticatedAccount = useCallback(async () => {
@@ -520,11 +520,11 @@ export default function App() {
   }, [hydrateAuthenticatedAccount]);
 
   const handleEnterWorkspace = (name: string, authType: "google" | "github" | "guest" | "email") => {
-    const finalName = name.trim() || (authType === "guest" ? "Guest Dev Studio" : "My AI Developer Studio");
+    const finalName = name.trim() || (authType === "guest" ? "Guest Studio" : "Studio Flow");
     setCurrentAuthMode(authType);
     setWorkspaceTitle(finalName);
     setIsWorkspaceLoading(true);
-    setWorkspaceLoadingMsg(authType === "guest" ? "Initializing Instant Guest Workspace..." : "Initializing Multi-Agent Environment...");
+    setWorkspaceLoadingMsg(authType === "guest" ? "Starting guest workspace..." : "Loading studio environment...");
 
     // Ensure session auth token exists and immediately sync scoped user ID
     ensureSessionToken()
@@ -532,11 +532,11 @@ export default function App() {
       .catch(() => {});
 
     setTimeout(() => {
-      setWorkspaceLoadingMsg(authType === "guest" ? "Activating Guest Sandbox & Terminal Node..." : `Mounting Workspace "${finalName}"...`);
+      setWorkspaceLoadingMsg(authType === "guest" ? "Mounting sandbox & editor..." : `Opening "${finalName}"...`);
     }, 600);
 
     setTimeout(() => {
-      setWorkspaceLoadingMsg(authType === "guest" ? "Configuring Multi-Agent Swarm Tools..." : "Configuring OpenRouter AI Proxy...");
+      setWorkspaceLoadingMsg("Preparing workspace tools...");
     }, 1200);
 
     setTimeout(() => {
@@ -561,7 +561,7 @@ export default function App() {
       {
         id: "system-1",
         role: "assistant",
-        content: "Hi! I am your AI Developer Agent. I can write and manage code in any language. Let me know what you want to build, edit, or debug. I will perform all workspace actions automatically!",
+        content: "Ready when you are. Describe an edit, ask about a file, or test an API route.",
         timestamp: new Date().toLocaleTimeString()
       }
     ]);
@@ -3491,34 +3491,29 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
     if (isWorkspaceLoading) {
       const isLight = theme === "light";
       return (
-        <div className={`min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden transition-colors duration-300 ${
-          isLight ? "bg-slate-50 text-slate-900 cyber-grid-light" : "bg-[#0a0a0c] text-white cyber-grid-dark"
+        <div className={`min-h-screen flex flex-col items-center justify-center p-6 transition-colors duration-200 ${
+          isLight ? "bg-slate-50 text-slate-900" : "bg-[#090a0d] text-white"
         }`}>
-          <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-3xl pointer-events-none animate-pulse-glow ${
-            isLight ? "bg-indigo-300/30" : "bg-indigo-600/20"
-          }`} />
-          <div className={`z-10 rounded-3xl p-8 max-w-md w-full text-center space-y-6 shadow-2xl border transition-all ${
-            isLight ? "bg-white/95 border-slate-200 glass-panel-light neon-border-light" : "bg-zinc-900/90 border-zinc-800 glass-panel glow-indigo-hover"
+          <div className={`rounded-2xl p-8 max-w-sm w-full text-center space-y-5 border ${
+            isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#101218] border-zinc-800"
           }`}>
-            <div className="p-4 bg-indigo-500/10 text-indigo-600 rounded-2xl w-fit mx-auto border border-indigo-500/20">
-              <Sparkles className="w-8 h-8 animate-spin text-amber-500" />
+            <div className="w-10 h-10 rounded-lg bg-indigo-600 text-white text-sm font-bold flex items-center justify-center mx-auto">
+              SF
             </div>
-            
-            <div className="space-y-2">
-              <h2 className={`text-xl font-black tracking-tight ${isLight ? "text-slate-900" : "text-white"}`}>
+
+            <div className="space-y-1.5">
+              <h2 className={`text-lg font-bold tracking-tight ${isLight ? "text-slate-900" : "text-white"}`}>
                 {workspaceTitle}
               </h2>
-              <p className="text-xs font-mono text-indigo-600 font-semibold">{workspaceLoadingMsg}</p>
+              <p className={`text-xs font-mono ${isLight ? "text-indigo-600" : "text-indigo-400"}`}>
+                {workspaceLoadingMsg}
+              </p>
             </div>
 
-            <div className={`w-full h-2 rounded-full overflow-hidden border ${
-              isLight ? "bg-slate-100 border-slate-200" : "bg-zinc-950 border-zinc-800"
+            <div className={`w-full h-1 rounded-full overflow-hidden ${
+              isLight ? "bg-slate-100" : "bg-zinc-800"
             }`}>
-              <div className="bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400 h-full w-full animate-pulse" />
-            </div>
-
-            <div className={`text-[11px] font-mono ${isLight ? "text-slate-500" : "text-zinc-400"}`}>
-              Preparing sandboxed virtual filesystem & multi-agent environment...
+              <div className="bg-indigo-600 h-full w-2/3 rounded-full" />
             </div>
           </div>
         </div>
@@ -3658,12 +3653,12 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
 
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className={`p-2 rounded-lg border transition-all cursor-pointer group relative ${
-                theme === "dark" ? "border-zinc-800 hover:bg-zinc-800 text-indigo-400" : "border-slate-200 hover:bg-slate-100 text-indigo-600"
+              className={`p-2 rounded-lg transition-colors cursor-pointer group relative ${
+                theme === "dark" ? "hover:bg-zinc-800 text-indigo-400" : "hover:bg-slate-100 text-indigo-600"
               }`}
-              title="AI Agent Chat (Click to open)"
+              title="Assistant Chat (Click to open)"
             >
-              <Bot className="w-4 h-4" />
+              <MessageSquare className="w-4 h-4" />
               {isAgentProcessing && (
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400" />
               )}
@@ -3674,10 +3669,10 @@ If the user wants an SVG graphic, write inline SVG inside a <file path="images/g
             <button
               type="button"
               onClick={() => setIsSidebarOpen(true)}
-              aria-label="Open AI Assistant Sidebar"
-              className="text-[9px] font-mono tracking-widest text-zinc-500 uppercase cursor-pointer hover:text-indigo-400 transition-colors transform -rotate-90 whitespace-nowrap mb-6 bg-transparent border-none p-1"
+              aria-label="Open Assistant Sidebar"
+              className="text-[10px] font-medium tracking-wider text-zinc-500 cursor-pointer hover:text-indigo-400 transition-colors transform -rotate-90 whitespace-nowrap mb-6 bg-transparent border-none p-1"
             >
-              AI ASSISTANT
+              Assistant
             </button>
           </aside>
         )}

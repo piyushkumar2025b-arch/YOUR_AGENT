@@ -47,40 +47,43 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     };
+
     return (
       <motion.div
         key={msg.id}
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
       >
-        <div className="text-[10px] font-medium text-slate-400 mb-1 px-1 flex items-center gap-1.5 tabular-figures">
+        <div className="text-[11px] text-slate-400 mb-1 px-0.5 flex items-center gap-1.5 tabular-figures">
           <span
             className={
               msg.role === "assistant"
-                ? "text-indigo-400 font-semibold uppercase tracking-wider"
+                ? isDark
+                  ? "text-indigo-400 font-medium"
+                  : "text-indigo-600 font-medium"
                 : isDark
-                ? "text-zinc-400 font-semibold uppercase tracking-wider"
-                : "text-slate-600 font-semibold uppercase tracking-wider"
+                ? "text-zinc-400 font-medium"
+                : "text-slate-600 font-medium"
             }
           >
-            {msg.role === "assistant" ? "Agent" : "You"}
+            {msg.role === "assistant" ? "Assistant" : "You"}
           </span>
-          <span className="opacity-40">•</span>
-          <span>{msg.timestamp}</span>
+          <span className="opacity-40">&bull;</span>
+          <span className="text-[10px]">{msg.timestamp}</span>
         </div>
 
         <div
-          className={`max-w-[88%] rounded-2xl p-3.5 text-xs leading-relaxed font-normal shadow-xs ${
+          className={`max-w-[92%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed font-normal ${
             msg.role === "user"
-              ? "rounded-tl-none bg-indigo-600 text-white"
+              ? "bg-indigo-600 text-white"
               : msg.id.includes("error")
               ? isDark
-                ? "rounded-tr-none border border-rose-500/30 bg-rose-500/10 text-rose-200"
-                : "rounded-tr-none border border-rose-300 bg-rose-50 text-rose-800"
+                ? "border border-rose-500/30 bg-rose-500/10 text-rose-200"
+                : "border border-rose-300 bg-rose-50 text-rose-800"
               : isDark
-              ? "rounded-tr-none border border-zinc-800 bg-[#18181b] text-zinc-200"
-              : "rounded-tr-none border border-slate-200 bg-white text-slate-700"
+              ? "bg-zinc-900/60 text-zinc-200"
+              : "bg-white border border-slate-200/80 text-slate-700"
           }`}
         >
           <div className="whitespace-pre-wrap break-words space-y-2">
@@ -99,7 +102,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                   return (
                     <h4
                       key={pi}
-                      className="text-xs font-bold text-indigo-400 uppercase tracking-wide mt-2"
+                      className="text-xs font-semibold text-indigo-400 mt-2"
                     >
                       {renderInlineFormatting(para.replace("### ", ""), isDark)}
                     </h4>
@@ -109,7 +112,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                   return (
                     <h3
                       key={pi}
-                      className="text-sm font-bold text-indigo-400 mt-3"
+                      className="text-sm font-semibold text-indigo-400 mt-3"
                     >
                       {renderInlineFormatting(para.replace("## ", ""), isDark)}
                     </h3>
@@ -121,28 +124,27 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
 
           {msg.role === "assistant" && !msg.id.includes("error") && (
             <div
-              className={`mt-2 pt-2 border-t flex items-center justify-between text-[11px] font-mono ${
-                isDark
-                  ? "border-zinc-800/80 text-zinc-400"
-                  : "border-slate-200 text-slate-500"
+              className={`mt-2 pt-1.5 flex items-center justify-between text-[11px] ${
+                isDark ? "text-zinc-500" : "text-slate-400"
               }`}
             >
-              <span className="text-[10px] text-zinc-500">
+              <span className="text-[10px] font-mono">
                 {msg.stats ? `${msg.stats.durationSeconds}s` : ""}
               </span>
               <button
+                type="button"
                 onClick={handleCopy}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
+                className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
                   isDark
                     ? "hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200"
                     : "hover:bg-slate-100 text-slate-500 hover:text-slate-800"
                 }`}
-                title="Copy message content"
+                title="Copy message"
               >
                 {copied ? (
                   <>
                     <Check className="w-3 h-3 text-emerald-400" />
-                    <span className="text-emerald-400 font-semibold">Copied</span>
+                    <span className="text-emerald-400 font-medium">Copied</span>
                   </>
                 ) : (
                   <>

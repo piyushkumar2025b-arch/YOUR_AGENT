@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Sparkles, ShieldCheck, Zap, RefreshCw, CheckCircle2, ArrowRight } from "lucide-react";
+import { RefreshCw, Check, ArrowRight } from "lucide-react";
 
 interface TokenSavingsData {
   status: string;
@@ -41,7 +41,7 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
     try {
       const res = await fetch("/api/system/token-savings");
       if (!res.ok) {
-        throw new Error(`Telemetry unavailable (${res.status})`);
+        throw new Error(`Metrics unavailable (${res.status})`);
       }
       const json = await res.json();
       setData({
@@ -86,16 +86,14 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
   };
 
   return (
-    <div className="rounded-2xl p-5 sm:p-8 bg-zinc-900/70 border border-zinc-800/90 space-y-6">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono font-semibold uppercase tracking-wider">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Zero Token Waste Engine</span>
-          </div>
-          <h3 className="text-xl md:text-2xl font-bold text-white tracking-tight">Live System Token Efficiency</h3>
-          <p className="text-xs md:text-sm text-zinc-400">
-            Real-time metrics measuring tokens saved via prompt distillation, cache hits, and adaptive payload sizing.
+    <div className="space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5 max-w-xl">
+          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            Automatic context caching &amp; prompt trimming
+          </h2>
+          <p className="text-sm text-zinc-400 leading-relaxed">
+            Live session metrics from <code className="font-mono text-xs text-zinc-300">/api/system/token-savings</code>. Identical requests return from memory without re-sending your workspace.
           </p>
           {fetchError && (
             <p className="text-xs text-rose-400 font-mono pt-1">{fetchError}</p>
@@ -106,106 +104,93 @@ export const HumanizedTokenEfficiencyMeter: React.FC = () => {
           type="button"
           onClick={fetchSavings}
           disabled={isLoading}
-          className="px-3.5 py-2 min-h-[40px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/80 text-zinc-200 text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer shrink-0"
+          className="self-start sm:self-auto px-3 py-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-900 border border-zinc-800 text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer shrink-0"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-cyan-400" : ""}`} />
-          <span>{isLoading ? "Refreshing..." : "Refresh Metrics"}</span>
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-indigo-400" : ""}`} />
+          <span>{isLoading ? "Refreshing" : "Refresh"}</span>
         </button>
       </div>
 
-      {/* METRICS ROW */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1">
-          <div className="text-xs font-medium text-zinc-400">Total Tokens Saved</div>
-          <div className="text-2xl font-bold text-emerald-400 font-mono tabular-figures">
+      {/* Single unboxed horizontal hairline metric strip */}
+      <div className="border-y border-zinc-800/80 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-800/80">
+        <div className="py-5 pr-4 lg:pr-6 space-y-1">
+          <div className="text-xs text-zinc-400">Tokens saved</div>
+          <div className="text-2xl font-bold text-white font-mono tabular-figures">
             {data.totalSystemTokensSaved.toLocaleString()}
           </div>
-          <div className="text-[11px] text-zinc-500">Across active session turns</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1">
-          <div className="text-xs font-medium text-zinc-400">Zero-Token Cache Hits</div>
-          <div className="text-2xl font-bold text-cyan-400 font-mono tabular-figures">
+        <div className="py-5 px-4 lg:px-6 space-y-1">
+          <div className="text-xs text-zinc-400">Cache hits</div>
+          <div className="text-2xl font-bold text-white font-mono tabular-figures">
             {data.totalSystemCacheHits}
           </div>
-          <div className="text-[11px] text-zinc-500">Instant cache returns</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1">
-          <div className="text-xs font-medium text-zinc-400">Active Cache Entries</div>
-          <div className="text-2xl font-bold text-indigo-400 font-mono tabular-figures">
+        <div className="py-5 pr-4 lg:px-6 space-y-1">
+          <div className="text-xs text-zinc-400">Cached entries</div>
+          <div className="text-2xl font-bold text-white font-mono tabular-figures">
             {data.cachedResponsesCount}
           </div>
-          <div className="text-[11px] text-zinc-500">10-minute expiring TTL</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1">
-          <div className="text-xs font-medium text-zinc-400">Efficiency Score</div>
-          <div className="text-2xl font-bold text-amber-400 font-mono tabular-figures">
+        <div className="py-5 pl-4 lg:pl-6 space-y-1">
+          <div className="text-xs text-zinc-400">Efficiency score</div>
+          <div className="text-2xl font-bold text-emerald-400 font-mono tabular-figures">
             {data.efficiencyScore}
           </div>
-          <div className="text-[11px] text-zinc-500">Minimum waste threshold</div>
         </div>
       </div>
 
-      {/* ACTIVE ZERO WASTE RULES */}
-      <div className="rounded-xl bg-zinc-950/50 p-4 border border-zinc-800/70 space-y-2.5">
-        <div className="text-xs font-semibold text-zinc-200 flex items-center gap-2">
-          <Zap className="w-3.5 h-3.5 text-amber-400" />
-          <span>Active Token Conservation Protections</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-zinc-400">
+      {/* Plain two-column list + prompt compressor */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-5 space-y-3">
+          <h3 className="text-sm font-semibold text-white">Active safeguards</h3>
           {data.activeOptimizations.length > 0 ? (
-            data.activeOptimizations.map((rule, idx) => (
-              <div key={idx} className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span>{rule}</span>
-              </div>
-            ))
+            <ul className="space-y-2.5 text-xs text-zinc-400">
+              {data.activeOptimizations.map((rule, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 leading-relaxed">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{rule}</span>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <div className="text-zinc-500 col-span-full">
-              {isLoading ? "Loading active token conservation rules..." : "Telemetry rules unavailable."}
-            </div>
+            <p className="text-xs text-zinc-500">
+              {isLoading ? "Loading active conservation rules..." : "Telemetry rules unavailable."}
+            </p>
           )}
         </div>
-      </div>
 
-      {/* INTERACTIVE PROMPT SANITIZER TESTER */}
-      <div className="space-y-3 pt-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="text-xs font-semibold text-zinc-200 flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Test Prompt Compression Live</span>
-          </label>
-          <span className="text-[11px] text-zinc-500">Paste messy whitespace or code to inspect compression</span>
-        </div>
+        <div className="lg:col-span-7 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="prompt-compression-input" className="text-sm font-semibold text-white">
+              Try prompt whitespace compression
+            </label>
+            {testResult && (
+              <span className="text-xs font-mono tabular-figures text-emerald-400">
+                Saved ~{testResult.estimatedTokensSaved} tokens ({testResult.percentage}% smaller)
+              </span>
+            )}
+          </div>
 
-        <textarea
-          value={testPrompt}
-          onChange={(e) => setTestPrompt(e.target.value)}
-          rows={3}
-          aria-label="Prompt compression input"
-          className="w-full rounded-xl p-3 text-xs font-mono bg-zinc-950 border border-zinc-800 text-zinc-200 focus:outline-none focus:border-emerald-500"
-          placeholder="Paste raw text or code with excessive whitespace..."
-        />
+          <textarea
+            id="prompt-compression-input"
+            value={testPrompt}
+            onChange={(e) => setTestPrompt(e.target.value)}
+            rows={3}
+            className="w-full rounded-xl p-3.5 text-xs font-mono bg-[#0d0f14] border border-zinc-800 text-zinc-200 focus:outline-none focus:border-indigo-500"
+            placeholder="Paste raw text or code with extra blank lines..."
+          />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={handleTestCompression}
-            className="px-4 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
+            className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 hover:text-white font-medium text-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
           >
-            <span>Test Compression</span>
+            <span>Test compression</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-
-          {testResult && (
-            <div className="flex items-center gap-3 text-xs font-mono tabular-figures bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 px-3 py-1.5 rounded-lg">
-              <span>Saved ~{testResult.estimatedTokensSaved} tokens</span>
-              <span>&bull;</span>
-              <span>{testResult.percentage}% reduction</span>
-            </div>
-          )}
         </div>
       </div>
     </div>

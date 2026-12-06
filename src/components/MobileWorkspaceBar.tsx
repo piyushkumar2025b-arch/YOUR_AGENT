@@ -1,5 +1,5 @@
 import React from "react";
-import { Bot, FolderTree, Code2, Globe, Sparkles, SlidersHorizontal } from "lucide-react";
+import { MessageSquare, FolderTree, Code2, Globe, LayoutGrid, SlidersHorizontal } from "lucide-react";
 
 interface MobileWorkspaceBarProps {
   theme: "light" | "dark" | string;
@@ -52,12 +52,12 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
       <button
         type="button"
         onClick={onToggleSidebar}
-        aria-label="Toggle AI Chat"
+        aria-label="Toggle Assistant Sidebar"
         className={`${btnBase} ${isSidebarOpen ? activeStyle : idleStyle}`}
       >
         {activeIndicator(isSidebarOpen)}
-        <Bot className="w-4 h-4" />
-        <span>AI</span>
+        <MessageSquare className="w-4 h-4" />
+        <span>Chat</span>
       </button>
 
       <button
@@ -100,7 +100,7 @@ export const MobileWorkspaceBar: React.FC<MobileWorkspaceBarProps> = ({
         className={`${btnBase} ${activeTab === "skills" ? activeStyle : idleStyle}`}
       >
         {activeIndicator(activeTab === "skills")}
-        <Sparkles className="w-4 h-4" />
+        <LayoutGrid className="w-4 h-4" />
         <span>Skills</span>
       </button>
 
